@@ -3,9 +3,12 @@ import {
   BulkImportMcpServersResponseSchema,
   CreateMcpServerRequestSchema,
   CreateMcpServerResponseSchema,
+  CreateOpenApiServerRequestSchema,
   DeleteMcpServerResponseSchema,
   GetMcpServerResponseSchema,
   ListMcpServersResponseSchema,
+  PreviewOpenApiRequestSchema,
+  PreviewOpenApiResponseSchema,
   ReconnectMcpServerRequestSchema,
   ReconnectMcpServerResponseSchema,
   ResetMcpServerErrorsRequestSchema,
@@ -29,11 +32,25 @@ import {
   topologyRemovalProcedures,
 } from "./topology-removal";
 
+function requireImpl<T>(impl: T | undefined): T {
+  if (!impl) throw new Error("Not implemented");
+  return impl;
+}
+
 // Define the MCP servers router with procedure definitions
 // The actual implementation will be provided by the backend
 export const createMcpServersRouter = (
   // These are the implementation functions that the backend will provide
   implementations: {
+    // OpenAPI to MCP builder (optional so test doubles need not provide it).
+    previewOpenApi?: (
+      input: z.infer<typeof PreviewOpenApiRequestSchema>,
+    ) => Promise<z.infer<typeof PreviewOpenApiResponseSchema>>;
+    createFromOpenApi?: (
+      input: z.infer<typeof CreateOpenApiServerRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<z.infer<typeof CreateMcpServerResponseSchema>>;
     create: (
       input: z.infer<typeof CreateMcpServerRequestSchema>,
       userId: string,
@@ -143,6 +160,26 @@ export const createMcpServersRouter = (
       }),
 
     // Admin only: Create MCP server
+    // Admin only: read an OpenAPI document and list its operations.
+    previewOpenApi: adminProcedure
+      .input(PreviewOpenApiRequestSchema)
+      .output(PreviewOpenApiResponseSchema)
+      .mutation(async ({ input }) => {
+        return await requireImpl(implementations.previewOpenApi)(input);
+      }),
+
+    // Admin only: create a server whose tools are the chosen operations.
+    createFromOpenApi: adminProcedure
+      .input(CreateOpenApiServerRequestSchema)
+      .output(CreateMcpServerResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.createFromOpenApi)(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
+        );
+      }),
+
     create: adminProcedure
       .input(CreateMcpServerRequestSchema)
       .output(CreateMcpServerResponseSchema)

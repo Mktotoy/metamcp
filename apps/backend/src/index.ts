@@ -31,6 +31,7 @@ import mcpProxyRouter from "./routers/mcp-proxy";
 import oauthRouter from "./routers/oauth";
 import { initDcrAutoApproval } from "./routers/oauth/dcr-auto-approval";
 import { initOAuthDcrMode } from "./routers/oauth/dcr-mode";
+import openApiMcpRouter from "./routers/openapi-mcp";
 import publicEndpointsRouter from "./routers/public-metamcp";
 import trpcRouter from "./routers/trpc";
 import logger from "./utils/logger";
@@ -150,6 +151,10 @@ app.use("/metamcp", publicEndpointsRouter);
 
 // Mount MCP proxy routes
 app.use("/mcp-proxy", mcpProxyRouter);
+
+// MCP endpoints of servers built from an OpenAPI document (bearer-gated,
+// called by the gateway's own pool; see routers/openapi-mcp.ts).
+app.use("/openapi-mcp", openApiMcpRouter);
 
 // Mount tRPC routes
 app.use("/trpc", trpcRouter);
