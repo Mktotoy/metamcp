@@ -297,9 +297,14 @@ export const configService = {
     );
 
     if (isOidcEnabled) {
+      // The id must match the better-auth providerId registered in auth.ts,
+      // or the login page asks better-auth for a provider it does not know.
+      const id = process.env.OIDC_PROVIDER_ID || "oidc";
       providers.push({
-        id: "oidc",
-        name: "OIDC",
+        id,
+        name:
+          process.env.OIDC_PROVIDER_NAME ||
+          (id === "google" ? "Google" : "OIDC"),
         enabled: true,
       });
     }
