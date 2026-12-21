@@ -67,7 +67,7 @@ import {
   createAuthProvider,
   scopeAuthProviderToAttempt,
 } from "../lib/oauth-provider";
-import { trpc } from "../lib/trpc";
+import { trpc, vanillaTrpcClient } from "../lib/trpc";
 
 interface UseConnectionOptions {
   mcpServerUuid: string;
@@ -374,6 +374,21 @@ export function useConnection({
   const handleAuthError = useMemoizedFn(
     async (error: unknown, attemptAuthProvider: OAuthClientProvider) => {
       if (is401Error(error)) {
+        // Server-side upstream OAuth (Mktotoy fork): the backend discovers,
+        // registers and later exchanges the code, so the upstream needs no
+        // CORS. A loopback-only upstream is finished from the server page.
+        if (mcpServerUuid && !isMetaMCP) {
+          const started =
+            await vanillaTrpcClient.frontend.oauth.startAuthorization.mutate({
+              mcp_server_uuid: mcpServerUuid,
+            });
+          if (started.success && !started.loopback) {
+            window.location.href = started.authorizationUrl;
+          } else if (started.success) {
+            window.open(started.authorizationUrl, "_blank", "noopener");
+          }
+          return false;
+        }
         sessionStorage.setItem(SESSION_KEYS.SERVER_URL, url || "");
         sessionStorage.setItem(SESSION_KEYS.MCP_SERVER_UUID, mcpServerUuid);
 
