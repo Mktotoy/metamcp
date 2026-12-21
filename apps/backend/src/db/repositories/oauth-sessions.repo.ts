@@ -5,11 +5,45 @@ import {
 } from "@repo/zod-types";
 import { eq, sql } from "drizzle-orm";
 
+import {
+  openClientInformation,
+  openTokens,
+  sealClientInformation,
+  sealTokens,
+} from "@/lib/oauth-upstream/session-crypto";
+
 import { db } from "../index";
 import { oauthSessionsTable } from "../schema";
 import type { DbExecutor } from "./db-executor";
 
+/** Decrypt the credentials of a row read from the table. */
+function openSession<T extends DatabaseOAuthSession | undefined>(row: T): T {
+  if (!row) return row;
+  return {
+    ...row,
+    tokens: openTokens(row.tokens),
+    client_information: openClientInformation(row.client_information),
+  };
+}
+
 export class OAuthSessionsRepository {
+  /**
+   * The session whose pending server-side authorization carries `state`
+   * (see lib/oauth-upstream/flow.ts). State is high-entropy and single-use.
+   */
+  async findByPendingState(
+    state: string,
+  ): Promise<DatabaseOAuthSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(oauthSessionsTable)
+      .where(
+        sql`${oauthSessionsTable.client_information}->'metamcp'->'pending'->>'state' = ${state}`,
+      )
+      .limit(1);
+    return openSession(session);
+  }
+
   async findByMcpServerUuid(
     mcpServerUuid: string,
   ): Promise<DatabaseOAuthSession | undefined> {
@@ -19,7 +53,7 @@ export class OAuthSessionsRepository {
       .where(eq(oauthSessionsTable.mcp_server_uuid, mcpServerUuid))
       .limit(1);
 
-    return session;
+    return openSession(session);
   }
 
   async create(input: OAuthSessionCreateInput): Promise<DatabaseOAuthSession> {
@@ -28,14 +62,14 @@ export class OAuthSessionsRepository {
       .values({
         mcp_server_uuid: input.mcp_server_uuid,
         ...(input.client_information && {
-          client_information: input.client_information,
+          client_information: sealClientInformation(input.client_information),
         }),
-        ...(input.tokens && { tokens: input.tokens }),
+        ...(input.tokens && { tokens: sealTokens(input.tokens) }),
         ...(input.code_verifier && { code_verifier: input.code_verifier }),
       })
       .returning();
 
-    return createdSession;
+    return openSession(createdSession);
   }
 
   async update(
@@ -45,16 +79,16 @@ export class OAuthSessionsRepository {
       .update(oauthSessionsTable)
       .set({
         ...(input.client_information && {
-          client_information: input.client_information,
+          client_information: sealClientInformation(input.client_information),
         }),
-        ...(input.tokens && { tokens: input.tokens }),
+        ...(input.tokens && { tokens: sealTokens(input.tokens) }),
         ...(input.code_verifier && { code_verifier: input.code_verifier }),
         updated_at: sql`NOW()`,
       })
       .where(eq(oauthSessionsTable.mcp_server_uuid, input.mcp_server_uuid))
       .returning();
 
-    return updatedSession;
+    return openSession(updatedSession);
   }
 
   async upsert(input: OAuthSessionUpdateInput): Promise<DatabaseOAuthSession> {

@@ -1,8 +1,14 @@
 import {
+  CompleteUpstreamAuthorizationRequestSchema,
+  CompleteUpstreamAuthorizationResponseSchema,
   GetOAuthSessionRequestSchema,
   GetOAuthSessionResponseSchema,
   UpsertOAuthSessionRequestSchema,
+  StartUpstreamAuthorizationRequestSchema,
+  StartUpstreamAuthorizationResponseSchema,
   UpsertOAuthSessionResponseSchema,
+  UpstreamOAuthStatusRequestSchema,
+  UpstreamOAuthStatusResponseSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
 
@@ -10,6 +16,12 @@ import { adminProcedure, router } from "../../trpc";
 
 // Define the OAuth router with procedure definitions
 // The actual implementation will be provided by the backend
+/** The server-side upstream OAuth procedures are optional for test doubles. */
+function requireImpl<T>(impl: T | undefined): T {
+  if (!impl) throw new Error("Upstream OAuth procedure not implemented");
+  return impl;
+}
+
 export const createOAuthRouter = (
   // These are the implementation functions that the backend will provide
   implementations: {
@@ -21,6 +33,18 @@ export const createOAuthRouter = (
       input: z.infer<typeof UpsertOAuthSessionRequestSchema>,
       userId: string,
     ) => Promise<z.infer<typeof UpsertOAuthSessionResponseSchema>>;
+    startAuthorization?: (
+      input: z.infer<typeof StartUpstreamAuthorizationRequestSchema>,
+      userId: string,
+    ) => Promise<z.infer<typeof StartUpstreamAuthorizationResponseSchema>>;
+    completeAuthorization?: (
+      input: z.infer<typeof CompleteUpstreamAuthorizationRequestSchema>,
+      userId: string,
+    ) => Promise<z.infer<typeof CompleteUpstreamAuthorizationResponseSchema>>;
+    status?: (
+      input: z.infer<typeof UpstreamOAuthStatusRequestSchema>,
+      userId: string,
+    ) => Promise<z.infer<typeof UpstreamOAuthStatusResponseSchema>>;
   },
 ) => {
   return router({
@@ -50,6 +74,37 @@ export const createOAuthRouter = (
       .output(UpsertOAuthSessionResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return await implementations.upsert(input, ctx.user.id);
+      }),
+
+    // Admin only, server-side upstream OAuth: discovery, registration and
+    // PKCE run in the backend; only the authorization URL reaches the browser.
+    startAuthorization: adminProcedure
+      .input(StartUpstreamAuthorizationRequestSchema)
+      .output(StartUpstreamAuthorizationResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.startAuthorization)(
+          input,
+          ctx.user.id,
+        );
+      }),
+
+    // Admin only: finish it from the callback query or a pasted loopback URL.
+    completeAuthorization: adminProcedure
+      .input(CompleteUpstreamAuthorizationRequestSchema)
+      .output(CompleteUpstreamAuthorizationResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.completeAuthorization)(
+          input,
+          ctx.user.id,
+        );
+      }),
+
+    // Admin only: grant state for the server page, no credential exposed.
+    status: adminProcedure
+      .input(UpstreamOAuthStatusRequestSchema)
+      .output(UpstreamOAuthStatusResponseSchema)
+      .query(async ({ input, ctx }) => {
+        return await requireImpl(implementations.status)(input, ctx.user.id);
       }),
   });
 };

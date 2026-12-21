@@ -20,6 +20,7 @@ import {
 } from "../m365/errors";
 import { getInjectedFetchForServer } from "../m365/injected-fetch";
 import { recordConnectBrokerFailure } from "../m365/request-context";
+import { withUpstreamOAuth } from "../oauth-upstream/oauth-fetch";
 import { ProcessManagedStdioTransport } from "../stdio-transport/process-managed-transport";
 import { ASSERTED_ACTOR_HEADER, withAssertedActor } from "./asserted-actor";
 import {
@@ -535,12 +536,17 @@ export const createMetaMcpClient = (
     // both from the authenticated caller on tool calls; every other server
     // gets the guarded fetch itself (its stored copies of both were already
     // dropped above). See `verified-caller.ts`.
-    const poolFetch = withAssertedActor(
+    const sseBaseFetch = withAssertedActor(
       getVerifiedCallerFetchForServer(
         serverParams.name,
         createPoolGuardedFetch(),
       ),
     );
+    // Server-side upstream OAuth: current token on every request, refresh on
+    // expiry or 401 (lib/oauth-upstream). Outermost, so it sets the header last.
+    const poolFetch = serverParams.oauth_tokens
+      ? withUpstreamOAuth(serverParams.uuid, sseBaseFetch)
+      : sseBaseFetch;
     transport = new SSEClientTransport(new URL(transformedUrl), {
       eventSourceInit: {
         fetch: (url, init) => poolFetch(url, { ...init, headers }),
@@ -611,9 +617,16 @@ export const createMetaMcpClient = (
       requestInit: {
         headers,
       },
-      fetch: withAssertedActor(
-        getVerifiedCallerFetchForServer(serverParams.name, guardedFetch),
-      ),
+      fetch: serverParams.oauth_tokens
+        ? withUpstreamOAuth(
+            serverParams.uuid,
+            withAssertedActor(
+              getVerifiedCallerFetchForServer(serverParams.name, guardedFetch),
+            ),
+          )
+        : withAssertedActor(
+            getVerifiedCallerFetchForServer(serverParams.name, guardedFetch),
+          ),
     });
   } else {
     metamcpLogStore.addLog(

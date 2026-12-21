@@ -22,6 +22,7 @@ import { oauthImplementations } from "../trpc/oauth.impl";
 import { oauthClientsImplementations } from "../trpc/oauth-clients.impl";
 import { oauthTokensImplementations } from "../trpc/oauth-tokens.impl";
 import { toolsImplementations } from "../trpc/tools.impl";
+import { upstreamOAuthImplementations } from "../trpc/upstream-oauth.impl";
 import { usersImplementations } from "../trpc/users.impl";
 
 // Give @repo/trpc's RBAC/authn denial hooks somewhere durable to write.
@@ -39,7 +40,7 @@ const appRouter = createAppRouter({
     mcpServers: mcpServersImplementations,
     namespaces: namespacesImplementations,
     endpoints: endpointsImplementations,
-    oauth: oauthImplementations,
+    oauth: { ...oauthImplementations, ...upstreamOAuthImplementations },
     oauthClients: oauthClientsImplementations,
     oauthTokens: oauthTokensImplementations,
     users: usersImplementations,
