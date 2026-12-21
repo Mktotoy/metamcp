@@ -27,6 +27,10 @@ function LoginForm() {
   const [isBasicAuthDisabled, setIsBasicAuthDisabled] = useState(false);
   const [isOidcLoading, setIsOidcLoading] = useState(false);
   const [isOidcEnabled, setIsOidcEnabled] = useState(false);
+  const [oidcProvider, setOidcProvider] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [authProvidersLoading, setAuthProvidersLoading] = useState(true);
 
   const router = useRouter();
@@ -72,10 +76,9 @@ function LoginForm() {
       try {
         const providers =
           await vanillaTrpcClient.frontend.config.getAuthProviders.query();
-        const oidcProvider = providers.find(
-          (provider) => provider.id === "oidc" && provider.enabled,
-        );
-        setIsOidcEnabled(!!oidcProvider);
+        const enabledProvider = providers.find((provider) => provider.enabled);
+        setOidcProvider(enabledProvider ?? null);
+        setIsOidcEnabled(!!enabledProvider);
       } catch (error) {
         console.error("Failed to fetch OIDC config:", error);
       } finally {
@@ -114,7 +117,7 @@ function LoginForm() {
     setIsOidcLoading(true);
     try {
       await authClient.signIn.social({
-        provider: "oidc",
+        provider: oidcProvider?.id ?? "oidc",
         callbackURL: callbackUrl,
       });
     } catch (error) {
@@ -219,7 +222,11 @@ function LoginForm() {
             onClick={handleOidcSignIn}
             disabled={isOidcLoading}
           >
-            {isOidcLoading ? t("auth:signingIn") : t("auth:signInWithOidc")}
+            {isOidcLoading
+              ? t("auth:signingIn")
+              : oidcProvider && oidcProvider.name !== "OIDC"
+                ? t("auth:signInWith", { provider: oidcProvider.name })
+                : t("auth:signInWithOidc")}
           </Button>
         </>
       )}
