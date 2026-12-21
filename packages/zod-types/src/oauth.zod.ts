@@ -554,3 +554,39 @@ export type ActiveOAuthTokenItem = z.infer<typeof ActiveOAuthTokenItemSchema>;
 export type ListActiveOAuthTokensResponse = z.infer<
   typeof ListActiveOAuthTokensResponseSchema
 >;
+
+// Server-side upstream OAuth (Mktotoy fork): the backend runs discovery,
+// registration, the code exchange and refreshes; the browser only navigates.
+export const StartUpstreamAuthorizationRequestSchema = z.object({
+  mcp_server_uuid: z.string().uuid(),
+});
+export const StartUpstreamAuthorizationResponseSchema = z.union([
+  z.object({
+    success: z.literal(true),
+    authorizationUrl: z.string(),
+    loopback: z.boolean(),
+  }),
+  z.object({ success: z.literal(false), error: z.string() }),
+]);
+
+export const CompleteUpstreamAuthorizationRequestSchema = z.object({
+  // Either the raw query string of the callback, or the whole URL the
+  // browser landed on (loopback redirect pasted by the user).
+  callback: z.string().min(1).max(8192),
+});
+export const CompleteUpstreamAuthorizationResponseSchema = z.union([
+  z.object({ success: z.literal(true), mcp_server_uuid: z.string() }),
+  z.object({ success: z.literal(false), error: z.string() }),
+]);
+
+export const UpstreamOAuthStatusRequestSchema = z.object({
+  mcp_server_uuid: z.string().uuid(),
+});
+export const UpstreamOAuthStatusResponseSchema = z.object({
+  authorized: z.boolean(),
+  needs_reauth: z.boolean(),
+  loopback: z.boolean(),
+  pending: z.boolean(),
+  expires_at: z.number().nullable(),
+  has_refresh_token: z.boolean(),
+});

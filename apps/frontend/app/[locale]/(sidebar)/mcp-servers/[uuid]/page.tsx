@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
@@ -552,6 +553,9 @@ export default function McpServerDetailPage({
                       {server.url}
                     </p>
                   </div>
+                )}
+                {server.url && (
+                  <UpstreamOAuthPanel mcpServerUuid={server.uuid} />
                 )}
                 {server.bearerToken && (
                   <div className="space-y-2">

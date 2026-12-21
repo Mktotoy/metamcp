@@ -29,9 +29,18 @@ vi.hoisted(() => {
   };
 });
 
+const { startAuthorization } = vi.hoisted(() => ({
+  startAuthorization: vi.fn(),
+}));
+
 vi.mock("@/lib/trpc", () => {
   const setting = { useQuery: () => ({ data: undefined }) };
   return {
+    vanillaTrpcClient: {
+      frontend: {
+        oauth: { startAuthorization: { mutate: startAuthorization } },
+      },
+    },
     trpc: {
       frontend: {
         config: {
@@ -259,6 +268,9 @@ async function mounted(props: Props) {
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(auth).mockReset();
+  startAuthorization
+    .mockReset()
+    .mockResolvedValue({ success: false, error: "not used" });
   clearAuth.mockClear();
   redirectAuth.mockReset().mockImplementation((authorizationUrl: URL) => {
     window.location.href = authorizationUrl.href;
@@ -632,12 +644,19 @@ describe("the connection hook's attempts", () => {
       return { net, hook };
     }
 
-    it("starts the sign-in flow on a relayed 401 whose message has no status", async () => {
+    // Mktotoy fork: a registered server's 401 starts the SERVER-SIDE
+    // authorization (the backend discovers, registers and exchanges); the
+    // browser navigates away instead of retrying in place.
+    it("starts the server-side sign-in on a relayed 401 whose message has no status", async () => {
+      startAuthorization.mockResolvedValue({ success: false, error: "test" });
       const { net, hook } = await failFirstAttemptWith(relayed(401));
 
-      expect(auth).toHaveBeenCalledTimes(1);
-      expect(net.attempts).toHaveLength(2);
-      expect(hook.current.connectionStatus).toBe("connected");
+      expect(startAuthorization).toHaveBeenCalledWith({
+        mcp_server_uuid: SERVER,
+      });
+      expect(auth).not.toHaveBeenCalled();
+      expect(net.attempts).toHaveLength(1);
+      expect(hook.current.connectionStatus).toBe("disconnected");
     });
 
     it("does not start the sign-in flow on another relayed status", async () => {
@@ -648,15 +667,13 @@ describe("the connection hook's attempts", () => {
       expect(hook.current.connectionStatus).toBe("error");
     });
 
-    it("stops if the backend still returns 401 after a successful refresh", async () => {
-      const { net, hook } = await failFirstAttemptWith(
-        relayed(401),
-        relayed(401),
-      );
+    it("does not retry in place after starting the server-side sign-in", async () => {
+      startAuthorization.mockResolvedValue({ success: false, error: "test" });
+      const { net, hook } = await failFirstAttemptWith(relayed(401));
 
-      expect(auth).toHaveBeenCalledTimes(1);
-      expect(net.attempts).toHaveLength(2);
-      expect(hook.current.connectionStatus).toBe("error");
+      expect(startAuthorization).toHaveBeenCalledTimes(1);
+      expect(net.attempts).toHaveLength(1);
+      expect(hook.current.connectionStatus).toBe("disconnected");
     });
   });
 

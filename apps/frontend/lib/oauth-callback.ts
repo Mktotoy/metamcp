@@ -37,6 +37,15 @@ import { vanillaTrpcClient } from "./trpc";
  */
 export async function completeOAuthCallback(search: string): Promise<string> {
   const params = new URLSearchParams(search);
+  // Server-side flow (Mktotoy fork): the backend started the authorization,
+  // holds the PKCE verifier and the single-use state, and exchanges the code.
+  // The browser flow below remains only for an attempt this tab started.
+  if (
+    params.get("state") &&
+    !sessionStorage.getItem(SESSION_KEYS.MCP_SERVER_UUID)
+  ) {
+    return completeServerSide(search);
+  }
   const code = params.get("code");
   const serverUrl = sessionStorage.getItem(SESSION_KEYS.SERVER_URL);
   const mcpServerUuid = sessionStorage.getItem(SESSION_KEYS.MCP_SERVER_UUID);
@@ -126,4 +135,15 @@ async function exchangeAndSave(
 
   // Redirect back to the MCP server detail page
   return `/mcp-servers/${mcpServerUuid}`;
+}
+
+async function completeServerSide(search: string): Promise<string> {
+  const result =
+    await vanillaTrpcClient.frontend.oauth.completeAuthorization.mutate({
+      callback: search,
+    });
+  if (!result.success) {
+    throw new Error(result.error);
+  }
+  return `/mcp-servers/${result.mcp_server_uuid}`;
 }

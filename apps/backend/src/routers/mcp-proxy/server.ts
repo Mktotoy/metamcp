@@ -31,12 +31,10 @@ import {
   resolveHost,
   type ValidatedMcpTarget,
 } from "@/lib/metamcp/url-guard";
+import { getUpstreamAccessToken } from "@/lib/oauth-upstream/token-refresh";
 import logger from "@/utils/logger";
 
-import {
-  mcpServersRepository,
-  oauthSessionsRepository,
-} from "../../db/repositories";
+import { mcpServersRepository } from "../../db/repositories";
 import { getInjectedServerNames } from "../../lib/m365/config";
 import mcpProxy, { type RelayAuditOptions } from "../../lib/mcp-proxy";
 import {
@@ -747,13 +745,10 @@ const withoutHeader = (
 const registeredServerToken = async (
   server: DatabaseMcpServer,
 ): Promise<string | null> => {
-  const oauthSession = await oauthSessionsRepository.findByMcpServerUuid(
-    server.uuid,
-  );
-  return (
-    oauthSession?.tokens?.access_token ||
-    resolveServerBearerToken(server.bearerToken)
-  );
+  // The OAuth access token is refreshed server-side when about to expire
+  // (lib/oauth-upstream/token-refresh).
+  const oauthToken = await getUpstreamAccessToken(server.uuid);
+  return oauthToken || resolveServerBearerToken(server.bearerToken);
 };
 
 /**
