@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { OpenApiServerDialog } from "@/components/openapi-server-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -154,6 +155,7 @@ export default function McpServersPage() {
         actions={
           <>
             <ExportImportButtons />
+            <OpenApiServerDialog />
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button>

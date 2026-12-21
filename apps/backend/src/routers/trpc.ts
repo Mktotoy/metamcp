@@ -21,6 +21,7 @@ import { namespacesImplementations } from "../trpc/namespaces.impl";
 import { oauthImplementations } from "../trpc/oauth.impl";
 import { oauthClientsImplementations } from "../trpc/oauth-clients.impl";
 import { oauthTokensImplementations } from "../trpc/oauth-tokens.impl";
+import { openApiMcpImplementations } from "../trpc/openapi-mcp.impl";
 import { toolsImplementations } from "../trpc/tools.impl";
 import { upstreamOAuthImplementations } from "../trpc/upstream-oauth.impl";
 import { usersImplementations } from "../trpc/users.impl";
@@ -37,7 +38,7 @@ setTrpcAuditSink(trpcDenialSink);
 // Create the app router with implementations
 const appRouter = createAppRouter({
   frontend: {
-    mcpServers: mcpServersImplementations,
+    mcpServers: { ...mcpServersImplementations, ...openApiMcpImplementations },
     namespaces: namespacesImplementations,
     endpoints: endpointsImplementations,
     oauth: { ...oauthImplementations, ...upstreamOAuthImplementations },

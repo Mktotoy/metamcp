@@ -400,6 +400,8 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.oauth.startAuthorization",
   "frontend.oauth.completeAuthorization",
   "frontend.oauth.status",
+  "frontend.mcpServers.previewOpenApi",
+  "frontend.mcpServers.createFromOpenApi",
   "frontend.oauthClients.approve",
   "frontend.oauthClients.create",
   "frontend.oauthClients.delete",
