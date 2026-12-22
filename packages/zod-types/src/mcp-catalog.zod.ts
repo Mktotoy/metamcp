@@ -13,6 +13,8 @@ export const CatalogSearchRequestSchema = z.object({
 export const CatalogFieldSchema = z.object({
   name: z.string().max(200),
   description: z.string().max(1000).nullable(),
+  // Valeur ou modèle donné par le registre, par exemple "Bearer {api_key}".
+  value: z.string().max(1000).nullable(),
   required: z.boolean(),
   secret: z.boolean(),
 });

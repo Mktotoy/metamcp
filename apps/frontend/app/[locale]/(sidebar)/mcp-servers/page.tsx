@@ -11,10 +11,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import {
-  type CatalogPick,
-  McpCatalogDialog,
-} from "@/components/mcp-catalog-dialog";
+import { McpCatalogDialog } from "@/components/mcp-catalog-dialog";
 import { OpenApiServerDialog } from "@/components/openapi-server-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +40,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/hooks/useTranslations";
+import { type CatalogPick, catalogPrefill } from "@/lib/mcp-catalog-prefill";
 import { usePrivateOwner } from "@/lib/server-ownership";
 import { trpc } from "@/lib/trpc";
 import { createTranslatedZodResolver } from "@/lib/zod-resolver";
@@ -75,50 +73,24 @@ export default function McpServersPage() {
 
   // Catalogue : pré-remplit le formulaire d'ajout, sans rien créer.
   const handleCatalogPick = (pick: CatalogPick) => {
-    const { entry } = pick;
-    if (pick.kind === "remote" && entry.remote) {
-      const headers = entry.remote.headers;
-      form.reset({
-        ...form.getValues(),
-        name: entry.name,
-        description: entry.description,
-        type: entry.remote.type,
-        url: entry.remote.url,
-        command: "",
-        args: "",
-        env: "",
-        headers: headers.map((h) => `${h.name}=`).join("\n"),
-      });
-      const missing = headers.filter((h) => h.required || h.secret);
-      toast.info(
-        missing.length
-          ? t("mcp-servers:catalog.pickedToast", {
-              fields: missing.map((h) => h.name).join(", "),
-            })
-          : t("mcp-servers:catalog.pickedToastNone"),
-      );
-    } else if (pick.kind === "local" && entry.local) {
-      const env = entry.local.env;
-      form.reset({
-        ...form.getValues(),
-        name: entry.name,
-        description: entry.description,
-        type: McpServerTypeEnum.enum.STDIO,
-        url: "",
-        command: entry.local.command,
-        args: entry.local.args.join(" "),
-        env: env.map((v) => `${v.name}=`).join("\n"),
-        headers: "",
-      });
-      const missing = env.filter((v) => v.required || v.secret);
-      toast.info(
-        missing.length
-          ? t("mcp-servers:catalog.pickedToast", {
-              fields: missing.map((v) => v.name).join(", "),
-            })
-          : t("mcp-servers:catalog.pickedToastNone"),
-      );
-    }
+    const prefill = catalogPrefill(pick);
+    if (!prefill) return;
+    const { values, missing, optional } = prefill;
+    // Garder les valeurs par défaut : sinon le prochain ajout manuel
+    // repartirait de cette entrée du catalogue.
+    form.reset({ ...form.getValues(), ...values }, { keepDefaultValues: true });
+    toast.info(
+      missing.length
+        ? t("mcp-servers:catalog.pickedToast", { fields: missing.join(", ") })
+        : t("mcp-servers:catalog.pickedToastNone"),
+      optional.length
+        ? {
+            description: t("mcp-servers:catalog.pickedOptional", {
+              fields: optional.join(", "),
+            }),
+          }
+        : undefined,
+    );
     setIsCatalogOpen(false);
     setIsDialogOpen(true);
   };

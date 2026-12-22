@@ -1,6 +1,5 @@
 "use client";
 
-import type { CatalogEntry } from "@repo/zod-types";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/hooks/useTranslations";
+import type { CatalogPick } from "@/lib/mcp-catalog-prefill";
 import { trpc } from "@/lib/trpc";
-
-export type CatalogPick =
-  | { kind: "remote"; entry: CatalogEntry }
-  | { kind: "local"; entry: CatalogEntry };
 
 interface McpCatalogDialogProps {
   open: boolean;

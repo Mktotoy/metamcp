@@ -45,7 +45,13 @@ describe("normalizeRegistryList", () => {
       type: "SSE",
       url: "https://example.test/sse",
       headers: [
-        { name: "X-Api-Key", description: null, required: true, secret: true },
+        {
+          name: "X-Api-Key",
+          description: null,
+          value: null,
+          required: true,
+          secret: true,
+        },
       ],
     });
     expect(entry?.local).toBeNull();
@@ -91,11 +97,60 @@ describe("normalizeRegistryList", () => {
       command: "npx",
       args: ["-y", "@acme/npm-one@2.1.0"],
       env: [
-        { name: "TOKEN", description: null, required: false, secret: true },
+        {
+          name: "TOKEN",
+          description: null,
+          value: null,
+          required: false,
+          secret: true,
+        },
       ],
     });
     expect(py?.local?.command).toBe("uvx");
     expect(py?.local?.args).toEqual(["py-one==0.3"]);
+  });
+
+  it("adds package arguments, ignores the launcher named by the registry, and drops oci", () => {
+    const stdio = { type: "stdio" };
+    const entries = normalizeRegistryList([
+      {
+        server: {
+          name: "io.github.acme/args",
+          packages: [
+            { registryType: "oci", identifier: "acme/img", transport: stdio },
+            {
+              registryType: "npm",
+              identifier: "acme",
+              transport: stdio,
+              ...{ runtimeHint: "bash" },
+              packageArguments: [
+                { type: "positional", value: "start" },
+                {
+                  type: "named",
+                  name: "--root",
+                  valueHint: "path",
+                  isRequired: true,
+                },
+                { type: "named", name: "--verbose" },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        server: {
+          name: "io.github.acme/oci-only",
+          packages: [
+            { registryType: "oci", identifier: "acme/img", transport: stdio },
+          ],
+        },
+      },
+    ]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.local).toMatchObject({
+      command: "npx",
+      args: ["-y", "acme", "start", "--root", "<path>"],
+    });
   });
 
   it("drops deprecated or deleted entries and entries with nothing usable", () => {

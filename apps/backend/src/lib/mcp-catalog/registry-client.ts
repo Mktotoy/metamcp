@@ -6,6 +6,7 @@ const DEFAULT_REGISTRY_URL = "https://registry.modelcontextprotocol.io";
 const TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX_KEYS = 200;
+const MIN_SEARCH = 3;
 
 export interface RegistryPage {
   items: RegistryListItem[];
@@ -49,13 +50,19 @@ function remember(key: string, page: RegistryPage): void {
 export async function fetchRegistryPage(
   q: RegistryQuery,
 ): Promise<RegistryPage> {
-  const key = cacheKey(q);
+  // Le registre refuse (422) une recherche plus courte : la page par défaut
+  // reste affichée pendant la frappe.
+  const term = q.search?.trim() ?? "";
+  const search = term.length >= MIN_SEARCH ? term : "";
+  const key = cacheKey({ ...q, search });
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.page;
 
   const url = new URL("/v0/servers", registryBase());
   url.searchParams.set("limit", String(q.limit));
-  if (q.search) url.searchParams.set("search", q.search);
+  // Sans ce filtre, le registre rend chaque version publiée comme une entrée.
+  url.searchParams.set("version", "latest");
+  if (search) url.searchParams.set("search", search);
   if (q.cursor) url.searchParams.set("cursor", q.cursor);
 
   const res = await fetch(url, {

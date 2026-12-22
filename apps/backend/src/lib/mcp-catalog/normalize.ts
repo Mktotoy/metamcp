@@ -7,6 +7,17 @@ export interface RegistryKeyValue {
   description?: string;
   isRequired?: boolean;
   isSecret?: boolean;
+  value?: string;
+  default?: string;
+}
+
+export interface RegistryArgument {
+  type?: string;
+  name?: string;
+  value?: string;
+  default?: string;
+  valueHint?: string;
+  isRequired?: boolean;
 }
 
 export interface RegistryRemote {
@@ -19,7 +30,7 @@ export interface RegistryPackage {
   registryType: string;
   identifier: string;
   version?: string;
-  runtimeHint?: string;
+  packageArguments?: RegistryArgument[];
   transport?: { type?: string };
   environmentVariables?: RegistryKeyValue[];
 }
@@ -41,6 +52,12 @@ export interface RegistryListItem {
 
 const OFFICIAL_META_KEY = "io.modelcontextprotocol.registry/official";
 const MAX_DESCRIPTION = 2000;
+const MAX_FIELD_TEXT = 1000;
+
+// Texte optionnel du registre, borné : une entrée trop longue ne doit pas
+// faire rejeter toute la page par le schéma de sortie.
+const clip = (text: string | undefined): string | null =>
+  text ? text.slice(0, MAX_FIELD_TEXT) : null;
 
 // Un serveur retiré ou déprécié n'est pas proposé. Sans métadonnée officielle
 // (entrée hors registre officiel), on le garde.
@@ -66,7 +83,8 @@ export function slugFromRegistryName(name: string): string {
 function toField(kv: RegistryKeyValue): CatalogField {
   return {
     name: kv.name,
-    description: kv.description ?? null,
+    description: clip(kv.description),
+    value: clip(kv.value ?? kv.default),
     required: kv.isRequired === true,
     secret: kv.isSecret === true,
   };
@@ -84,27 +102,46 @@ function toRemote(server: RegistryServer): CatalogEntry["remote"] {
   };
 }
 
-// Paquets lancés comme processus local. Seuls npm, pypi et oci sont pris en
-// charge ; un paquet en transport stdio est requis.
+// Arguments attendus par le paquet. Une valeur obligatoire absente devient un
+// repère "<nom>" que le formulaire signale comme à remplir.
+function packageArgs(pkg: RegistryPackage): string[] {
+  return (pkg.packageArguments ?? []).flatMap((arg) => {
+    const given = arg.value ?? arg.default;
+    if (given === undefined && !arg.isRequired) return [];
+    if (arg.type === "named") {
+      if (!arg.name) return [];
+      if (given !== undefined) return [arg.name, given];
+      return arg.valueHint ? [arg.name, `<${arg.valueHint}>`] : [arg.name];
+    }
+    return [given ?? `<${arg.valueHint || arg.name || "value"}>`];
+  });
+}
+
+// Paquets lancés comme processus local : npm et pypi, les seuls lanceurs
+// présents dans l'image de la gateway (pas de docker, donc pas d'oci). Le
+// lanceur est fixé ici et jamais repris du registre, contenu par des tiers.
 function commandFor(
   pkg: RegistryPackage,
 ): { command: string; args: string[] } | null {
-  const version = pkg.version ? pkg.version : "";
+  const { version } = pkg;
+  const extra = packageArgs(pkg);
   switch (pkg.registryType) {
     case "npm":
       return {
-        command: pkg.runtimeHint || "npx",
-        args: ["-y", version ? `${pkg.identifier}@${version}` : pkg.identifier],
+        command: "npx",
+        args: [
+          "-y",
+          version ? `${pkg.identifier}@${version}` : pkg.identifier,
+          ...extra,
+        ],
       };
     case "pypi":
       return {
-        command: pkg.runtimeHint || "uvx",
-        args: [version ? `${pkg.identifier}==${version}` : pkg.identifier],
-      };
-    case "oci":
-      return {
-        command: pkg.runtimeHint || "docker",
-        args: ["run", "-i", "--rm", pkg.identifier],
+        command: "uvx",
+        args: [
+          version ? `${pkg.identifier}==${version}` : pkg.identifier,
+          ...extra,
+        ],
       };
     default:
       return null;
