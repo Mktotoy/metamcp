@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
+import { authPayload, type AuthState, NO_AUTH } from "./openapi-auth-fields";
 import type { OperationRow } from "./openapi-operations-picker";
-
-export type AuthMode = "none" | "header" | "query";
 
 const slug = (s: string) =>
   s
@@ -16,8 +16,16 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 40) || "api";
 
+/** Une requête rejetée (réseau, saisie invalide), comme un refus du serveur. */
+export const refused = (fallback: string) => (error: unknown) => ({
+  success: false as const,
+  message: error instanceof Error ? error.message : fallback,
+});
+
 /** État et actions du générateur « Depuis un Swagger ». */
 export function useOpenApiBuilder() {
+  const { t } = useTranslations();
+  const onRefused = refused(t("mcp-servers:openapi.requestRefused"));
   const utils = trpc.useUtils();
   const preview = trpc.frontend.mcpServers.previewOpenApi.useMutation();
   const create = trpc.frontend.mcpServers.createFromOpenApi.useMutation();
@@ -28,9 +36,7 @@ export function useOpenApiBuilder() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
-  const [authMode, setAuthMode] = useState<AuthMode>("header");
-  const [authName, setAuthName] = useState("Authorization");
-  const [authValue, setAuthValue] = useState("");
+  const [auth, setAuth] = useState<AuthState>(NO_AUTH);
   const [privateToMe, setPrivateToMe] = useState(true);
   const source = {
     specUrl: specUrl.trim() || undefined,
@@ -38,7 +44,7 @@ export function useOpenApiBuilder() {
   };
 
   const analyse = async () => {
-    const res = await preview.mutateAsync(source);
+    const res = await preview.mutateAsync(source).catch(onRefused);
     if (!res.success) return toast.error(res.message);
     setOperations(res.operations);
     setSelected(
@@ -48,26 +54,33 @@ export function useOpenApiBuilder() {
     );
     setName(slug(res.title));
     setBaseUrl(res.baseUrl ?? "");
+    setAuth({
+      mode: res.auth?.kind ?? "none",
+      name: res.auth?.name ?? "",
+      value: "",
+    });
   };
 
   const submit = async () => {
-    const res = await create.mutateAsync({
-      ...source,
-      name,
-      baseUrl,
-      operations: [...selected],
-      auth:
-        authMode !== "none" && authValue
-          ? { in: authMode, name: authName, value: authValue }
-          : undefined,
-      privateToMe,
-    });
-    if (!res.success) return toast.error(res.message ?? "Création refusée");
-    toast.success(`Serveur ${name} créé (${selected.size} outils)`);
+    const res = await create
+      .mutateAsync({
+        ...source,
+        name,
+        baseUrl,
+        operations: [...selected],
+        auth: authPayload(auth) ?? undefined,
+        privateToMe,
+      })
+      .catch(onRefused);
+    if (!res.success)
+      return toast.error(res.message ?? t("mcp-servers:openapi.createRefused"));
+    toast.success(
+      t("mcp-servers:openapi.created", { name, count: selected.size }),
+    );
     utils.frontend.mcpServers.list.invalidate();
     setOpen(false);
     setOperations(null);
-    setAuthValue("");
+    setAuth(NO_AUTH);
   };
 
   return {
@@ -86,12 +99,8 @@ export function useOpenApiBuilder() {
     setName,
     baseUrl,
     setBaseUrl,
-    authMode,
-    setAuthMode,
-    authName,
-    setAuthName,
-    authValue,
-    setAuthValue,
+    auth,
+    setAuth,
     privateToMe,
     setPrivateToMe,
     source,

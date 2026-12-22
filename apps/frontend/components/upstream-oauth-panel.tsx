@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
 /**
@@ -18,6 +19,7 @@ export function UpstreamOAuthPanel({
 }: {
   mcpServerUuid: string;
 }) {
+  const { t, locale } = useTranslations();
   const [pasted, setPasted] = useState("");
   const status = trpc.frontend.oauth.status.useQuery({
     mcp_server_uuid: mcpServerUuid,
@@ -49,43 +51,55 @@ export function UpstreamOAuthPanel({
       return;
     }
     setPasted("");
-    toast.success("Autorisation OAuth enregistrée");
+    toast.success(t("mcp-servers:upstreamOauth.saved"));
     await status.refetch();
   };
 
   const expires = s?.expires_at
-    ? new Date(s.expires_at).toLocaleString()
+    ? new Date(s.expires_at).toLocaleString(locale)
     : null;
 
   return (
     <div className="space-y-2">
       <span className="text-sm font-medium text-muted-foreground">
-        OAuth amont (côté serveur):
+        {t("mcp-servers:upstreamOauth.label")}
       </span>
       <div className="flex flex-wrap items-center gap-2">
         {s?.authorized && !s.needs_reauth ? (
-          <Badge variant="success">Autorisé</Badge>
+          <Badge variant="success">
+            {t("mcp-servers:upstreamOauth.authorized")}
+          </Badge>
         ) : (
           <Badge variant={s?.needs_reauth ? "warning" : "secondary"}>
-            {s?.needs_reauth ? "À réautoriser" : "Non autorisé"}
+            {t(
+              s?.needs_reauth
+                ? "mcp-servers:upstreamOauth.needsReauth"
+                : "mcp-servers:upstreamOauth.notAuthorized",
+            )}
           </Badge>
         )}
-        {s?.has_refresh_token && <Badge variant="outline">refresh auto</Badge>}
+        {s?.has_refresh_token && (
+          <Badge variant="outline">
+            {t("mcp-servers:upstreamOauth.autoRefresh")}
+          </Badge>
+        )}
         {expires && (
           <span className="text-xs text-muted-foreground">
-            jeton valable jusqu&apos;au {expires}
+            {t("mcp-servers:upstreamOauth.expires", { date: expires })}
           </span>
         )}
         <Button size="sm" onClick={onStart} disabled={start.isPending}>
-          {s?.authorized ? "Réautoriser" : "Autoriser"}
+          {t(
+            s?.authorized
+              ? "mcp-servers:upstreamOauth.reauthorize"
+              : "mcp-servers:upstreamOauth.authorize",
+          )}
         </Button>
       </div>
       {s?.pending && s.loopback && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
-            Ce serveur n&apos;accepte qu&apos;une redirection locale. Après la
-            connexion, l&apos;onglet affiche une erreur « 127.0.0.1 » : copiez
-            son adresse complète et collez-la ici.
+            {t("mcp-servers:upstreamOauth.loopbackHelp")}
           </p>
           <div className="flex gap-2">
             <Input
@@ -98,7 +112,7 @@ export function UpstreamOAuthPanel({
               onClick={onComplete}
               disabled={!pasted.trim() || complete.isPending}
             >
-              Valider
+              {t("mcp-servers:upstreamOauth.submit")}
             </Button>
           </div>
         </div>

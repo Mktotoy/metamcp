@@ -1,0 +1,15 @@
+{
+  "mcpServers": "Serveurs MCP",
+  "metamcpNamespaces": "Espaces de noms MetaMCP",
+  "metamcpEndpoints": "Points d'accès MetaMCP",
+  "mcpInspector": "Inspecteur MCP",
+  "apiKeys": "Clés API",
+  "oauthClients": "Clients OAuth",
+  "access": "Accès",
+  "accessGroups": "Groupes d'accès",
+  "settings": "Paramètres",
+  "liveLogs": "Journaux en direct",
+  "application": "Application",
+  "logout": "Déconnexion",
+  "profile": "Profil"
+}

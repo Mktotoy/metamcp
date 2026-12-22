@@ -5,8 +5,9 @@
  */
 import { ClientSafeError } from "@/lib/client-safe-error";
 
+import { suggestAuth } from "./auth";
 import { declaredBaseUrl } from "./base-url";
-import { compileTools } from "./operations";
+import { compileTools, hasRemotePaths } from "./operations";
 import { fetchSpecText } from "./spec-fetch";
 import { parseSpecText } from "./spec-parse";
 import type { CompiledTool } from "./types";
@@ -15,6 +16,7 @@ export interface LoadedSpec {
   title: string;
   baseUrl?: string;
   tools: CompiledTool[];
+  auth?: ReturnType<typeof suggestAuth>;
 }
 
 export async function loadSpec(source: {
@@ -28,11 +30,18 @@ export async function loadSpec(source: {
     const doc = parseSpecText(text ?? "");
     const info = (doc.info as Record<string, unknown> | undefined) ?? {};
     const tools = compileTools(doc);
-    if (tools.length === 0) throw new Error("The document has no operations");
+    if (tools.length === 0) {
+      throw new Error(
+        hasRemotePaths(doc)
+          ? "Its paths are in other files, which are not fetched. Bundle it into one file first (npx @redocly/cli bundle)"
+          : "The document has no operations",
+      );
+    }
     return {
       title: typeof info.title === "string" ? info.title : "API",
       baseUrl: declaredBaseUrl(doc, url),
       tools,
+      auth: suggestAuth(doc),
     };
   } catch (error) {
     if (error instanceof ClientSafeError) throw error;

@@ -4,13 +4,20 @@ import { useMemo, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "@/hooks/useTranslations";
 
 export type OperationRow = {
   name: string;
   method: string;
   path: string;
   summary: string;
+  tokens: number;
 };
+
+/** Au-delà, les modèles choisissent mal leurs outils. */
+const MANY_TOOLS = 60;
+/** Limite de l'API. */
+export const MAX_TOOLS = 300;
 
 /** Checklist of an OpenAPI document's operations, with a filter. */
 export function OpenApiOperationsPicker({
@@ -22,6 +29,7 @@ export function OpenApiOperationsPicker({
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const { t, locale } = useTranslations();
   const [filter, setFilter] = useState("");
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -32,6 +40,11 @@ export function OpenApiOperationsPicker({
   }, [operations, filter]);
   const allVisibleSelected =
     visible.length > 0 && visible.every((o) => selected.has(o.name));
+
+  const tokens = operations.reduce(
+    (sum, o) => sum + (selected.has(o.name) ? o.tokens : 0),
+    0,
+  );
 
   const toggleAll = () => {
     const next = new Set(selected);
@@ -52,7 +65,7 @@ export function OpenApiOperationsPicker({
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Input
-          placeholder="Filtrer (méthode, chemin, nom)"
+          placeholder={t("mcp-servers:openapi.picker.filter")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -61,12 +74,27 @@ export function OpenApiOperationsPicker({
           className="text-sm underline whitespace-nowrap"
           onClick={toggleAll}
         >
-          {allVisibleSelected ? "Tout décocher" : "Tout cocher"}
+          {t(
+            allVisibleSelected
+              ? "mcp-servers:openapi.picker.selectNone"
+              : "mcp-servers:openapi.picker.selectAll",
+          )}
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {selected.size} / {operations.length} routes sélectionnées
+        {t("mcp-servers:openapi.picker.summary", {
+          selected: selected.size,
+          total: operations.length,
+          tokens: tokens.toLocaleString(locale),
+        })}
       </p>
+      {selected.size > MANY_TOOLS && (
+        <p className="text-xs text-destructive">
+          {selected.size > MAX_TOOLS
+            ? t("mcp-servers:openapi.picker.max", { max: MAX_TOOLS })
+            : t("mcp-servers:openapi.picker.many")}
+        </p>
+      )}
       <div className="max-h-64 overflow-y-auto rounded border divide-y">
         {visible.map((o) => (
           <label

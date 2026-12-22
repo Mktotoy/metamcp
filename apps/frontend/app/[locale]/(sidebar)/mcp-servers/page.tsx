@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { McpCatalogDialog } from "@/components/mcp-catalog-dialog";
 import { OpenApiServerDialog } from "@/components/openapi-server-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/hooks/useTranslations";
+import { type CatalogPick, catalogPrefill } from "@/lib/mcp-catalog-prefill";
 import { usePrivateOwner } from "@/lib/server-ownership";
 import { trpc } from "@/lib/trpc";
 import { createTranslatedZodResolver } from "@/lib/zod-resolver";
@@ -49,6 +51,7 @@ import { McpServersList } from "./mcp-servers-list";
 export default function McpServersPage() {
   const { t } = useTranslations();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const { owner: privateOwner, isPending: privateOwnerPending } =
     usePrivateOwner(null);
 
@@ -67,6 +70,30 @@ export default function McpServersPage() {
       user_id: null, // Default to public
     },
   });
+
+  // Catalogue : pré-remplit le formulaire d'ajout, sans rien créer.
+  const handleCatalogPick = (pick: CatalogPick) => {
+    const prefill = catalogPrefill(pick);
+    if (!prefill) return;
+    const { values, missing, optional } = prefill;
+    // Garder les valeurs par défaut : sinon le prochain ajout manuel
+    // repartirait de cette entrée du catalogue.
+    form.reset({ ...form.getValues(), ...values }, { keepDefaultValues: true });
+    toast.info(
+      missing.length
+        ? t("mcp-servers:catalog.pickedToast", { fields: missing.join(", ") })
+        : t("mcp-servers:catalog.pickedToastNone"),
+      optional.length
+        ? {
+            description: t("mcp-servers:catalog.pickedOptional", {
+              fields: optional.join(", "),
+            }),
+          }
+        : undefined,
+    );
+    setIsCatalogOpen(false);
+    setIsDialogOpen(true);
+  };
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -155,6 +182,14 @@ export default function McpServersPage() {
         actions={
           <>
             <ExportImportButtons />
+            <Button variant="outline" onClick={() => setIsCatalogOpen(true)}>
+              {t("mcp-servers:catalog.button")}
+            </Button>
+            <McpCatalogDialog
+              open={isCatalogOpen}
+              onOpenChange={setIsCatalogOpen}
+              onPick={handleCatalogPick}
+            />
             <OpenApiServerDialog />
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>

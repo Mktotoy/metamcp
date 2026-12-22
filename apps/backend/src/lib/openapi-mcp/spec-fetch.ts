@@ -6,7 +6,9 @@
  */
 import { createGuardedFetch } from "@/lib/metamcp/url-guard";
 
-const MAX_SPEC_BYTES = 5 * 1024 * 1024;
+const MAX_SPEC_BYTES = 20 * 1024 * 1024;
+const MAX_API_RESPONSE_BYTES = 20 * 1024 * 1024;
+const SPEC_TIMEOUT_MS = 30_000;
 
 export async function fetchSpecText(url: string): Promise<string> {
   let parsed: URL;
@@ -25,6 +27,7 @@ export async function fetchSpecText(url: string): Promise<string> {
   });
   const response = await guarded(parsed.toString(), {
     headers: { accept: "application/json, application/yaml, text/yaml, */*" },
+    signal: AbortSignal.timeout(SPEC_TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`The document URL answered HTTP ${response.status}`);
@@ -32,8 +35,13 @@ export async function fetchSpecText(url: string): Promise<string> {
   return response.text();
 }
 
+let apiFetch: ReturnType<typeof createGuardedFetch> | undefined;
+
+/** The fetch tool calls go through, shared so connections are reused. */
 export const upstreamApiFetch = () =>
-  createGuardedFetch({
+  (apiFetch ??= createGuardedFetch({
     allowPrivateAddresses: true,
     refuseCrossOriginRedirect: true,
-  });
+    maxResponseBytes: MAX_API_RESPONSE_BYTES,
+    maxPinnedAgents: 64,
+  }));
