@@ -22,6 +22,7 @@ import {
   type StoredClientInformation,
   type UpstreamOAuthMeta,
 } from "./meta";
+import { isRegistrationRefusal, reusableMeta } from "./registration-redirect";
 import { upstreamServerUrl } from "./server-url";
 
 type ServerInfo = Awaited<ReturnType<typeof discoverOAuthServerInfo>>;
@@ -51,15 +52,12 @@ async function ensureClient(
   redirectUri: string;
   loopback: boolean;
 }> {
-  const meta = previous?.metamcp;
-  if (
-    previous?.client_id &&
-    meta?.auth_server_url === String(info.authorizationServerUrl)
-  ) {
+  const meta = reusableMeta(previous, info.authorizationServerUrl);
+  if (previous && meta) {
     return {
       client: previous,
       redirectUri: meta.redirect_uri,
-      loopback: meta.loopback,
+      loopback: false,
     };
   }
   if (!info.authorizationServerMetadata?.registration_endpoint) {
@@ -75,6 +73,7 @@ async function ensureClient(
       loopback: false,
     };
   } catch (error) {
+    if (!isRegistrationRefusal(error)) throw error;
     logger.warn(
       `Upstream refused redirect ${primary}; retrying with a loopback redirect`,
       error instanceof Error ? error.message : error,
