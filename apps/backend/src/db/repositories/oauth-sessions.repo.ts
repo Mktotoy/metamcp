@@ -27,6 +27,17 @@ function openSession<T extends DatabaseOAuthSession | undefined>(row: T): T {
 }
 
 export class OAuthSessionsRepository {
+  /** Servers whose refresh was refused and that need a new consent. Reads only. */
+  async listNeedingReauth(): Promise<string[]> {
+    const rows = await db
+      .select({ uuid: oauthSessionsTable.mcp_server_uuid })
+      .from(oauthSessionsTable)
+      .where(
+        sql`${oauthSessionsTable.client_information}->'metamcp'->>'needs_reauth' = 'true'`,
+      );
+    return rows.map((row) => row.uuid);
+  }
+
   /**
    * The session whose pending server-side authorization carries `state`
    * (see lib/oauth-upstream/flow.ts). State is high-entropy and single-use.
