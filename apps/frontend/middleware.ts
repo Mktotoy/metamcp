@@ -11,7 +11,7 @@ import {
   NONCE_HEADER,
 } from "./lib/security-headers";
 
-const locales = ["en", "zh", "ko"];
+const locales = ["en", "zh", "ko", "fr"];
 const defaultLocale = "en";
 
 // Get the preferred locale from the request
@@ -43,6 +43,11 @@ function getLocale(request: NextRequest): string {
     // Look for ko in accept-language
     if (acceptLanguage.includes("ko")) {
       return "ko";
+    }
+
+    // Look for fr in accept-language
+    if (acceptLanguage.includes("fr")) {
+      return "fr";
     }
   }
 
