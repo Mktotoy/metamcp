@@ -1,11 +1,12 @@
 // Client-side i18n utilities
-export const SUPPORTED_LOCALES = ["en", "zh", "ko"] as const;
+export const SUPPORTED_LOCALES = ["en", "zh", "ko", "fr"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
 export const LOCALE_NAMES = {
   en: "English",
   zh: "中文",
   ko: "한국어",
+  fr: "Français",
 } as const;
 
 // Type for translations
@@ -159,6 +160,61 @@ export async function loadTranslations(
       inspector: { ...englishDict.inspector, ...inspectorZh.default },
       logs: { ...englishDict.logs, ...logsZh.default },
       validation: { ...englishDict.validation, ...validationZh.default },
+    };
+  } else if (locale === "fr") {
+    // French: complete translation. English fills any key missing from a file.
+    const [
+      commonFr,
+      authFr,
+      navigationFr,
+      mcpServersFr,
+      namespacesFr,
+      endpointsFr,
+      apiKeysFr,
+      oauthClientsFr,
+      accessFr,
+      settingsFr,
+      searchFr,
+      inspectorFr,
+      logsFr,
+      validationFr,
+    ] = await Promise.all([
+      import("../public/locales/fr/common.json"),
+      import("../public/locales/fr/auth.json"),
+      import("../public/locales/fr/navigation.json"),
+      import("../public/locales/fr/mcp-servers.json"),
+      import("../public/locales/fr/namespaces.json"),
+      import("../public/locales/fr/endpoints.json"),
+      import("../public/locales/fr/api-keys.json"),
+      import("../public/locales/fr/oauth-clients.json"),
+      import("../public/locales/fr/access.json"),
+      import("../public/locales/fr/settings.json"),
+      import("../public/locales/fr/search.json"),
+      import("../public/locales/fr/inspector.json"),
+      import("../public/locales/fr/logs.json"),
+      import("../public/locales/fr/validation.json"),
+    ]);
+
+    const englishDict = await loadTranslations("en");
+
+    return {
+      common: { ...englishDict.common, ...commonFr.default },
+      auth: { ...englishDict.auth, ...authFr.default },
+      navigation: { ...englishDict.navigation, ...navigationFr.default },
+      "mcp-servers": { ...englishDict["mcp-servers"], ...mcpServersFr.default },
+      namespaces: { ...englishDict.namespaces, ...namespacesFr.default },
+      endpoints: { ...englishDict.endpoints, ...endpointsFr.default },
+      "api-keys": { ...englishDict["api-keys"], ...apiKeysFr.default },
+      "oauth-clients": {
+        ...englishDict["oauth-clients"],
+        ...oauthClientsFr.default,
+      },
+      access: { ...englishDict.access, ...accessFr.default },
+      settings: { ...englishDict.settings, ...settingsFr.default },
+      search: { ...englishDict.search, ...searchFr.default },
+      inspector: { ...englishDict.inspector, ...inspectorFr.default },
+      logs: { ...englishDict.logs, ...logsFr.default },
+      validation: { ...englishDict.validation, ...validationFr.default },
     };
   } else if (locale === "ko") {
     // Load Korean translations with fallback to English
