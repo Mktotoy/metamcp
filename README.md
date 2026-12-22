@@ -603,6 +603,24 @@ Creating an unrestricted twin is not an acceptable shortcut, and no existing end
 
 **Turning it off.** Choosing the full list in the panel (or clearing the endpoint's settings) stops new sessions from being lean and leaves running lean sessions alone. `MCP_LEAN_LISTING=off` (then a restart) is the emergency lever: recovered lean sessions also present the full list, and a client still holding the lean tools needs to reconnect (a connector that does not honour re-initialization needs a manual reconnect). The switch leaves title, instructions and the output-schema setting alone; `MCP_ENDPOINT_PRESENTATION=off` turns off all of presentation, lean included.
 
+### Servers built from an OpenAPI document
+
+An administrator can turn an HTTP API into an MCP server without writing one: on
+the MCP servers page, give the URL of an OpenAPI 3 or Swagger 2 document (or paste
+it), choose the operations, and each becomes a tool. The server's page lets you
+read the document again and change the operations, the base URL and the credential.
+
+- The credential (bearer, basic, header or query) is encrypted with
+  `M365_TOKEN_KEK`, never shown to the model, and has to be entered again when the
+  base URL moves to another host.
+- A server holds at most 300 operations. Every tool costs context in each client,
+  so prefer a short selection; the form shows an estimate.
+- A document split across several files must be bundled into one first.
+- Calls go through the outbound address guard. Private LAN addresses are allowed;
+  metadata addresses and `100.64.0.0/10` (used by overlay networks such as
+  Tailscale) are refused unless the host is listed, comma-separated, in
+  `MCP_PROXY_URL_ALLOWED_HOSTS`.
+
 ## Connect a client
 
 Endpoints are remote (SSE / Streamable HTTP / OpenAPI). Example Cursor `mcp.json`:
