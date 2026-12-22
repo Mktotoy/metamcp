@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslations } from "@/hooks/useTranslations";
 
 import { authIsComplete, OpenApiAuthFields } from "./openapi-auth-fields";
 import {
@@ -24,6 +25,7 @@ import { useOpenApiBuilder } from "./use-openapi-builder";
 
 /** « Depuis un Swagger » : crée un serveur MCP à partir d'un document OpenAPI. */
 export function OpenApiServerDialog() {
+  const { t } = useTranslations();
   const {
     previewPending,
     createPending,
@@ -54,25 +56,24 @@ export function OpenApiServerDialog() {
       <DialogTrigger asChild>
         <Button variant="outline">
           <FileCode className="h-4 w-4" />
-          Depuis un Swagger
+          {t("mcp-servers:openapi.button")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Créer un serveur MCP depuis une API</DialogTitle>
+          <DialogTitle>{t("mcp-servers:openapi.title")}</DialogTitle>
           <DialogDescription>
-            Document OpenAPI 3 ou Swagger 2, en JSON ou YAML. Chaque route
-            cochée devient un outil.
+            {t("mcp-servers:openapi.description")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Input
-            placeholder="URL du document (https://…/openapi.json)"
+            placeholder={t("mcp-servers:openapi.specUrl")}
             value={specUrl}
             onChange={(e) => setSpecUrl(e.target.value)}
           />
           <Textarea
-            placeholder="…ou colle le document ici"
+            placeholder={t("mcp-servers:openapi.specText")}
             rows={4}
             value={specText}
             onChange={(e) => setSpecText(e.target.value)}
@@ -83,17 +84,21 @@ export function OpenApiServerDialog() {
             disabled={previewPending || (!source.specUrl && !source.specText)}
             onClick={analyse}
           >
-            {previewPending ? "Analyse…" : "Analyser"}
+            {t(
+              previewPending
+                ? "mcp-servers:openapi.analysing"
+                : "mcp-servers:openapi.analyse",
+            )}
           </Button>
           {operations && (
             <>
               <Input
-                placeholder="Nom du serveur"
+                placeholder={t("mcp-servers:openapi.name")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <Input
-                placeholder="URL de base de l'API"
+                placeholder={t("mcp-servers:openapi.baseUrl")}
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
               />
@@ -108,7 +113,7 @@ export function OpenApiServerDialog() {
                   checked={privateToMe}
                   onCheckedChange={(v) => setPrivateToMe(v === true)}
                 />
-                Serveur privé (visible par moi seul)
+                {t("mcp-servers:openapi.private")}
               </label>
               <Button
                 type="button"
@@ -124,8 +129,8 @@ export function OpenApiServerDialog() {
                 onClick={submit}
               >
                 {createPending
-                  ? "Création…"
-                  : `Créer le serveur (${selected.size} outils)`}
+                  ? t("mcp-servers:openapi.creating")
+                  : t("mcp-servers:openapi.create", { count: selected.size })}
               </Button>
             </>
           )}

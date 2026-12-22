@@ -17,7 +17,7 @@
   "redirectUrisHelp": "Une par ligne. Doit utiliser https (http est autorisé hors production).",
   "useClaudePreset": "Utiliser les URL de retour de Claude",
   "claudePresetApplied": "Les URL de retour du connecteur Claude ont été renseignées",
-  "authMethod": "Méthode d'authentification au point de jeton",
+  "authMethod": "Méthode d'authentification auprès du serveur de jetons",
   "authMethodNone": "Aucune : client public, utilise PKCE (recommandé)",
   "authMethodPost": "Secret client (corps POST)",
   "authMethodBasic": "Secret client (authentification Basic)",

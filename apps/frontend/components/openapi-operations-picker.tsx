@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "@/hooks/useTranslations";
 
 export type OperationRow = {
   name: string;
@@ -28,6 +29,7 @@ export function OpenApiOperationsPicker({
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const { t, locale } = useTranslations();
   const [filter, setFilter] = useState("");
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -63,7 +65,7 @@ export function OpenApiOperationsPicker({
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Input
-          placeholder="Filtrer (méthode, chemin, nom)"
+          placeholder={t("mcp-servers:openapi.picker.filter")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -72,18 +74,25 @@ export function OpenApiOperationsPicker({
           className="text-sm underline whitespace-nowrap"
           onClick={toggleAll}
         >
-          {allVisibleSelected ? "Tout décocher" : "Tout cocher"}
+          {t(
+            allVisibleSelected
+              ? "mcp-servers:openapi.picker.selectNone"
+              : "mcp-servers:openapi.picker.selectAll",
+          )}
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {selected.size} / {operations.length} routes sélectionnées, environ{" "}
-        {tokens.toLocaleString("fr-FR")} tokens de contexte
+        {t("mcp-servers:openapi.picker.summary", {
+          selected: selected.size,
+          total: operations.length,
+          tokens: tokens.toLocaleString(locale),
+        })}
       </p>
       {selected.size > MANY_TOOLS && (
         <p className="text-xs text-destructive">
           {selected.size > MAX_TOOLS
-            ? `Maximum ${MAX_TOOLS} routes par serveur.`
-            : "Beaucoup d'outils : garde seulement les routes utiles."}
+            ? t("mcp-servers:openapi.picker.max", { max: MAX_TOOLS })
+            : t("mcp-servers:openapi.picker.many")}
         </p>
       )}
       <div className="max-h-64 overflow-y-auto rounded border divide-y">

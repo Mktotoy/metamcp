@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
 import { authPayload, type AuthState, NO_AUTH } from "./openapi-auth-fields";
@@ -14,6 +15,8 @@ const routeOf = (o: { method: string; path: string }) =>
 
 /** État et actions de la modification d'un serveur créé depuis un Swagger. */
 export function useOpenApiEditor(uuid: string) {
+  const { t } = useTranslations();
+  const onRefused = refused(t("mcp-servers:openapi.requestRefused"));
   const utils = trpc.useUtils();
   const stored = trpc.frontend.mcpServers.getOpenApi.useQuery(
     { uuid },
@@ -51,7 +54,7 @@ export function useOpenApiEditor(uuid: string) {
       specUrl: specUrl.trim() || undefined,
       specText: specText.trim() || undefined,
     };
-    const res = await preview.mutateAsync(next).catch(refused);
+    const res = await preview.mutateAsync(next).catch(onRefused);
     if (!res.success) return toast.error(res.message);
     // Les noms peuvent changer d'une version à l'autre, pas la route.
     const kept = new Set(
@@ -63,7 +66,12 @@ export function useOpenApiEditor(uuid: string) {
     setSource(next);
     const gone = kept.size - still.length;
     toast.success(
-      `${res.operations.length} routes lues${gone ? `, ${gone} disparue(s) du document` : ""}`,
+      t(
+        gone
+          ? "mcp-servers:openapi.rereadGone"
+          : "mcp-servers:openapi.rereadDone",
+        { count: res.operations.length, gone },
+      ),
     );
   };
 
@@ -76,9 +84,10 @@ export function useOpenApiEditor(uuid: string) {
         operations: [...selected],
         auth: authPayload(auth),
       })
-      .catch(refused);
-    if (!res.success) return toast.error(res.message ?? "Mise à jour refusée");
-    toast.success(`Serveur mis à jour (${selected.size} outils)`);
+      .catch(onRefused);
+    if (!res.success)
+      return toast.error(res.message ?? t("mcp-servers:openapi.saveRefused"));
+    toast.success(t("mcp-servers:openapi.saved", { count: selected.size }));
     await Promise.all([
       utils.frontend.mcpServers.getOpenApi.invalidate({ uuid }),
       utils.frontend.mcpServers.get.invalidate({ uuid }),

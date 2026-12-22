@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
 import { authPayload, type AuthState, NO_AUTH } from "./openapi-auth-fields";
@@ -16,13 +17,15 @@ const slug = (s: string) =>
     .slice(0, 40) || "api";
 
 /** Une requête rejetée (réseau, saisie invalide), comme un refus du serveur. */
-export const refused = (error: unknown) => ({
+export const refused = (fallback: string) => (error: unknown) => ({
   success: false as const,
-  message: error instanceof Error ? error.message : "Requête refusée",
+  message: error instanceof Error ? error.message : fallback,
 });
 
 /** État et actions du générateur « Depuis un Swagger ». */
 export function useOpenApiBuilder() {
+  const { t } = useTranslations();
+  const onRefused = refused(t("mcp-servers:openapi.requestRefused"));
   const utils = trpc.useUtils();
   const preview = trpc.frontend.mcpServers.previewOpenApi.useMutation();
   const create = trpc.frontend.mcpServers.createFromOpenApi.useMutation();
@@ -41,7 +44,7 @@ export function useOpenApiBuilder() {
   };
 
   const analyse = async () => {
-    const res = await preview.mutateAsync(source).catch(refused);
+    const res = await preview.mutateAsync(source).catch(onRefused);
     if (!res.success) return toast.error(res.message);
     setOperations(res.operations);
     setSelected(
@@ -68,9 +71,12 @@ export function useOpenApiBuilder() {
         auth: authPayload(auth) ?? undefined,
         privateToMe,
       })
-      .catch(refused);
-    if (!res.success) return toast.error(res.message ?? "Création refusée");
-    toast.success(`Serveur ${name} créé (${selected.size} outils)`);
+      .catch(onRefused);
+    if (!res.success)
+      return toast.error(res.message ?? t("mcp-servers:openapi.createRefused"));
+    toast.success(
+      t("mcp-servers:openapi.created", { name, count: selected.size }),
+    );
     utils.frontend.mcpServers.list.invalidate();
     setOpen(false);
     setOperations(null);

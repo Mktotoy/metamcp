@@ -20,6 +20,10 @@ import { use, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { EditMcpServer } from "@/components/edit-mcp-server";
+import {
+  isOpenApiServer,
+  OpenApiServerPanel,
+} from "@/components/openapi-server-panel";
 import { ServerDetailsSkeleton } from "@/components/skeletons/server-details-skeleton";
 import { ToolManagementSkeleton } from "@/components/skeletons/tool-management-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -33,10 +37,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  isOpenApiServer,
-  OpenApiServerPanel,
-} from "@/components/openapi-server-panel";
 import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
@@ -650,7 +650,7 @@ export default function McpServerDetailPage({
             {isOpenApiServer(server.env) && (
               <div className="rounded-lg border p-6 md:col-span-2">
                 <h3 className="text-lg font-semibold mb-4">
-                  API custom (OpenAPI)
+                  {t("mcp-servers:openapi.panelTitle")}
                 </h3>
                 <OpenApiServerPanel uuid={server.uuid} />
               </div>

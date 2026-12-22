@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "@/hooks/useTranslations";
 
 export type AuthMode =
   | "keep"
@@ -14,10 +15,10 @@ export type AuthState = { mode: AuthMode; name: string; value: string };
 export const NO_AUTH: AuthState = { mode: "none", name: "", value: "" };
 
 const PLACEHOLDERS: Partial<Record<AuthMode, string>> = {
-  bearer: "Jeton (sans « Bearer »)",
-  basic: "utilisateur:mot de passe",
-  header: "Valeur de la clé",
-  query: "Valeur de la clé",
+  bearer: "bearerPlaceholder",
+  basic: "basicPlaceholder",
+  header: "keyPlaceholder",
+  query: "keyPlaceholder",
 };
 
 const isNamed = (mode: AuthMode) => mode === "header" || mode === "query";
@@ -46,12 +47,13 @@ export function OpenApiAuthFields({
   /** Présent en modification, quand une clé est déjà enregistrée. */
   keepLabel?: string;
 }) {
+  const { t } = useTranslations();
   const { mode } = auth;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2 items-center">
         <select
-          aria-label="Authentification"
+          aria-label={t("mcp-servers:openapi.auth.label")}
           className="h-9 rounded border bg-background px-2 text-sm"
           value={mode}
           onChange={(e) =>
@@ -59,16 +61,16 @@ export function OpenApiAuthFields({
           }
         >
           {keepLabel && <option value="keep">{keepLabel}</option>}
-          <option value="none">Sans authentification</option>
-          <option value="bearer">Jeton Bearer</option>
-          <option value="basic">Identifiant et mot de passe</option>
-          <option value="header">Clé dans un en-tête</option>
-          <option value="query">{"Clé dans l'URL"}</option>
+          <option value="none">{t("mcp-servers:openapi.auth.none")}</option>
+          <option value="bearer">{t("mcp-servers:openapi.auth.bearer")}</option>
+          <option value="basic">{t("mcp-servers:openapi.auth.basic")}</option>
+          <option value="header">{t("mcp-servers:openapi.auth.header")}</option>
+          <option value="query">{t("mcp-servers:openapi.auth.query")}</option>
         </select>
         {isNamed(mode) && (
           <Input
             className="flex-1 min-w-40"
-            aria-label="Nom de la clé"
+            aria-label={t("mcp-servers:openapi.auth.keyName")}
             placeholder={mode === "header" ? "X-Api-Key" : "api_key"}
             value={auth.name}
             onChange={(e) => onChange({ ...auth, name: e.target.value })}
@@ -79,8 +81,8 @@ export function OpenApiAuthFields({
         <Input
           type="password"
           autoComplete="new-password"
-          aria-label="Clé d'accès"
-          placeholder={`${PLACEHOLDERS[mode]}, chiffré à l'enregistrement`}
+          aria-label={t("mcp-servers:openapi.auth.credential")}
+          placeholder={t(`mcp-servers:openapi.auth.${PLACEHOLDERS[mode]}`)}
           value={auth.value}
           onChange={(e) => onChange({ ...auth, value: e.target.value })}
         />
