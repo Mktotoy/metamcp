@@ -60,6 +60,20 @@ export function EditNamespace({
     trpc.frontend.mcpServers.list.useQuery();
   const availableServers = serversResponse?.success ? serversResponse.data : [];
 
+  // Servers an included namespace brings are shown checked and locked: they
+  // are managed there, and the backend leaves them alone in the saved list.
+  const { data: includesResponse } =
+    trpc.frontend.namespaces.getIncludes.useQuery(
+      { namespaceUuid: namespace?.uuid ?? "" },
+      { enabled: isOpen && Boolean(namespace) },
+    );
+  const inheritedFrom = new Map(
+    includesResponse?.data?.inheritedServers.map((s) => [
+      s.serverUuid,
+      s.from.join(", "),
+    ]),
+  );
+
   // Filter and sort servers alphabetically
   const filteredServers = availableServers
     .filter((server) => {
@@ -79,7 +93,8 @@ export function EditNamespace({
         // Invalidate both the list and individual namespace queries
         utils.frontend.namespaces.list.invalidate();
         if (namespace) {
-          utils.frontend.namespaces.get.invalidate({ uuid: namespace.uuid });
+          utils.frontend.namespaces.get.invalidate();
+          utils.frontend.namespaces.getIncludes.invalidate();
         }
 
         toast.success(t("namespaces:edit.updateSuccess"), {
@@ -330,18 +345,25 @@ export function EditNamespace({
                 ) : (
                   <div className="space-y-2">
                     {filteredServers.map((server) => {
-                      const isSelected = selectedServerUuids.includes(
-                        server.uuid,
-                      );
+                      const isInherited = inheritedFrom.has(server.uuid);
+                      const isSelected =
+                        isInherited ||
+                        selectedServerUuids.includes(server.uuid);
                       return (
                         <div
                           key={server.uuid}
-                          className={`flex items-start space-x-3 p-2 rounded-md cursor-pointer transition-colors ${
+                          className={`flex items-start space-x-3 p-2 rounded-md transition-colors ${
+                            isInherited
+                              ? "cursor-not-allowed opacity-70"
+                              : "cursor-pointer"
+                          } ${
                             isSelected
                               ? "bg-blue-50 border border-blue-200"
                               : "hover:bg-gray-50"
                           }`}
-                          onClick={() => handleServerToggle(server.uuid)}
+                          onClick={() => {
+                            if (!isInherited) handleServerToggle(server.uuid);
+                          }}
                         >
                           <div
                             className={`flex-shrink-0 w-4 h-4 border rounded flex items-center justify-center mt-0.5 ${
@@ -362,6 +384,13 @@ export function EditNamespace({
                                 {server.type}
                               </span>
                             </div>
+                            {isInherited && (
+                              <p className="text-xs text-muted-foreground">
+                                {t("namespaces:includes.via", {
+                                  names: inheritedFrom.get(server.uuid) ?? "",
+                                })}
+                              </p>
+                            )}
                             {server.description && (
                               <p className="text-xs text-muted-foreground break-words whitespace-normal">
                                 {server.description}

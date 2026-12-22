@@ -233,5 +233,18 @@
     "updateFailed": "업데이트 실패",
     "updateFailedDescription": "Namespace 업데이트에 실패했습니다",
     "unexpectedError": "예기치 않은 오류가 발생했습니다"
+  },
+  "includes": {
+    "title": "포함된 Namespace",
+    "help": "포함된 Namespace의 서버가 여기에 표시되며, 그곳에서 추가, 제거 또는 비활성화하면 함께 반영됩니다. 도구 설정은 서버가 추가될 때 복사되고, 이후에는 각 Namespace가 따로 유지합니다.",
+    "none": "여기에 포함할 수 있는 다른 Namespace가 없습니다.",
+    "loading": "Namespace 불러오는 중...",
+    "loadFailed": "포함된 Namespace를 불러오지 못했습니다. 페이지를 새로고침하여 다시 시도하세요.",
+    "switchLabel": "{{name}} 포함",
+    "includedBy": "다음에 포함됨:",
+    "saved": "포함된 Namespace가 저장되었습니다",
+    "failed": "포함된 Namespace를 변경하지 못했습니다",
+    "via": "{{names}} 경유",
+    "offInIncluded": "포함된 Namespace에서 비활성화됨"
   }
 }

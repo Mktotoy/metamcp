@@ -40,6 +40,8 @@ const buildRouter = (
     updateServerStatus: okImpl({ success: true }),
     updateToolStatus: okImpl({ success: true, message: "updated" }),
     updateToolOverrides: okImpl({ success: true, message: "updated" }),
+    getIncludes: okImpl({ success: true }),
+    setIncludes: okImpl({ success: true, message: "set" }),
     setToolPolicy: okImpl({ success: true, message: "set" }),
     refreshTools: okImpl({ success: true, message: "refreshed" }),
     // TEST-EDIT (REFACTOR, topology removal): the router's new leaf-only
@@ -109,6 +111,23 @@ describe("namespaces curation mutations — admin gate", () => {
     await expect(
       router.createCaller(memberCtx).updateToolStatus(toolStatusInput),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("setIncludes: admin allowed, member FORBIDDEN", async () => {
+    const setIncludes = vi
+      .fn()
+      .mockResolvedValue({ success: true, message: "" });
+    const router = buildRouter({ setIncludes });
+    const input = {
+      namespaceUuid: NAMESPACE_UUID,
+      includedNamespaceUuids: [TOOL_UUID],
+    };
+    await router.createCaller(adminCtx).setIncludes(input);
+    expect(setIncludes).toHaveBeenCalledTimes(1);
+    await expect(
+      router.createCaller(memberCtx).setIncludes(input),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(setIncludes).toHaveBeenCalledTimes(1);
   });
 
   it("updateToolOverrides: admin allowed, member FORBIDDEN", async () => {

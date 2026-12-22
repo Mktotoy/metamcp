@@ -685,11 +685,17 @@ describeIfDb("namespaces.tool_policy against a REAL postgres", () => {
       "%s: a retained server keeps the status an administrator gave it",
       async (policy) => {
         await setPolicyDirect(NS_A, policy);
-        const before = await namespaceMappingsRepository.updateServerStatus({
+        await namespaceMappingsRepository.updateServerStatus({
           namespaceUuid: NS_A,
           serverUuid: GITHUB_A,
           status: "INACTIVE",
         });
+        // Read back rather than taken from the write's reply, which also
+        // carries the namespaces the change reached.
+        const before = await namespaceMappingsRepository.findServerMapping(
+          NS_A,
+          GITHUB_A,
+        );
         await resave();
         expect(
           await namespaceMappingsRepository.findServerMapping(NS_A, GITHUB_A),

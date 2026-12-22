@@ -529,6 +529,29 @@ describeIfDb("leaf-only topology removals (real Postgres)", () => {
         "namespace_has_endpoints",
       ]);
     });
+
+    it("refuses while another namespace includes it, and lets the one that includes go", async () => {
+      const child = await fx.namespace(uniq("ns-inc-child"));
+      const parent = await fx.namespace(uniq("ns-inc-parent"));
+      await one(
+        `INSERT INTO namespace_includes (parent_namespace_uuid, child_namespace_uuid) VALUES ($1, $2)`,
+        [parent, child],
+      );
+      const { impact } = await impactOf("namespaces", child);
+      expect(impact.blocked_by).toEqual(["namespace_included"]);
+      expect(impact.dependents.map((d) => d.uuid)).toEqual([parent]);
+      const reply = await remove(
+        "namespaces",
+        child,
+        impact.name,
+        impact.impact_fingerprint,
+      );
+      expect(reply.code).toBe("CONFLICT");
+      expect(await exists("namespaces", child)).toBe(true);
+      expect((await impactOf("namespaces", parent)).impact.removable).toBe(
+        true,
+      );
+    });
   });
 
   // ---------------------------------------------------------------------------

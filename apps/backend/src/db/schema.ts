@@ -406,6 +406,12 @@ export const namespaceServerMappingsTable = pgTable(
     status: mcpServerStatusEnum("status")
       .notNull()
       .default(McpServerStatusEnum.enum.ACTIVE),
+    // The mount exists only because an included namespace mounts the server,
+    // and `inherited_off` says such a mount is INACTIVE because every included
+    // namespace has it off, not because it was switched off here (migration
+    // 0049, kept in step by db/repositories/namespace-includes.repo).
+    inherited: boolean("inherited").notNull().default(false),
+    inherited_off: boolean("inherited_off").notNull().default(false),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -421,6 +427,34 @@ export const namespaceServerMappingsTable = pgTable(
     unique("namespace_server_mappings_unique_idx").on(
       table.namespace_uuid,
       table.mcp_server_uuid,
+    ),
+  ],
+);
+
+// Which namespaces a namespace includes (migration 0049): the parent mounts
+// every server its children mount.
+export const namespaceIncludesTable = pgTable(
+  "namespace_includes",
+  {
+    parent_namespace_uuid: uuid("parent_namespace_uuid")
+      .notNull()
+      .references(() => namespacesTable.uuid, { onDelete: "cascade" }),
+    child_namespace_uuid: uuid("child_namespace_uuid")
+      .notNull()
+      .references(() => namespacesTable.uuid, { onDelete: "cascade" }),
+    created_at: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: "namespace_includes_pk",
+      columns: [table.parent_namespace_uuid, table.child_namespace_uuid],
+    }),
+    index("namespace_includes_child_idx").on(table.child_namespace_uuid),
+    check(
+      "namespace_includes_not_self_check",
+      sql`${table.parent_namespace_uuid} <> ${table.child_namespace_uuid}`,
     ),
   ],
 );

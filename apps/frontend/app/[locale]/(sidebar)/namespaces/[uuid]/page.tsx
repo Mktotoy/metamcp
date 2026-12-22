@@ -23,6 +23,7 @@ import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
+import { NamespaceIncludes } from "./components/namespace-includes";
 import { NamespaceServersTable } from "./components/namespace-servers-table";
 import { NamespaceToolManagement } from "./components/namespace-tool-management";
 import { NamespaceToolPolicyRow } from "./components/namespace-tool-policy";
@@ -550,6 +551,17 @@ export default function NamespaceDetailPage({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Included namespaces */}
+        <div className="rounded-lg border p-6">
+          <h3 className="text-lg font-semibold mb-4">
+            {t("namespaces:includes.title")}
+          </h3>
+          <NamespaceIncludes
+            namespace={namespace}
+            onChange={handleConnectionRefresh}
+          />
         </div>
 
         {/* Section 2: MCP Servers Data Table */}

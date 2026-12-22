@@ -116,6 +116,8 @@ const buildNamespacesRouter = () => {
     updateServerStatus: okImpl({ success: true }),
     updateToolStatus: okImpl({ success: true, message: "updated" }),
     updateToolOverrides: okImpl({ success: true, message: "updated" }),
+    getIncludes: okImpl({ success: true }),
+    setIncludes: okImpl({ success: true, message: "set" }),
     setToolPolicy: okImpl({ success: true, message: "set" }),
     refreshTools: okImpl({ success: true, message: "refreshed" }),
     // TEST-EDIT (REFACTOR, topology removal): the router's new leaf-only

@@ -233,5 +233,18 @@
     "updateFailed": "Échec de la mise à jour",
     "updateFailedDescription": "Échec de la mise à jour de l'espace de noms",
     "unexpectedError": "Une erreur inattendue s'est produite"
+  },
+  "includes": {
+    "title": "Espaces de noms inclus",
+    "help": "Les serveurs d'un espace de noms inclus apparaissent ici et suivent les ajouts, retraits et désactivations faits là-bas. Les réglages des outils sont copiés à l'arrivée d'un serveur, puis chaque espace de noms garde les siens.",
+    "none": "Aucun autre espace de noms ne peut être inclus ici.",
+    "loading": "Chargement des espaces de noms...",
+    "loadFailed": "Impossible de charger les espaces de noms inclus. Rechargez la page pour réessayer.",
+    "switchLabel": "Inclure {{name}}",
+    "includedBy": "Inclus dans :",
+    "saved": "Espaces de noms inclus enregistrés",
+    "failed": "Impossible de modifier les espaces de noms inclus",
+    "via": "via {{names}}",
+    "offInIncluded": "Désactivé dans l'espace de noms inclus"
   }
 }

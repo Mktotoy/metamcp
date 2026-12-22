@@ -143,8 +143,8 @@ describe("classification", () => {
     // TEST-EDIT (key powers): five procedures added (apiKeys.reactivate, rename,
     // remove and removalImpact, mcpServers.resetErrors), 89 to 94.
     // TEST-EDIT (SPEC, topology removal): six added (removalImpact and remove
-    // of endpoints, namespaces and mcpServers), 94 to 100; the Mktotoy fork adds three server-side upstream OAuth procedures, 103; then the OpenAPI builder adds previewOpenApi and createFromOpenApi, 105, and getOpenApi and updateFromOpenApi, 107; the MCP catalog adds mcpCatalog.search (human-only, read-only), 108.
-    expect(ALL).toHaveLength(108);
+    // of endpoints, namespaces and mcpServers), 94 to 100; the Mktotoy fork adds three server-side upstream OAuth procedures, 103; then the OpenAPI builder adds previewOpenApi and createFromOpenApi, 105, and getOpenApi and updateFromOpenApi, 107; the MCP catalog adds mcpCatalog.search (human-only, read-only), 108; the namespace includes add getIncludes and setIncludes (human-only), 110.
+    expect(ALL).toHaveLength(110);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {
@@ -340,6 +340,7 @@ describe("budget classes", () => {
   // apiKeys.delete and apiKeys.remove.
   const WRITTEN_BY_HUMAN_ONLY_PROCEDURES: readonly string[] = [
     "mcpserver.bulk_import",
+    "namespace.includes",
     "namespace.server_status",
     "namespace.tool_overrides",
   ];
@@ -353,6 +354,8 @@ describe("budget classes", () => {
   const SHARED_IMPLEMENTATION_FILES = [
     "../lib/metamcp/reset-server-errors.ts",
     "./topology-removal.impl.ts",
+    // Part of the namespaces router, in its own file (human-only).
+    "./namespace-includes.impl.ts",
   ];
 
   /**
