@@ -15,8 +15,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import { OpenApiOperationsPicker } from "./openapi-operations-picker";
-import { type AuthMode, useOpenApiBuilder } from "./use-openapi-builder";
+import { authIsComplete, OpenApiAuthFields } from "./openapi-auth-fields";
+import {
+  MAX_TOOLS,
+  OpenApiOperationsPicker,
+} from "./openapi-operations-picker";
+import { useOpenApiBuilder } from "./use-openapi-builder";
 
 /** « Depuis un Swagger » : crée un serveur MCP à partir d'un document OpenAPI. */
 export function OpenApiServerDialog() {
@@ -36,12 +40,8 @@ export function OpenApiServerDialog() {
     setName,
     baseUrl,
     setBaseUrl,
-    authMode,
-    setAuthMode,
-    authName,
-    setAuthName,
-    authValue,
-    setAuthValue,
+    auth,
+    setAuth,
     privateToMe,
     setPrivateToMe,
     source,
@@ -102,40 +102,7 @@ export function OpenApiServerDialog() {
                 selected={selected}
                 onChange={setSelected}
               />
-              <div className="grid grid-cols-[auto_1fr] gap-2 items-center">
-                <select
-                  className="h-9 rounded border bg-background px-2 text-sm"
-                  value={authMode}
-                  onChange={(e) => setAuthMode(e.target.value as AuthMode)}
-                >
-                  <option value="none">Sans auth</option>
-                  <option value="header">En-tête</option>
-                  <option value="query">{"Paramètre d'URL"}</option>
-                </select>
-                {authMode !== "none" && (
-                  <Input
-                    placeholder={
-                      authMode === "header"
-                        ? "Nom de l'en-tête"
-                        : "Nom du paramètre"
-                    }
-                    value={authName}
-                    onChange={(e) => setAuthName(e.target.value)}
-                  />
-                )}
-              </div>
-              {authMode !== "none" && (
-                <Input
-                  type="password"
-                  placeholder={
-                    authMode === "header" && authName === "Authorization"
-                      ? "Bearer ta-clé"
-                      : "Valeur (chiffrée à l'enregistrement)"
-                  }
-                  value={authValue}
-                  onChange={(e) => setAuthValue(e.target.value)}
-                />
-              )}
+              <OpenApiAuthFields auth={auth} onChange={setAuth} />
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={privateToMe}
@@ -147,7 +114,12 @@ export function OpenApiServerDialog() {
                 type="button"
                 className="w-full"
                 disabled={
-                  createPending || selected.size === 0 || !name || !baseUrl
+                  createPending ||
+                  selected.size === 0 ||
+                  selected.size > MAX_TOOLS ||
+                  !name ||
+                  !baseUrl ||
+                  !authIsComplete(auth)
                 }
                 onClick={submit}
               >

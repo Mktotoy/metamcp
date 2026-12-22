@@ -143,8 +143,8 @@ describe("classification", () => {
     // TEST-EDIT (key powers): five procedures added (apiKeys.reactivate, rename,
     // remove and removalImpact, mcpServers.resetErrors), 89 to 94.
     // TEST-EDIT (SPEC, topology removal): six added (removalImpact and remove
-    // of endpoints, namespaces and mcpServers), 94 to 100; the Mktotoy fork adds three server-side upstream OAuth procedures, 103; then the OpenAPI builder adds previewOpenApi and createFromOpenApi, 105.
-    expect(ALL).toHaveLength(105);
+    // of endpoints, namespaces and mcpServers), 94 to 100; the Mktotoy fork adds three server-side upstream OAuth procedures, 103; then the OpenAPI builder adds previewOpenApi and createFromOpenApi, 105, and getOpenApi and updateFromOpenApi, 107.
+    expect(ALL).toHaveLength(107);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {
