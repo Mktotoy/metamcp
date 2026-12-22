@@ -8,6 +8,7 @@ import {
   StartUpstreamAuthorizationResponseSchema,
   UpsertOAuthSessionResponseSchema,
   UpstreamOAuthStatusRequestSchema,
+  UpstreamOAuthReauthNeededResponseSchema,
   UpstreamOAuthStatusResponseSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
@@ -45,6 +46,9 @@ export const createOAuthRouter = (
       input: z.infer<typeof UpstreamOAuthStatusRequestSchema>,
       userId: string,
     ) => Promise<z.infer<typeof UpstreamOAuthStatusResponseSchema>>;
+    reauthNeeded?: (
+      userId: string,
+    ) => Promise<z.infer<typeof UpstreamOAuthReauthNeededResponseSchema>>;
   },
 ) => {
   return router({
@@ -97,6 +101,14 @@ export const createOAuthRouter = (
           input,
           ctx.user.id,
         );
+      }),
+
+    // Admin only: servers needing a new consent, for the list badge. Reads
+    // stored state only: it never starts an upstream connection.
+    reauthNeeded: adminProcedure
+      .output(UpstreamOAuthReauthNeededResponseSchema)
+      .query(async ({ ctx }) => {
+        return await requireImpl(implementations.reauthNeeded)(ctx.user.id);
       }),
 
     // Admin only: grant state for the server page, no credential exposed.

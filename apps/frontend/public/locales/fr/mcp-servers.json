@@ -307,6 +307,8 @@
     "reauthorize": "Réautoriser",
     "saved": "Autorisation OAuth enregistrée",
     "loopbackHelp": "Ce serveur n'accepte qu'une redirection locale. Après la connexion, l'onglet affiche une erreur « 127.0.0.1 » : copiez son adresse complète (sur téléphone : appui long sur la barre d'adresse, puis Copier) et collez-la ici dans les 15 minutes.",
-    "submit": "Valider"
+    "submit": "Valider",
+    "needsReauthBadge": "À réautoriser",
+    "bannerCount": "{{count}} serveur(s) OAuth à réautoriser : ouvrez sa fiche pour le refaire."
   }
 }

@@ -590,3 +590,11 @@ export const UpstreamOAuthStatusResponseSchema = z.object({
   expires_at: z.number().nullable(),
   has_refresh_token: z.boolean(),
 });
+
+/** Servers whose upstream grant was refused and need a new consent (read only). */
+export const UpstreamOAuthReauthNeededResponseSchema = z.object({
+  mcp_server_uuids: z.array(z.string()),
+});
+export type UpstreamOAuthReauthNeededResponse = z.infer<
+  typeof UpstreamOAuthReauthNeededResponseSchema
+>;
