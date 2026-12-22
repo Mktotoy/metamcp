@@ -221,15 +221,10 @@ function McpInspectorContent() {
       return;
     }
 
-    // What each status means, and why the error states connect, is documented
-    // on inspectorConnectAction (and unit tested there).
-    const action = inspectorConnectAction(connection.connectionStatus);
-    if (action === "reconnect") {
-      connection.disconnect().then(() => {
-        connection.connect();
-      });
-    } else {
-      connection.connect();
+    // Connect only on a click. A connection still open to the previous target
+    // is closed, so the new selection never shows the old server's tools.
+    if (inspectorConnectAction(connection.connectionStatus) === "reconnect") {
+      void connection.disconnect();
     }
     // The key stands in for `target` on purpose; see above.
     // eslint-disable-next-line react-hooks/exhaustive-deps

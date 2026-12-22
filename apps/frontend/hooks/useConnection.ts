@@ -45,6 +45,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { markConnectAfterOAuth } from "@/lib/connect-after-oauth";
 import { SESSION_KEYS } from "@/lib/constants";
 
 import { ConnectionStatus } from "../lib/constants";
@@ -382,6 +383,7 @@ export function useConnection({
             await vanillaTrpcClient.frontend.oauth.startAuthorization.mutate({
               mcp_server_uuid: mcpServerUuid,
             });
+          if (started.success) markConnectAfterOAuth(mcpServerUuid);
           if (started.success && !started.loopback) {
             window.location.href = started.authorizationUrl;
           } else if (started.success) {
@@ -391,6 +393,7 @@ export function useConnection({
         }
         sessionStorage.setItem(SESSION_KEYS.SERVER_URL, url || "");
         sessionStorage.setItem(SESSION_KEYS.MCP_SERVER_UUID, mcpServerUuid);
+        markConnectAfterOAuth(mcpServerUuid);
 
         const result = await auth(attemptAuthProvider, {
           serverUrl: url || "",
