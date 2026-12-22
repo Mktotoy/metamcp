@@ -306,7 +306,7 @@
     "authorize": "Authorize",
     "reauthorize": "Authorize again",
     "saved": "OAuth authorization saved",
-    "loopbackHelp": "This server only accepts a local redirect. After you sign in, the tab shows a \"127.0.0.1\" error: copy its full address and paste it here.",
+    "loopbackHelp": "This server only accepts a local redirect. After you sign in, the tab shows a \"127.0.0.1\" error: copy its full address (on a phone: long-press the address bar, then Copy) and paste it here within 15 minutes.",
     "submit": "Confirm"
   }
 }
