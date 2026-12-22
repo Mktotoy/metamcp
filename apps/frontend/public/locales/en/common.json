@@ -76,5 +76,10 @@
     "of": "of",
     "goToPage": "Go to page {{page}}",
     "morePages": "More pages"
+  },
+  "appUpdate": {
+    "title": "A new version is available",
+    "description": "Reload when you are ready. Anything not saved on this page will be lost.",
+    "action": "Update"
   }
 }

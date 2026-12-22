@@ -76,5 +76,10 @@
     "of": "sur",
     "goToPage": "Aller à la page {{page}}",
     "morePages": "Plus de pages"
+  },
+  "appUpdate": {
+    "title": "Nouvelle version disponible",
+    "description": "Rechargez quand vous êtes prêt. Ce qui n'est pas enregistré sur cette page sera perdu.",
+    "action": "Mettre à jour"
   }
 }

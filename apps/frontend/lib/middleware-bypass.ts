@@ -54,7 +54,7 @@ export const CSP_ONLY_PREFIXES = ["/fe-oauth"] as const;
  * a dot (a server or namespace uuid route with a dotted value, `/en/x/a.b`),
  * so such a page rendered with no Content-Security-Policy and the tab kept
  * running without one across client-side navigation. Real assets are a short,
- * known set: the two app-directory metadata files, the top-level files in
+ * known set: the app-directory metadata files, the top-level files in
  * `public/`, and `public/locales`. `middleware-bypass.test.ts` lists
  * `public/` and fails when a file is added there without being named here, so
  * the list cannot silently fall behind. Next's own `/_next` paths are covered
@@ -63,6 +63,9 @@ export const CSP_ONLY_PREFIXES = ["/fe-oauth"] as const;
 export const STATIC_ASSET_FILES = [
   "/favicon.ico",
   "/icon.png",
+  "/apple-icon.png",
+  "/manifest.webmanifest",
+  "/sw.js",
   "/file-text.svg",
   "/globe.svg",
   "/next.svg",
@@ -80,9 +83,11 @@ export const STATIC_ASSET_FILES = [
  * where a deployment mounts its own logo (see resolveLogoPath in
  * ./branding): the image optimizer fetches that file back through the app, and
  * a middleware redirect or sign-in gate on that internal request would break
- * the logo, on the login page too.
+ * the logo, on the login page too. `/pwa` holds the install icons and the
+ * version route (app/pwa/version): the browser reads both without a session,
+ * and a redirect to the login page would break either.
  */
-export const STATIC_ASSET_PREFIXES = ["/locales", "/branding"] as const;
+export const STATIC_ASSET_PREFIXES = ["/locales", "/branding", "/pwa"] as const;
 
 const matchesPrefix = (pathname: string, prefix: string): boolean =>
   pathname === prefix || pathname.startsWith(prefix + "/");

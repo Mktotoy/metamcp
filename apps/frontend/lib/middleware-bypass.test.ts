@@ -79,6 +79,12 @@ const TABLE: ReadonlyArray<readonly [string, boolean]> = [
   ["/globe.svg", true],
   ["/locales/en/common.json", true],
   ["/branding/logo.png", true],
+  // The installable app: read by the browser before, or without, a session.
+  ["/apple-icon.png", true],
+  ["/manifest.webmanifest", true],
+  ["/sw.js", true],
+  ["/pwa/icon-192.png", true],
+  ["/pwa/version", true],
   // The defect: a PAGE whose last segment contains a dot is not a static file,
   // so it must run the middleware (CSP, locale redirect, sign-in gate).
   ["/en/mcp-servers/a.b", false],
@@ -141,7 +147,10 @@ describe("shouldBypassMiddleware", () => {
     const appDir = path.join(__dirname, "..", "app");
     const onDisk = new Set([
       ...readdirSync(publicDir).map((name) => "/" + name),
-      ...readdirSync(appDir).map((name) => "/" + name),
+      // Next serves app/manifest.ts at /manifest.webmanifest.
+      ...readdirSync(appDir).map((name) =>
+        name === "manifest.ts" ? "/manifest.webmanifest" : "/" + name,
+      ),
     ]);
     for (const file of STATIC_ASSET_FILES) {
       expect(onDisk.has(file), file).toBe(true);
