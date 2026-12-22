@@ -43,6 +43,7 @@ import { getBranding } from "@/lib/branding";
 import { getLocalizedPath } from "@/lib/i18n";
 import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
 import { Link } from "@/lib/navigation";
+import { startLogsPolling } from "@/lib/stores/logs-store";
 
 interface NavItem {
   labelKey: string;
@@ -258,6 +259,12 @@ export default function SidebarLayout({
   children: React.ReactNode;
 }) {
   const { orgName, logoPath } = getBranding();
+
+  // Here and not in the indicator: on a small screen the sidebar's content is
+  // not mounted until someone opens it.
+  useEffect(() => {
+    startLogsPolling();
+  }, []);
 
   return (
     <SidebarProvider>

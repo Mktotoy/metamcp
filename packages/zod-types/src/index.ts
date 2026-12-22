@@ -17,3 +17,5 @@ export * from "./topology-removal.zod";
 export * from "./upstream-auth-error.zod";
 export * from "./openapi-mcp.zod";
 export * from "./mcp-catalog.zod";
+export * from "./web-routes";
+export * from "./branding";
