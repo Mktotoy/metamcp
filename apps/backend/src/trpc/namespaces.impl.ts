@@ -50,6 +50,11 @@ import {
 } from "../lib/metamcp/metamcp-middleware/tool-overrides.functional";
 import { metaMcpServerPool } from "../lib/metamcp/metamcp-server-pool";
 import { notifyNamespaceMountChange } from "../lib/metamcp/namespace-mount-events";
+import { namespaceIncludesImplementations } from "./namespace-includes.impl";
+import {
+  includedInDetail,
+  refreshAffectedNamespaces,
+} from "./namespace-includes.refresh";
 import { logRefusal } from "./refusal-log";
 import { topologyRemovalImplementations } from "./topology-removal.impl";
 
@@ -74,6 +79,8 @@ function mountsAdded(
 export const namespacesImplementations = {
   // removalImpact and remove: the leaf-only removal (topology-removal.impl).
   ...topologyRemovalImplementations("namespace"),
+  // getIncludes and setIncludes (namespace-includes.impl).
+  ...namespaceIncludesImplementations,
   create: async (
     input: z.infer<typeof CreateNamespaceRequestSchema>,
     userId: string,
@@ -392,6 +399,8 @@ export const namespacesImplementations = {
         // Don't fail the entire delete operation if idle server cleanup fails
       }
 
+      refreshAffectedNamespaces(deletedNamespace.affected);
+
       // Clear the tool overrides cache for the deleted namespace
       clearOverrideCache(input.uuid);
       logger.info(
@@ -510,7 +519,13 @@ export const namespacesImplementations = {
             writeCallerOf(actor),
             ...tx,
           ),
-        ({ namespace: updated, previous, previousServerUuids }) => ({
+        ({
+          namespace: updated,
+          previous,
+          previousServerUuids,
+          serverUuids,
+          affected,
+        }) => ({
           action: "namespace.update",
           target_type: "namespace",
           target_id: updated.uuid,
@@ -524,6 +539,8 @@ export const namespacesImplementations = {
               previousServerUuids,
               input.mcpServerUuids,
             ),
+            // The namespaces including this one whose mounts followed.
+            ...includedInDetail(affected, updated.uuid),
             // The previous and new value of each field this write changed,
             // read under the namespace's row lock; the server list is
             // compared as a set, and only when the request carried one.
@@ -532,7 +549,7 @@ export const namespacesImplementations = {
               {
                 ...updated,
                 server_uuids: input.mcpServerUuids
-                  ? [...new Set(input.mcpServerUuids)].sort()
+                  ? (serverUuids ?? [...new Set(input.mcpServerUuids)].sort())
                   : previousServerUuids,
               },
               NAMESPACE_UPDATE_FIELDS,
@@ -541,6 +558,7 @@ export const namespacesImplementations = {
         }),
       );
       const result = written.namespace;
+      refreshAffectedNamespaces(written.affected);
 
       // Invalidate idle MetaMCP server for this namespace since the MCP servers list may have changed
       // Run this asynchronously to avoid blocking the response
@@ -652,6 +670,7 @@ export const namespacesImplementations = {
       // (namespace-server-lookup.ts). The idle and OpenAPI rebuilds below
       // stay asynchronous; neither is what refuses a call.
       notifyNamespaceMountChange(input.namespaceUuid, input.serverUuid);
+      refreshAffectedNamespaces(updatedMapping.affected);
 
       // Invalidate idle MetaMCP server for this namespace since server status changed
       // Run this asynchronously to avoid blocking the response
@@ -693,7 +712,11 @@ export const namespacesImplementations = {
         action: "namespace.server_status",
         target_type: "namespace",
         target_id: input.namespaceUuid,
-        detail: { server_uuid: input.serverUuid, status: input.status },
+        detail: {
+          server_uuid: input.serverUuid,
+          status: input.status,
+          ...includedInDetail(updatedMapping.affected, input.namespaceUuid),
+        },
       });
 
       return {

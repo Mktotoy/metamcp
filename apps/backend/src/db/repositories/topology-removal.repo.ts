@@ -281,23 +281,44 @@ async function namespaceState(
     ),
   ];
 
-  const blockers: TopologyBlocker[] = (
-    await rows(
-      executor,
-      sql`SELECT uuid, name, user_id FROM endpoints
-          WHERE namespace_uuid = ${uuid} ORDER BY uuid`,
-    )
-  ).map(
-    (r): TopologyBlocker => ({
-      rule: "namespace_has_endpoints",
-      kind: "endpoint",
-      key: text(r.uuid),
-      uuid: text(r.uuid),
-      name: text(r.name),
-      is_active: null,
-      owner_user_id: nullableText(r.user_id),
-    }),
-  );
+  const blockers: TopologyBlocker[] = [
+    ...(
+      await rows(
+        executor,
+        sql`SELECT uuid, name, user_id FROM endpoints
+            WHERE namespace_uuid = ${uuid} ORDER BY uuid`,
+      )
+    ).map(
+      (r): TopologyBlocker => ({
+        rule: "namespace_has_endpoints",
+        kind: "endpoint",
+        key: text(r.uuid),
+        uuid: text(r.uuid),
+        name: text(r.name),
+        is_active: null,
+        owner_user_id: nullableText(r.user_id),
+      }),
+    ),
+    // Each namespace that includes this one would lose the servers it brings.
+    ...(
+      await rows(
+        executor,
+        sql`SELECT n.uuid, n.name, n.user_id FROM namespace_includes i
+            JOIN namespaces n ON n.uuid = i.parent_namespace_uuid
+            WHERE i.child_namespace_uuid = ${uuid} ORDER BY n.uuid`,
+      )
+    ).map(
+      (r): TopologyBlocker => ({
+        rule: "namespace_included",
+        kind: "namespace",
+        key: text(r.uuid),
+        uuid: text(r.uuid),
+        name: text(r.name),
+        is_active: null,
+        owner_user_id: nullableText(r.user_id),
+      }),
+    ),
+  ];
 
   const [sessions] = await rows(
     executor,

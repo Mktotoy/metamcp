@@ -8,6 +8,7 @@ import {
 } from "@repo/zod-types";
 import { and, desc, eq, inArray, isNull, notInArray, or } from "drizzle-orm";
 
+import { childrenOf } from "../../lib/namespace-include-graph";
 import { db } from "../index";
 import {
   mcpServersTable,
@@ -17,6 +18,13 @@ import {
   toolsTable,
 } from "../schema";
 import type { DbExecutor } from "./db-executor";
+import {
+  type AffectedNamespace,
+  lockIncludeFamily,
+  reconcileInheritedMounts,
+  refuseOwnerBreakingIncludes,
+  serversOfChildren,
+} from "./namespace-includes.repo";
 import {
   lockMountableServers,
   OwnershipRefusal,
@@ -424,13 +432,32 @@ export class NamespacesRepository {
     });
   }
 
-  async deleteByUuid(uuid: string): Promise<DatabaseNamespace | undefined> {
-    const [deletedNamespace] = await db
-      .delete(namespacesTable)
-      .where(eq(namespacesTable.uuid, uuid))
-      .returning();
+  /**
+   * Delete a namespace. The namespaces that included it lose the servers only
+   * it brought them, in the same transaction; they are returned as `affected`.
+   */
+  async deleteByUuid(
+    uuid: string,
+  ): Promise<
+    (DatabaseNamespace & { affected: AffectedNamespace[] }) | undefined
+  > {
+    return await db.transaction(async (tx) => {
+      const { edges, ancestors } = await lockIncludeFamily(tx, uuid);
+      const [deletedNamespace] = await tx
+        .delete(namespacesTable)
+        .where(eq(namespacesTable.uuid, uuid))
+        .returning();
+      if (!deletedNamespace) return undefined;
 
-    return deletedNamespace;
+      const gone = deletedNamespace.uuid;
+      const affected = await reconcileInheritedMounts(
+        tx,
+        edges.filter((e) => e.parent !== gone && e.child !== gone),
+        ancestors,
+        "person",
+      );
+      return { ...deletedNamespace, affected };
+    });
   }
 
   /**
@@ -495,6 +522,14 @@ export class NamespacesRepository {
    *    carries is also judged for the caller's use of each server.
    * A refusal is an OwnershipRefusal and nothing is written. A rename that
    * carries no owner and no list is not judged.
+   *
+   * INCLUDES (namespace-includes.repo). The list names DIRECT mounts. A mount
+   * an included namespace brings is neither removed by leaving it out of the
+   * list nor turned into a direct one by naming it, and a direct mount taken
+   * off the list stays as an inherited one while an included namespace has the
+   * server. The namespaces that include this one follow in the same
+   * transaction and are returned as `affected`; `serverUuids` is what this
+   * namespace mounts afterwards, given only when it includes others.
    */
   async updateReportingPrevious(
     input: NamespaceUpdateInput & { callerUserId?: string },
@@ -504,8 +539,11 @@ export class NamespacesRepository {
     namespace: DatabaseNamespace;
     previous: DatabaseNamespace;
     previousServerUuids: string[];
+    serverUuids?: string[];
+    affected: AffectedNamespace[];
   }> {
     return await (executor ?? db).transaction(async (tx) => {
+      const { edges, ancestors } = await lockIncludeFamily(tx, input.uuid);
       const [previous] = await tx
         .select()
         .from(namespacesTable)
@@ -539,6 +577,14 @@ export class NamespacesRepository {
       const ownerChanges = (nextOwner ?? null) !== (previous.user_id ?? null);
       if (ownerChanges && nextOwner !== null) {
         await refuseNamespaceBehindPublicEndpoint(tx, input.uuid);
+      }
+      if (ownerChanges) {
+        await refuseOwnerBreakingIncludes(
+          tx,
+          edges,
+          previous.uuid,
+          nextOwner ?? null,
+        );
       }
       if (input.mcpServerUuids) {
         await lockMountableServers(tx, {
@@ -574,20 +620,24 @@ export class NamespacesRepository {
       // If mcpServerUuids are provided, reconcile the mappings with them
       if (input.mcpServerUuids) {
         const serverUuids = [...new Set(input.mcpServerUuids)];
+        // Servers an included namespace mounts stay, as inherited mounts.
+        const included = [
+          ...(
+            await serversOfChildren(tx, childrenOf(edges, previous.uuid))
+          ).keys(),
+        ];
+        const keptUuids = [...new Set([...serverUuids, ...included])];
         // Only the rows of servers no longer in the list go. An empty list
         // removes every row, which is the wipe the admin CLI's docs warn about.
         const removedTools =
-          serverUuids.length > 0
-            ? notInArray(
-                namespaceToolMappingsTable.mcp_server_uuid,
-                serverUuids,
-              )
+          keptUuids.length > 0
+            ? notInArray(namespaceToolMappingsTable.mcp_server_uuid, keptUuids)
             : undefined;
         const removedServers =
-          serverUuids.length > 0
+          keptUuids.length > 0
             ? notInArray(
                 namespaceServerMappingsTable.mcp_server_uuid,
-                serverUuids,
+                keptUuids,
               )
             : undefined;
 
@@ -610,6 +660,25 @@ export class NamespacesRepository {
               removedServers,
             ),
           );
+
+        const nowInherited = included.filter(
+          (uuid) => !serverUuids.includes(uuid),
+        );
+        if (nowInherited.length > 0) {
+          await tx
+            .update(namespaceServerMappingsTable)
+            .set({ inherited: true })
+            .where(
+              and(
+                eq(namespaceServerMappingsTable.namespace_uuid, input.uuid),
+                eq(namespaceServerMappingsTable.inherited, false),
+                inArray(
+                  namespaceServerMappingsTable.mcp_server_uuid,
+                  nowInherited,
+                ),
+              ),
+            );
+        }
 
         if (serverUuids.length > 0) {
           // A server new to the namespace starts ACTIVE; a retained one keeps
@@ -668,7 +737,35 @@ export class NamespacesRepository {
         }
       }
 
-      return { namespace: updatedNamespace, previous, previousServerUuids };
+      const includesOthers = childrenOf(edges, previous.uuid).length > 0;
+      const affected = input.mcpServerUuids
+        ? await reconcileInheritedMounts(
+            tx,
+            edges,
+            includesOthers ? [previous.uuid, ...ancestors] : ancestors,
+            caller,
+          )
+        : [];
+      const serverUuids = includesOthers
+        ? (
+            await tx
+              .select({ uuid: namespaceServerMappingsTable.mcp_server_uuid })
+              .from(namespaceServerMappingsTable)
+              .where(
+                eq(namespaceServerMappingsTable.namespace_uuid, previous.uuid),
+              )
+          )
+            .map((row) => row.uuid)
+            .sort()
+        : undefined;
+
+      return {
+        namespace: updatedNamespace,
+        previous,
+        previousServerUuids,
+        serverUuids,
+        affected,
+      };
     });
   }
 }

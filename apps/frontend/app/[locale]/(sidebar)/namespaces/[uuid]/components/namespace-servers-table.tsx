@@ -77,6 +77,14 @@ export function NamespaceServersTable({
   // TRPC utils for invalidating queries
   const utils = trpc.useUtils();
 
+  // The servers an included namespace brings, and where each comes from
+  const includesQuery = trpc.frontend.namespaces.getIncludes.useQuery({
+    namespaceUuid,
+  });
+  const inheritedServers = new Map(
+    includesQuery.data?.data?.inheritedServers.map((s) => [s.serverUuid, s]),
+  );
+
   // TRPC mutation for updating server status
   const updateServerStatusMutation =
     trpc.frontend.namespaces.updateServerStatus.useMutation({
@@ -199,6 +207,14 @@ export function NamespaceServersTable({
             >
               {server.name}
             </div>
+            {inheritedServers.has(server.uuid) && (
+              <Badge variant="neutral">
+                {t("namespaces:includes.via", {
+                  names:
+                    inheritedServers.get(server.uuid)?.from.join(", ") ?? "",
+                })}
+              </Badge>
+            )}
           </div>
         );
       },
@@ -241,8 +257,13 @@ export function NamespaceServersTable({
       cell: ({ row }) => {
         const server = row.original;
         const isActive = server.status === "ACTIVE";
+        // Off in the included namespace: it can only be switched on there.
+        const isOffInIncluded =
+          !isActive && inheritedServers.get(server.uuid)?.offInIncluded;
         const isDisabled =
-          sessionInitializing || updateServerStatusMutation.isPending;
+          sessionInitializing ||
+          updateServerStatusMutation.isPending ||
+          isOffInIncluded;
 
         return (
           <div className="px-3 py-2">
@@ -258,6 +279,11 @@ export function NamespaceServersTable({
                 })}
               />
             </div>
+            {isOffInIncluded && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("namespaces:includes.offInIncluded")}
+              </p>
+            )}
           </div>
         );
       },

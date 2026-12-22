@@ -6,6 +6,8 @@ import {
 } from "@repo/zod-types";
 import { and, eq, sql } from "drizzle-orm";
 
+import { ClientSafeError } from "@/lib/client-safe-error";
+
 import { db } from "../index";
 import {
   namespaceServerMappingsTable,
@@ -13,24 +15,54 @@ import {
   namespaceToolMappingsTable,
 } from "../schema";
 import type { DbExecutor } from "./db-executor";
+import {
+  lockIncludeFamily,
+  reconcileInheritedMounts,
+} from "./namespace-includes.repo";
 import type { WriteCaller } from "./write-caller";
 
 export class NamespaceMappingsRepository {
+  /**
+   * Switch one mount, and carry the change to the namespaces that include this
+   * one (returned as `affected`). A mount that is off because every included
+   * namespace has it off cannot be switched on here; switching it off keeps it
+   * off when an included namespace switches it back on.
+   */
   async updateServerStatus(input: NamespaceServerStatusUpdate) {
-    const [updatedMapping] = await db
-      .update(namespaceServerMappingsTable)
-      .set({
-        status: input.status,
-      })
-      .where(
-        and(
-          eq(namespaceServerMappingsTable.namespace_uuid, input.namespaceUuid),
-          eq(namespaceServerMappingsTable.mcp_server_uuid, input.serverUuid),
-        ),
-      )
-      .returning();
+    return await db.transaction(async (tx) => {
+      const { edges, ancestors } = await lockIncludeFamily(
+        tx,
+        input.namespaceUuid,
+      );
+      const match = and(
+        eq(namespaceServerMappingsTable.namespace_uuid, input.namespaceUuid),
+        eq(namespaceServerMappingsTable.mcp_server_uuid, input.serverUuid),
+      );
+      const [current] = await tx
+        .select({ inherited_off: namespaceServerMappingsTable.inherited_off })
+        .from(namespaceServerMappingsTable)
+        .where(match)
+        .for("update");
+      if (current?.inherited_off && input.status === "ACTIVE") {
+        throw new ClientSafeError(
+          "This server is off in the included namespace that brings it. Switch it on there first.",
+        );
+      }
+      const [updatedMapping] = await tx
+        .update(namespaceServerMappingsTable)
+        .set({ status: input.status, inherited_off: false })
+        .where(match)
+        .returning();
+      if (!updatedMapping) return undefined;
 
-    return updatedMapping;
+      const affected = await reconcileInheritedMounts(
+        tx,
+        edges,
+        ancestors,
+        "person",
+      );
+      return { ...updatedMapping, affected };
+    });
   }
 
   async updateToolStatus(

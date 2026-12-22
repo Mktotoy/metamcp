@@ -83,6 +83,11 @@ export const TOPOLOGY_REMOVAL_REFUSALS: Readonly<
     message:
       "A namespace can be removed only once no endpoint serves it. Remove each endpoint first, each as its own change.",
   },
+  namespace_included: {
+    code: "CONFLICT",
+    message:
+      "A namespace can be removed only once no other namespace includes it. Take it out of each namespace that includes it first.",
+  },
   server_mounted: {
     code: "CONFLICT",
     message:
@@ -115,6 +120,7 @@ const RULE_ORDER: readonly TopologyRemovalRule[] = [
   "endpoint_has_groups",
   "admin_plane_unrestrict",
   "namespace_has_endpoints",
+  "namespace_included",
   "server_mounted",
   "server_tools_mapped",
 ];

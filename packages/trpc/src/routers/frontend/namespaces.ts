@@ -2,12 +2,16 @@ import {
   CreateNamespaceRequestSchema,
   CreateNamespaceResponseSchema,
   DeleteNamespaceResponseSchema,
+  GetNamespaceIncludesRequestSchema,
+  GetNamespaceIncludesResponseSchema,
   GetNamespaceResponseSchema,
   GetNamespaceToolsRequestSchema,
   GetNamespaceToolsResponseSchema,
   ListNamespacesResponseSchema,
   RefreshNamespaceToolsRequestSchema,
   RefreshNamespaceToolsResponseSchema,
+  SetNamespaceIncludesRequestSchema,
+  SetNamespaceIncludesResponseSchema,
   SetNamespaceToolPolicyRequestSchema,
   SetNamespaceToolPolicyResponseSchema,
   UpdateNamespaceRequestSchema,
@@ -93,6 +97,15 @@ export const createNamespacesRouter = (
       userId: string,
       actor: AuditActor,
     ) => Promise<z.infer<typeof UpdateNamespaceToolOverridesResponseSchema>>;
+    getIncludes: (
+      input: z.infer<typeof GetNamespaceIncludesRequestSchema>,
+      userId: string,
+    ) => Promise<z.infer<typeof GetNamespaceIncludesResponseSchema>>;
+    setIncludes: (
+      input: z.infer<typeof SetNamespaceIncludesRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<z.infer<typeof SetNamespaceIncludesResponseSchema>>;
     setToolPolicy: (
       input: z.infer<typeof SetNamespaceToolPolicyRequestSchema>,
       userId: string,
@@ -225,6 +238,29 @@ export const createNamespacesRouter = (
       .output(UpdateNamespaceToolOverridesResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return await implementations.updateToolOverrides(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
+        );
+      }),
+
+    // Protected: which namespaces this one includes or is included in, and
+    // the mounts that come from them.
+    getIncludes: protectedProcedure
+      .input(GetNamespaceIncludesRequestSchema)
+      .output(GetNamespaceIncludesResponseSchema)
+      .query(async ({ input, ctx }) => {
+        return await implementations.getIncludes(input, ctx.user.id);
+      }),
+
+    // Admin only: set which namespaces this one includes. Curation, like the
+    // server list. Human-only (ADMIN_PLANE_HUMAN_ONLY_PROCEDURES):
+    // one include can mount many servers at once.
+    setIncludes: adminProcedure
+      .input(SetNamespaceIncludesRequestSchema)
+      .output(SetNamespaceIncludesResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await implementations.setIncludes(
           input,
           ctx.user.id,
           auditActor(ctx),
