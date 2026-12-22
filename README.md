@@ -621,6 +621,14 @@ read the document again and change the operations, the base URL and the credenti
   Tailscale) are refused unless the host is listed, comma-separated, in
   `MCP_PROXY_URL_ALLOWED_HOSTS`.
 
+### Server catalog
+
+The Catalog button on the MCP servers page searches the official MCP registry and
+pre-fills the add form; nothing is created until you save. Registry entries are
+published by third parties and are not reviewed by this gateway. Local entries
+(npm and PyPI) run on the gateway host and need `ALLOW_STDIO_SERVERS=true`.
+`MCP_REGISTRY_URL` points the catalog at another registry.
+
 ## Connect a client
 
 Endpoints are remote (SSE / Streamable HTTP / OpenAPI). Example Cursor `mcp.json`:
