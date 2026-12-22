@@ -246,5 +246,9 @@
     "failed": "Impossible de modifier les espaces de noms inclus",
     "via": "via {{names}}",
     "offInIncluded": "Désactivé dans l'espace de noms inclus"
-  }
+  },
+  "ownershipPrivateNote": "Visible seulement par vous. Un espace privé peut contenir vos serveurs privés, mais jamais être public.",
+  "pickerSelectAllVisible": "Tout sélectionner ({{count}})",
+  "pickerClearVisible": "Tout désélectionner",
+  "pickerSelectedCount": "{{count}} sélectionné(s)"
 }

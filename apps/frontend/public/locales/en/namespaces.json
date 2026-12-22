@@ -246,5 +246,9 @@
     "failed": "Could not change the included namespaces",
     "via": "via {{names}}",
     "offInIncluded": "Switched off in the included namespace"
-  }
+  },
+  "ownershipPrivateNote": "Only you can see it. It can hold your private servers, but it cannot be public.",
+  "pickerSelectAllVisible": "Select all ({{count}})",
+  "pickerClearVisible": "Deselect all",
+  "pickerSelectedCount": "{{count}} selected"
 }

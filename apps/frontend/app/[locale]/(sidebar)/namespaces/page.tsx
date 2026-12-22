@@ -5,11 +5,12 @@ import {
   createNamespaceFormSchema,
   CreateNamespaceRequest,
 } from "@repo/zod-types";
-import { Package, Plus, Search } from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { NamespaceServerPicker } from "@/components/namespace-server-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,11 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/hooks/useTranslations";
+import {
+  NamespaceOwnershipChoice,
+  NEW_NAMESPACE_OWNERSHIP_CHOICES,
+} from "@/lib/namespace-ownership";
+import { usePrivateOwner } from "@/lib/server-ownership";
 import { trpc } from "@/lib/trpc";
 import { createTranslatedZodResolver } from "@/lib/zod-resolver";
 
@@ -33,7 +39,10 @@ export default function NamespacesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedServerUuids, setSelectedServerUuids] = useState<string[]>([]);
-  const [serverSearchQuery, setServerSearchQuery] = useState("");
+  const [ownership, setOwnership] =
+    useState<NamespaceOwnershipChoice>("forMyself");
+  // The signed-in owner, read before the choice is submitted (see server-ownership).
+  const { owner: privateOwner } = usePrivateOwner(null);
 
   // Get the tRPC query client for cache invalidation
   const utils = trpc.useUtils();
@@ -43,18 +52,6 @@ export default function NamespacesPage() {
     trpc.frontend.mcpServers.list.useQuery();
 
   const availableServers = serversResponse?.success ? serversResponse.data : [];
-
-  // Filter and sort servers alphabetically
-  const filteredServers = availableServers
-    .filter((server) => {
-      if (!serverSearchQuery.trim()) return true;
-      const query = serverSearchQuery.toLowerCase();
-      return (
-        server.name.toLowerCase().includes(query) ||
-        server.description?.toLowerCase().includes(query)
-      );
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
 
   // tRPC mutation for creating namespace
   const createNamespaceMutation = trpc.frontend.namespaces.create.useMutation({
@@ -66,13 +63,9 @@ export default function NamespacesPage() {
           }),
         });
         setCreateOpen(false);
-        form.reset({
-          name: "",
-          description: "",
-          user_id: null, // Default to public (Everyone)
-        });
+        form.reset({ name: "", description: "", mcpServerUuids: [] });
         setSelectedServerUuids([]);
-        setServerSearchQuery("");
+        setOwnership("forMyself");
         // Invalidate and refetch the namespace list
         utils.frontend.namespaces.list.invalidate();
       } else {
@@ -97,19 +90,24 @@ export default function NamespacesPage() {
       name: "",
       description: "",
       mcpServerUuids: [],
-      user_id: null, // Default to public (Everyone)
     },
   });
 
   const onSubmit = async (data: CreateNamespaceFormData) => {
     setIsSubmitting(true);
     try {
-      // Create the API request payload
+      // "For myself" names the signed-in owner, so the namespace is private
+      // and may mount private servers. "Everyone" sends null: public.
+      if (ownership === "forMyself" && privateOwner === undefined) {
+        setIsSubmitting(false);
+        toast.error(t("namespaces:createNamespaceError"));
+        return;
+      }
       const apiPayload: CreateNamespaceRequest = {
         name: data.name,
         description: data.description,
         mcpServerUuids: selectedServerUuids,
-        user_id: data.user_id,
+        user_id: ownership === "everyone" ? null : privateOwner,
       };
 
       // Use tRPC mutation
@@ -134,6 +132,14 @@ export default function NamespacesPage() {
     );
   };
 
+  const handleSetMany = (uuids: string[], on: boolean) => {
+    setSelectedServerUuids((prev) =>
+      on
+        ? [...prev, ...uuids.filter((uuid) => !prev.includes(uuid))]
+        : prev.filter((uuid) => !uuids.includes(uuid)),
+    );
+  };
+
   return (
     <div className="space-y-6 min-w-0">
       <PageHeader
@@ -148,7 +154,7 @@ export default function NamespacesPage() {
                 {t("namespaces:createNamespace")}
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{t("namespaces:createNamespace")}</DialogTitle>
                 <DialogDescription>
@@ -187,83 +193,47 @@ export default function NamespacesPage() {
                   />
                 </div>
 
-                {/* Fixed, not a choice: a new namespace is always public
-                    (user_id null). The "For myself" option this replaced sent
-                    no owner, which the backend also stores as public, so it
-                    promised privacy it never delivered. See
-                    lib/namespace-ownership.ts. */}
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium">
+                  <span className="text-sm font-medium">
                     {t("namespaces:ownership")}
-                  </label>
-                  <p className="text-sm">{t("namespaces:everyone")}</p>
+                  </span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {NEW_NAMESPACE_OWNERSHIP_CHOICES.map((choice) => (
+                      <button
+                        type="button"
+                        key={choice}
+                        disabled={isSubmitting}
+                        aria-pressed={ownership === choice}
+                        onClick={() => setOwnership(choice)}
+                        className={`rounded-md border p-2 text-left text-sm transition-colors ${
+                          ownership === choice
+                            ? "border-blue-500 bg-blue-50"
+                            : "hover:bg-gray-50"
+                        }`}
+                      >
+                        {t(`namespaces:${choice}`)}
+                      </button>
+                    ))}
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    {t("namespaces:ownershipPublicNote")}
+                    {ownership === "everyone"
+                      ? t("namespaces:ownershipPublicNote")
+                      : t("namespaces:ownershipPrivateNote")}
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium">
+                  <span className="text-sm font-medium">
                     {t("namespaces:mcpServers")}
-                  </label>
-                  {/* Search input for filtering servers */}
-                  <div className="relative">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder={t("namespaces:searchServers")}
-                      value={serverSearchQuery}
-                      onChange={(e) => setServerSearchQuery(e.target.value)}
-                      className="pl-8"
-                      disabled={isSubmitting || serversLoading}
-                    />
-                  </div>
-                  <div className="border rounded-md p-3 max-h-48 overflow-y-auto">
-                    {serversLoading ? (
-                      <div className="text-sm text-muted-foreground">
-                        {t("namespaces:loadingServers")}
-                      </div>
-                    ) : availableServers.length === 0 ? (
-                      <div className="text-sm text-muted-foreground">
-                        {t("namespaces:noMcpServersAvailable")}
-                      </div>
-                    ) : filteredServers.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-4 text-center">
-                        <Search className="h-6 w-6 text-muted-foreground mb-2" />
-                        <p className="text-sm text-muted-foreground">
-                          {t("namespaces:noServersFound")}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {filteredServers.map((server) => (
-                          <div
-                            key={server.uuid}
-                            className="flex items-center space-x-2"
-                          >
-                            <input
-                              type="checkbox"
-                              id={server.uuid}
-                              checked={selectedServerUuids.includes(
-                                server.uuid,
-                              )}
-                              onChange={() => handleServerToggle(server.uuid)}
-                              className="rounded border-gray-300"
-                            />
-                            <label
-                              htmlFor={server.uuid}
-                              className="text-sm flex-1 cursor-pointer"
-                            >
-                              <div className="font-medium">{server.name}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {server.type} •{" "}
-                                {server.description || "No description"}
-                              </div>
-                            </label>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  </span>
+                  <NamespaceServerPicker
+                    servers={availableServers}
+                    selectedUuids={selectedServerUuids}
+                    loading={serversLoading}
+                    disabled={isSubmitting}
+                    onToggle={handleServerToggle}
+                    onSetMany={handleSetMany}
+                  />
                   <p className="text-xs text-muted-foreground">
                     {t("namespaces:selectMcpServersDescription")}
                   </p>
@@ -278,10 +248,10 @@ export default function NamespacesPage() {
                       form.reset({
                         name: "",
                         description: "",
-                        user_id: null, // Default to public (Everyone)
+                        mcpServerUuids: [],
                       });
                       setSelectedServerUuids([]);
-                      setServerSearchQuery("");
+                      setOwnership("forMyself");
                     }}
                     disabled={isSubmitting}
                   >
