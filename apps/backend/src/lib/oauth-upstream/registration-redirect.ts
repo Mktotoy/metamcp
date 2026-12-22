@@ -26,8 +26,24 @@ export function isRegistrationRefusal(error: unknown): boolean {
 export function reusableMeta(
   previous: StoredClientInformation | null | undefined,
   authServerUrl: URL | string,
+  loopbackUri: string,
 ): UpstreamOAuthMeta | undefined {
   const meta = previous?.client_id ? previous.metamcp : undefined;
   if (!meta || meta.auth_server_url !== String(authServerUrl)) return undefined;
-  return meta.loopback ? undefined : meta;
+  // A loopback registration is reused only while the loopback redirect is the
+  // same one it was made with. Each new registration hits the upstream's
+  // registration rate limit, so every click used to spend one.
+  if (meta.loopback) {
+    return meta.redirect_uri === loopbackUri ? meta : undefined;
+  }
+  return meta;
+}
+
+/**
+ * True when the upstream refused a registration because too many were made in
+ * a row. Quoted to the person so they know to wait instead of clicking again.
+ */
+export function isRegistrationRateLimited(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  return /rate limit|too many requests|429/i.test(text);
 }

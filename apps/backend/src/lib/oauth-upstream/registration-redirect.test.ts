@@ -1,10 +1,14 @@
-import {
-  InvalidClientMetadataError,
-} from "@modelcontextprotocol/sdk/server/auth/errors.js";
+import { InvalidClientMetadataError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import { describe, expect, it } from "vitest";
 
 import type { StoredClientInformation } from "./meta";
-import { isRegistrationRefusal, reusableMeta } from "./registration-redirect";
+import {
+  isRegistrationRateLimited,
+  isRegistrationRefusal,
+  reusableMeta,
+} from "./registration-redirect";
+
+const LOOPBACK = "http://127.0.0.1:33418/fe-oauth/callback";
 
 const AS = "https://auth.example.com/";
 const stored = (loopback: boolean, auth = AS): StoredClientInformation =>
@@ -33,20 +37,44 @@ describe("isRegistrationRefusal", () => {
 
 describe("reusableMeta", () => {
   it("reuses a gateway-callback registration for the same server", () => {
-    expect(reusableMeta(stored(false), AS)?.loopback).toBe(false);
+    expect(reusableMeta(stored(false), AS, LOOPBACK)?.loopback).toBe(false);
   });
 
-  it("never reuses a loopback registration", () => {
-    expect(reusableMeta(stored(true), AS)).toBeUndefined();
+  it("reuses a loopback registration while the loopback redirect is unchanged", () => {
+    expect(reusableMeta(stored(true), AS, LOOPBACK)?.loopback).toBe(true);
+  });
+
+  it("does not reuse a loopback registration made with another redirect", () => {
+    expect(
+      reusableMeta(stored(true), AS, "http://127.0.0.1:9999/fe-oauth/callback"),
+    ).toBeUndefined();
   });
 
   it("does not reuse a registration for another authorization server", () => {
-    expect(reusableMeta(stored(false), "https://other.example.com/")).toBe(
-      undefined,
-    );
+    expect(
+      reusableMeta(stored(false), "https://other.example.com/", LOOPBACK),
+    ).toBe(undefined);
   });
 
   it("returns nothing without a stored registration", () => {
-    expect(reusableMeta(null, AS)).toBeUndefined();
+    expect(reusableMeta(null, AS, LOOPBACK)).toBeUndefined();
+  });
+});
+
+describe("isRegistrationRateLimited", () => {
+  it("recognises the upstream's client-registration limit message", () => {
+    expect(
+      isRegistrationRateLimited(
+        new Error(
+          "You have exceeded the rate limit for client registration requests",
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat other errors as a limit", () => {
+    expect(
+      isRegistrationRateLimited(new Error("invalid_client_metadata")),
+    ).toBe(false);
   });
 });

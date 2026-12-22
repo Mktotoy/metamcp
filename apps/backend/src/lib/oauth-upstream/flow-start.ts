@@ -22,7 +22,11 @@ import {
   type StoredClientInformation,
   type UpstreamOAuthMeta,
 } from "./meta";
-import { isRegistrationRefusal, reusableMeta } from "./registration-redirect";
+import {
+  isRegistrationRateLimited,
+  isRegistrationRefusal,
+  reusableMeta,
+} from "./registration-redirect";
 import { upstreamServerUrl } from "./server-url";
 
 type ServerInfo = Awaited<ReturnType<typeof discoverOAuthServerInfo>>;
@@ -52,12 +56,13 @@ async function ensureClient(
   redirectUri: string;
   loopback: boolean;
 }> {
-  const meta = reusableMeta(previous, info.authorizationServerUrl);
+  const loopbackUri = loopbackRedirectUri();
+  const meta = reusableMeta(previous, info.authorizationServerUrl, loopbackUri);
   if (previous && meta) {
     return {
       client: previous,
       redirectUri: meta.redirect_uri,
-      loopback: false,
+      loopback: meta.loopback === true,
     };
   }
   if (!info.authorizationServerMetadata?.registration_endpoint) {
@@ -73,6 +78,11 @@ async function ensureClient(
       loopback: false,
     };
   } catch (error) {
+    if (isRegistrationRateLimited(error)) {
+      throw new ClientSafeError(
+        "The upstream server is limiting new client registrations. Wait a while, then try again once.",
+      );
+    }
     if (!isRegistrationRefusal(error)) throw error;
     logger.warn(
       `Upstream refused redirect ${primary}; retrying with a loopback redirect`,
