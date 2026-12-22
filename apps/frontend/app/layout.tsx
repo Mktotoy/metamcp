@@ -1,14 +1,16 @@
 import "./globals.css";
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { PublicEnvScript } from "next-runtime-env";
 import { Toaster } from "sonner";
 
+import { AppUpdateNotice } from "../components/app-update-notice";
 import { ThemeProvider } from "../components/providers/theme-provider";
 import { TRPCProvider } from "../components/providers/trpc-provider";
 import { getBranding } from "../lib/branding";
+import { getBuildId } from "../lib/build-id";
 import { NONCE_HEADER } from "../lib/security-headers";
 
 const geistSans = localFont({
@@ -37,8 +39,18 @@ export function generateMetadata(): Metadata {
   return {
     title: productName,
     description,
+    // iOS reads these rather than the web manifest when the app is added to
+    // the home screen.
+    appleWebApp: { capable: true, title: productName },
   };
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#171717" },
+  ],
+};
 
 interface RootLayoutProps {
   children: React.ReactNode;
@@ -63,6 +75,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           <TRPCProvider>
             {children}
             <Toaster richColors position="top-right" closeButton />
+            <AppUpdateNotice buildId={getBuildId()} />
           </TRPCProvider>
         </ThemeProvider>
       </body>

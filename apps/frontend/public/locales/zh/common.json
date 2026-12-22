@@ -76,5 +76,10 @@
     "of": "共",
     "goToPage": "转到第 {{page}} 页",
     "morePages": "更多页面"
+  },
+  "appUpdate": {
+    "title": "有新版本可用",
+    "description": "准备好后请重新加载。此页面上未保存的内容将丢失。",
+    "action": "更新"
   }
 }
