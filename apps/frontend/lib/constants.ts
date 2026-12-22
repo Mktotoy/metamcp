@@ -6,6 +6,7 @@ export const SESSION_KEYS = {
   CLIENT_INFORMATION: "mcp_client_information",
   MCP_SERVER_UUID: "mcp_server_uuid",
   SERVER_METADATA: "mcp_server_metadata",
+  CONNECT_AFTER_OAUTH: "mcp_connect_after_oauth",
 } as const;
 
 // Helper function to create server-specific session storage keys

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { EditMcpServer } from "@/components/edit-mcp-server";
@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
+import { takeConnectAfterOAuth } from "@/lib/connect-after-oauth";
 import { trpc } from "@/lib/trpc";
 
 import { ToolManagement } from "./components/tool-management";
@@ -163,15 +164,24 @@ export default function McpServerDetailPage({
     ),
   });
 
-  // Auto-connect when hook is enabled and not already connected
+  // Connect only on a click, except to finish an OAuth consent this tab
+  // started for this server: the consent returns here, and that return must
+  // still connect. A plain visit to the page never connects by itself.
+  const resumeAfterOAuth = useRef(false);
+  useEffect(() => {
+    resumeAfterOAuth.current = takeConnectAfterOAuth(uuid);
+  }, [uuid]);
+
   useEffect(() => {
     if (
+      resumeAfterOAuth.current &&
       connection &&
       server &&
       !isLoading &&
       server.error_status !== McpServerErrorStatusEnum.enum.ERROR &&
       connection.connectionStatus === "disconnected"
     ) {
+      resumeAfterOAuth.current = false;
       connection.connect();
     }
   }, [server, connection, isLoading]);
