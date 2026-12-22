@@ -16,10 +16,15 @@
  * depend only on the child PIDs.
  */
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { type AddressInfo, connect } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { holdIdleConnections } from "./lib/idle-connections";
 
 const BACKEND_ROOT = path.resolve(import.meta.dirname, "..");
 const REPO_ROOT = path.resolve(BACKEND_ROOT, "../..");
@@ -55,7 +60,10 @@ describe("docker-entrypoint.sh supervision", () => {
    * run in the background after a short delay) playing the part of whatever
    * happens to them.
    */
-  function run(action: string): Promise<{
+  function run(
+    action: string,
+    [backend, frontend] = ["sleep 60", "sleep 60"],
+  ): Promise<{
     code: number | null;
     signal: NodeJS.Signals | null;
     output: string;
@@ -63,9 +71,9 @@ describe("docker-entrypoint.sh supervision", () => {
     const script = [
       "set -e",
       entrypoint.slice(cleanupAt, postgresAt),
-      "sleep 60 &",
+      `${backend} &`,
       "BACKEND_PID=$!",
-      "sleep 60 &",
+      `${frontend} &`,
       "FRONTEND_PID=$!",
       `( sleep 0.4; ${action} ) &`,
       entrypoint.slice(tailAt),
@@ -115,5 +123,147 @@ describe("docker-entrypoint.sh supervision", () => {
     expect(code).toBe(0);
     expect(output).toContain("Services stopped");
     expect(output).not.toContain("exited!");
+  }, 20_000);
+
+  it("signals the web server only once the backend has gone", async () => {
+    // The web server passes clients through to the backend, so it has to
+    // outlast it. The stand-in backend takes a moment to stop.
+    const dir = mkdtempSync(path.join(tmpdir(), "entrypoint-stop-"));
+    const child = (name: string, onTerm: string) =>
+      `sh -c 'trap "${onTerm}; exit 0" TERM; : > ${dir}/${name}; ` +
+      `while :; do sleep 0.05; done'`;
+    try {
+      const { code, output } = await run(
+        `while [ ! -e ${dir}/api ] || [ ! -e ${dir}/web ]; do sleep 0.05; done; kill -TERM $$`,
+        [
+          child("api", "sleep 0.5; echo backend-gone"),
+          child("web", "echo web-signalled"),
+        ],
+      );
+      expect(code).toBe(0);
+      expect(output).toMatch(/backend-gone[\s\S]*web-signalled/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
+});
+
+describe("docker-entrypoint.sh server start", () => {
+  const entrypoint = readFileSync(
+    path.join(REPO_ROOT, "docker-entrypoint.sh"),
+    "utf8",
+  );
+  const frontend = path.join(REPO_ROOT, "apps/frontend");
+
+  it("leaves no package manager resident, and lets the stop signal end the web server", () => {
+    // Without NEXT_MANUAL_SIG_HANDLE, `next start` waits for every open
+    // request before it exits, and a client's open stream does not end.
+    const starts = entrypoint.split("\n").filter((l) => /^PORT=.* &$/.test(l));
+    expect(starts).toEqual([
+      "PORT=12009 node dist/index.js &",
+      'PORT=12008 NEXT_MANUAL_SIG_HANDLE=true node_modules/.bin/next start --keepAliveTimeout "$KEEP_ALIVE_TIMEOUT" &',
+    ]);
+  });
+
+  it("still matches the frontend's start script and the installed Next", () => {
+    const { scripts } = JSON.parse(
+      readFileSync(path.join(frontend, "package.json"), "utf8"),
+    ) as { scripts: { start: string } };
+    // The entrypoint repeats this script, so a change here has to reach it.
+    expect(scripts.start).toBe("next start");
+    expect(existsSync(path.join(frontend, "node_modules/.bin/next"))).toBe(
+      true,
+    );
+    expect(
+      readFileSync(
+        path.join(
+          frontend,
+          "node_modules/next/dist/server/lib/start-server.js",
+        ),
+        "utf8",
+      ),
+    ).toContain("process.env.NEXT_MANUAL_SIG_HANDLE");
+  });
+});
+
+describe("idle connections", () => {
+  // A proxy in front reuses idle connections (cloudflared keeps them 90
+  // seconds). If the gateway closes first, a request can be sent on a closing
+  // connection and the caller cannot tell whether it ran.
+  const TWO_MINUTES_MS = 120_000;
+
+  it("starts the web server with a two minute idle time", () => {
+    const entrypoint = readFileSync(
+      path.join(REPO_ROOT, "docker-entrypoint.sh"),
+      "utf8",
+    );
+    // The variable is what a standalone Next server reads, the flag is what
+    // `next start` reads; it ignores the variable.
+    // Set above the start line: below it, the flag gets an empty value and
+    // the web server does not start.
+    expect(entrypoint).toMatch(
+      new RegExp(
+        `^export KEEP_ALIVE_TIMEOUT=${TWO_MINUTES_MS}\nPORT=12008 .*next start --keepAliveTimeout "\\$KEEP_ALIVE_TIMEOUT" &$`,
+        "m",
+      ),
+    );
+    // Both are Next internals, so a Next upgrade could drop either one.
+    const next = (file: string) =>
+      readFileSync(
+        path.join(REPO_ROOT, "apps/frontend/node_modules/next/dist", file),
+        "utf8",
+      );
+    expect(next("server/lib/start-server.js")).toContain(
+      "server.keepAliveTimeout = keepAliveTimeout",
+    );
+    expect(next("build/utils.js")).toContain("process.env.KEEP_ALIVE_TIMEOUT");
+  });
+
+  it("gives the backend the same idle time, under its header limit", () => {
+    const server = createServer();
+    holdIdleConnections(server);
+    expect(server.keepAliveTimeout).toBe(TWO_MINUTES_MS);
+    expect(server.headersTimeout).toBeGreaterThan(server.keepAliveTimeout);
+    expect(server.headersTimeout).toBeLessThan(server.requestTimeout);
+  });
+
+  it("applies it to the server the backend listens with", () => {
+    const source = readFileSync(
+      path.join(import.meta.dirname, "index.ts"),
+      "utf8",
+    );
+    expect(source).toMatch(/const server = app\.listen\(12009,/);
+    expect(source).toMatch(/^ {2}holdIdleConnections\(server\);$/m);
+  });
+
+  it("answers a connection reused after Node's default limit", async () => {
+    // Left alone, Node closes an idle connection after about 6 seconds. A raw
+    // socket, because Node's own client would read the server's hint and open
+    // a new connection, which a proxy does not.
+    const server = createServer((_req, res) => res.end("answered"));
+    holdIdleConnections(server);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const socket = connect((server.address() as AddressInfo).port);
+    const ask = () =>
+      new Promise<string>((resolve) => {
+        const done = (text: string) => {
+          socket.off("data", onData).off("close", onClose);
+          resolve(text);
+        };
+        const onData = (data: Buffer) => done(String(data));
+        const onClose = () => done("connection closed");
+        socket.on("data", onData).on("close", onClose);
+        socket.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+      });
+    try {
+      expect(await ask()).toContain("answered");
+      await new Promise((resolve) => setTimeout(resolve, 6_500));
+      expect(socket.readableEnded).toBe(false);
+      expect(await ask()).toContain("answered");
+    } finally {
+      socket.destroy();
+      server.closeAllConnections();
+      server.close();
+    }
   }, 20_000);
 });
