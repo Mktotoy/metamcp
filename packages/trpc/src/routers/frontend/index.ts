@@ -5,6 +5,7 @@ import { createConfigRouter } from "./config";
 import { createEndpointPresentationRouter } from "./endpoint-presentation";
 import { createEndpointsRouter } from "./endpoints";
 import { createLogsRouter } from "./logs";
+import { createMcpCatalogRouter } from "./mcp-catalog";
 import { createMcpServersRouter } from "./mcp-servers";
 import { createNamespacesRouter } from "./namespaces";
 import { createOAuthRouter } from "./oauth";
@@ -30,6 +31,7 @@ export { createEndpointPresentationRouter };
 
 export const createFrontendRouter = (implementations: {
   mcpServers: Parameters<typeof createMcpServersRouter>[0];
+  mcpCatalog: Parameters<typeof createMcpCatalogRouter>[0];
   namespaces: Parameters<typeof createNamespacesRouter>[0];
   endpoints: Parameters<typeof createEndpointsRouter>[0];
   oauth: Parameters<typeof createOAuthRouter>[0];
@@ -46,6 +48,7 @@ export const createFrontendRouter = (implementations: {
 }) => {
   return {
     mcpServers: createMcpServersRouter(implementations.mcpServers),
+    mcpCatalog: createMcpCatalogRouter(implementations.mcpCatalog),
     namespaces: createNamespacesRouter(implementations.namespaces),
     endpoints: createEndpointsRouter(implementations.endpoints),
     oauth: createOAuthRouter(implementations.oauth),

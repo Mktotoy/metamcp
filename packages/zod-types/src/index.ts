@@ -15,3 +15,4 @@ export * from "./audit.zod";
 export * from "./topology-removal.zod";
 export * from "./upstream-auth-error.zod";
 export * from "./openapi-mcp.zod";
+export * from "./mcp-catalog.zod";

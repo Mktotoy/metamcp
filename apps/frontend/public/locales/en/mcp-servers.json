@@ -228,5 +228,21 @@
     "hint": "The gateway's most recent attempt to connect to this server failed. This is an indicator only: it does not disable the server or change its Error Status. It clears on the next successful connect, and when the gateway restarts.",
     "failedAt": "Failed at {{time}}",
     "reason": "Reason: {{reason}}"
+  },
+  "catalog": {
+    "button": "Catalog",
+    "title": "MCP server catalog",
+    "description": "Servers from the official MCP registry. Choosing one pre-fills the add form. Nothing is created until you save.",
+    "searchPlaceholder": "Search (e.g. github, notion, postgres)",
+    "loading": "Loading the catalog…",
+    "empty": "No server found.",
+    "error": "The MCP registry is unreachable. Try again later.",
+    "version": "v{{version}}",
+    "addRemote": "Add (remote)",
+    "addLocal": "Add (local)",
+    "localWarning": "Local: the gateway runs this command itself. That starts an extra process on this machine and executes third-party code.",
+    "localDisabled": "Local servers are off on this gateway (ALLOW_STDIO_SERVERS is not \"true\"). Remote servers still work.",
+    "pickedToast": "Form pre-filled. Fill in: {{fields}}",
+    "pickedToastNone": "Form pre-filled. Check it, then save."
   }
 }
