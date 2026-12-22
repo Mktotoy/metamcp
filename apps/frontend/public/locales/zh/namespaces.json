@@ -236,5 +236,9 @@
     "failed": "无法更改包含的命名空间",
     "via": "来自 {{names}}",
     "offInIncluded": "已在所包含的命名空间中停用"
-  }
+  },
+  "ownershipPrivateNote": "仅您可见。可包含您的私有服务器，但不能设为公开。",
+  "pickerSelectAllVisible": "全选（{{count}}）",
+  "pickerClearVisible": "全部取消",
+  "pickerSelectedCount": "已选 {{count}} 个"
 }

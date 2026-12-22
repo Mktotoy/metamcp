@@ -7,11 +7,12 @@ import {
   NamespaceWithServers,
   UpdateNamespaceRequest,
 } from "@repo/zod-types";
-import { Check, ChevronDown, Search, Server } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { NamespaceServerPicker } from "@/components/namespace-server-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,7 +50,6 @@ export function EditNamespace({
 }: EditNamespaceProps) {
   const [isUpdating, setIsUpdating] = useState(false);
   const [selectedServerUuids, setSelectedServerUuids] = useState<string[]>([]);
-  const [serverSearchQuery, setServerSearchQuery] = useState("");
   const { t } = useTranslations();
 
   // Get tRPC utils for cache invalidation
@@ -73,18 +73,6 @@ export function EditNamespace({
       s.from.join(", "),
     ]),
   );
-
-  // Filter and sort servers alphabetically
-  const filteredServers = availableServers
-    .filter((server) => {
-      if (!serverSearchQuery.trim()) return true;
-      const query = serverSearchQuery.toLowerCase();
-      return (
-        server.name.toLowerCase().includes(query) ||
-        server.description?.toLowerCase().includes(query)
-      );
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
 
   // tRPC mutation for updating namespace
   const updateNamespaceMutation = trpc.frontend.namespaces.update.useMutation({
@@ -165,6 +153,17 @@ export function EditNamespace({
     });
   };
 
+  // Select or clear several servers at once (the picker's bulk actions)
+  const handleSetMany = (uuids: string[], on: boolean) => {
+    setSelectedServerUuids((prev) => {
+      const next = on
+        ? [...prev, ...uuids.filter((uuid) => !prev.includes(uuid))]
+        : prev.filter((uuid) => !uuids.includes(uuid));
+      editForm.setValue("mcpServerUuids", next);
+      return next;
+    });
+  };
+
   // Handle edit namespace
   const handleEditNamespace = async (data: EditNamespaceFormData) => {
     if (!namespace) return;
@@ -211,7 +210,7 @@ export function EditNamespace({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("namespaces:edit.title")}</DialogTitle>
           <DialogDescription>
@@ -307,102 +306,17 @@ export function EditNamespace({
                   count: selectedServerUuids.length,
                 })}
               </label>
-              {/* Search input for filtering servers */}
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder={t("namespaces:searchServers")}
-                  value={serverSearchQuery}
-                  onChange={(e) => setServerSearchQuery(e.target.value)}
-                  className="pl-8"
-                  disabled={isUpdating || serversLoading}
-                />
-              </div>
-              <div className="border rounded-md p-3 max-h-[200px] overflow-y-auto">
-                {serversLoading ? (
-                  <div className="flex items-center justify-center py-4">
-                    <div className="text-sm text-muted-foreground">
-                      {t("namespaces:edit.loadingServers")}
-                    </div>
-                  </div>
-                ) : availableServers.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <Server className="h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      {t("namespaces:edit.noMcpServersAvailable")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {t("namespaces:edit.createMcpServersFirst")}
-                    </p>
-                  </div>
-                ) : filteredServers.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <Search className="h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      {t("namespaces:noServersFound")}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {filteredServers.map((server) => {
-                      const isInherited = inheritedFrom.has(server.uuid);
-                      const isSelected =
-                        isInherited ||
-                        selectedServerUuids.includes(server.uuid);
-                      return (
-                        <div
-                          key={server.uuid}
-                          className={`flex items-start space-x-3 p-2 rounded-md transition-colors ${
-                            isInherited
-                              ? "cursor-not-allowed opacity-70"
-                              : "cursor-pointer"
-                          } ${
-                            isSelected
-                              ? "bg-blue-50 border border-blue-200"
-                              : "hover:bg-gray-50"
-                          }`}
-                          onClick={() => {
-                            if (!isInherited) handleServerToggle(server.uuid);
-                          }}
-                        >
-                          <div
-                            className={`flex-shrink-0 w-4 h-4 border rounded flex items-center justify-center mt-0.5 ${
-                              isSelected
-                                ? "bg-blue-600 border-blue-600 text-white"
-                                : "border-gray-300"
-                            }`}
-                          >
-                            {isSelected && <Check className="h-3 w-3" />}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center space-x-2 mb-1">
-                              <Server className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                              <span className="text-sm font-medium break-words">
-                                {server.name}
-                              </span>
-                              <span className="text-xs text-muted-foreground px-2 py-1 bg-gray-100 rounded flex-shrink-0">
-                                {server.type}
-                              </span>
-                            </div>
-                            {isInherited && (
-                              <p className="text-xs text-muted-foreground">
-                                {t("namespaces:includes.via", {
-                                  names: inheritedFrom.get(server.uuid) ?? "",
-                                })}
-                              </p>
-                            )}
-                            {server.description && (
-                              <p className="text-xs text-muted-foreground break-words whitespace-normal">
-                                {server.description}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <NamespaceServerPicker
+                servers={availableServers}
+                selectedUuids={selectedServerUuids}
+                inheritedFrom={inheritedFrom}
+                loading={serversLoading}
+                disabled={isUpdating}
+                onToggle={(uuid) => {
+                  if (!inheritedFrom.has(uuid)) handleServerToggle(uuid);
+                }}
+                onSetMany={handleSetMany}
+              />
               <p className="text-xs text-muted-foreground">
                 {t("namespaces:edit.selectMcpServersHelp")}
               </p>
