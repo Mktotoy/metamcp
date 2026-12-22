@@ -11,9 +11,9 @@ import {
 
 const KEK = randomBytes(32).toString("base64");
 const tokens = {
-  access_token: "at",
+  access_token: "access-token-in-clear",
   token_type: "Bearer",
-  refresh_token: "rt",
+  refresh_token: "refresh-token-in-clear",
 };
 
 describe("upstream OAuth session crypto", () => {
@@ -25,7 +25,7 @@ describe("upstream OAuth session crypto", () => {
     process.env.M365_TOKEN_KEK = KEK;
     const sealed = sealTokens(tokens) as unknown as { enc: string };
     expect(sealed.enc.startsWith("enc:v1:")).toBe(true);
-    expect(JSON.stringify(sealed)).not.toContain("rt");
+    expect(JSON.stringify(sealed)).not.toContain("in-clear");
     expect(openTokens(sealed)).toEqual(tokens);
   });
 

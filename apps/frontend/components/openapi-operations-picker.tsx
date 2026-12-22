@@ -10,7 +10,13 @@ export type OperationRow = {
   method: string;
   path: string;
   summary: string;
+  tokens: number;
 };
+
+/** Au-delà, les modèles choisissent mal leurs outils. */
+const MANY_TOOLS = 60;
+/** Limite de l'API. */
+export const MAX_TOOLS = 300;
 
 /** Checklist of an OpenAPI document's operations, with a filter. */
 export function OpenApiOperationsPicker({
@@ -32,6 +38,11 @@ export function OpenApiOperationsPicker({
   }, [operations, filter]);
   const allVisibleSelected =
     visible.length > 0 && visible.every((o) => selected.has(o.name));
+
+  const tokens = operations.reduce(
+    (sum, o) => sum + (selected.has(o.name) ? o.tokens : 0),
+    0,
+  );
 
   const toggleAll = () => {
     const next = new Set(selected);
@@ -65,8 +76,16 @@ export function OpenApiOperationsPicker({
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {selected.size} / {operations.length} routes sélectionnées
+        {selected.size} / {operations.length} routes sélectionnées, environ{" "}
+        {tokens.toLocaleString("fr-FR")} tokens de contexte
       </p>
+      {selected.size > MANY_TOOLS && (
+        <p className="text-xs text-destructive">
+          {selected.size > MAX_TOOLS
+            ? `Maximum ${MAX_TOOLS} routes par serveur.`
+            : "Beaucoup d'outils : garde seulement les routes utiles."}
+        </p>
+      )}
       <div className="max-h-64 overflow-y-auto rounded border divide-y">
         {visible.map((o) => (
           <label

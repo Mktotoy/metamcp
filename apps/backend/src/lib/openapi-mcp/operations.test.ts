@@ -68,14 +68,14 @@ describe("OpenAPI compilation", () => {
     expect(tools.map((t) => t.name)).toEqual(["getPet", "getPet_2"]);
     const [get, put] = tools;
     expect(get.params).toEqual([
-      { key: "id", name: "id", in: "path", required: true },
+      { key: "id", name: "id", in: "path", required: true, style: "csv" },
       { key: "fields", name: "fields", in: "query", required: false },
     ]);
     expect(get.description).toContain("Get a pet");
     expect(put.hasBody).toBe(true);
     expect(put.bodyRequired).toBe(true);
     const body = (put.inputSchema.properties as Record<string, any>).body;
-    expect(body.properties.child.description).toBe("(recursive schema)");
+    expect(body.properties.child.description).toMatch(/recursive/);
     expect(declaredBaseUrl(doc)).toBe("https://api.example.com/v1");
   });
 
@@ -84,7 +84,13 @@ describe("OpenAPI compilation", () => {
     const [tool] = compileTools(doc);
     expect(tool.name).toBe("post_items");
     expect(tool.params).toEqual([
-      { key: "X-Trace", name: "X-Trace", in: "header", required: false },
+      {
+        key: "X-Trace",
+        name: "X-Trace",
+        in: "header",
+        required: false,
+        style: "csv",
+      },
     ]);
     expect(tool.hasBody).toBe(true);
     expect(declaredBaseUrl(doc)).toBe("https://legacy.example.com/api");
@@ -93,5 +99,38 @@ describe("OpenAPI compilation", () => {
   it("refuses documents that are not OpenAPI", () => {
     expect(() => parseSpecText('{"hello":1}')).toThrow(/Not an OpenAPI/);
     expect(() => parseSpecText("")).toThrow(/empty/);
+  });
+
+  it("names properties so every model provider accepts them", () => {
+    const [tool] = compileTools({
+      openapi: "3.1.0",
+      paths: {
+        "/x": {
+          get: {
+            parameters: [
+              { name: "filter[name]", in: "query" },
+              { name: "ids[]", in: "query" },
+              { name: "body", in: "query" },
+              { name: "Authorization", in: "header", required: true },
+            ],
+          },
+        },
+      },
+    });
+    expect(tool.params.map((p) => [p.key, p.name])).toEqual([
+      ["filter_name_", "filter[name]"],
+      ["ids", "ids[]"],
+      ["query_body", "body"],
+    ]);
+    expect(tool.inputSchema.required).toBeUndefined();
+  });
+
+  it("keeps names unique when a suffixed one already exists", () => {
+    const op = (operationId: string) => ({ get: { operationId } });
+    const tools = compileTools({
+      openapi: "3.0.0",
+      paths: { "/a": op("list"), "/b": op("list_2"), "/c": op("list") },
+    });
+    expect(new Set(tools.map((t) => t.name)).size).toBe(3);
   });
 });

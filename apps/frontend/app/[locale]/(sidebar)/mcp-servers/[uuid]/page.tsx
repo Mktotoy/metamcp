@@ -33,6 +33,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  isOpenApiServer,
+  OpenApiServerPanel,
+} from "@/components/openapi-server-panel";
 import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
@@ -554,7 +558,7 @@ export default function McpServerDetailPage({
                     </p>
                   </div>
                 )}
-                {server.url && (
+                {server.url && !isOpenApiServer(server.env) && (
                   <UpstreamOAuthPanel mcpServerUuid={server.uuid} />
                 )}
                 {server.bearerToken && (
@@ -641,52 +645,67 @@ export default function McpServerDetailPage({
               </div>
             </div>
 
-            {/* Environment Variables */}
-            {Object.keys(server.env).length > 0 && (
+            {/* A server built from an OpenAPI document keeps its
+                configuration in env: show it as a form, not as raw values. */}
+            {isOpenApiServer(server.env) && (
               <div className="rounded-lg border p-6 md:col-span-2">
                 <h3 className="text-lg font-semibold mb-4">
-                  {t("mcp-servers:detail.environmentVariables")}
+                  API custom (OpenAPI)
                 </h3>
-                <div className="space-y-3">
-                  {Object.entries(server.env).map(([key, value]) => {
-                    const isRevealed = revealedEnvVars.has(key);
-                    const displayValue = isRevealed
-                      ? value
-                      : maskSensitiveValue(value);
-
-                    return (
-                      <div key={key} className="p-3 bg-muted rounded space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-mono font-medium">
-                            {key}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0 flex-shrink-0"
-                            onClick={() => toggleEnvVarVisibility(key)}
-                            title={
-                              isRevealed
-                                ? t("mcp-servers:detail.hideValue")
-                                : t("mcp-servers:detail.showValue")
-                            }
-                          >
-                            {isRevealed ? (
-                              <EyeOff className="h-3 w-3" />
-                            ) : (
-                              <Eye className="h-3 w-3" />
-                            )}
-                          </Button>
-                        </div>
-                        <div className="text-sm font-mono text-muted-foreground break-all">
-                          {displayValue}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <OpenApiServerPanel uuid={server.uuid} />
               </div>
             )}
+
+            {/* Environment Variables */}
+            {Object.keys(server.env).length > 0 &&
+              !isOpenApiServer(server.env) && (
+                <div className="rounded-lg border p-6 md:col-span-2">
+                  <h3 className="text-lg font-semibold mb-4">
+                    {t("mcp-servers:detail.environmentVariables")}
+                  </h3>
+                  <div className="space-y-3">
+                    {Object.entries(server.env).map(([key, value]) => {
+                      const isRevealed = revealedEnvVars.has(key);
+                      const displayValue = isRevealed
+                        ? value
+                        : maskSensitiveValue(value);
+
+                      return (
+                        <div
+                          key={key}
+                          className="p-3 bg-muted rounded space-y-2"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-mono font-medium">
+                              {key}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 flex-shrink-0"
+                              onClick={() => toggleEnvVarVisibility(key)}
+                              title={
+                                isRevealed
+                                  ? t("mcp-servers:detail.hideValue")
+                                  : t("mcp-servers:detail.showValue")
+                              }
+                            >
+                              {isRevealed ? (
+                                <EyeOff className="h-3 w-3" />
+                              ) : (
+                                <Eye className="h-3 w-3" />
+                              )}
+                            </Button>
+                          </div>
+                          <div className="text-sm font-mono text-muted-foreground break-all">
+                            {displayValue}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
           </div>
         ) : (
           <ServerDetailsSkeleton />

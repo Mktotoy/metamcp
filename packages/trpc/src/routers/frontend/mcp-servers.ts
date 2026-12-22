@@ -6,6 +6,8 @@ import {
   CreateOpenApiServerRequestSchema,
   DeleteMcpServerResponseSchema,
   GetMcpServerResponseSchema,
+  GetOpenApiServerRequestSchema,
+  GetOpenApiServerResponseSchema,
   ListMcpServersResponseSchema,
   PreviewOpenApiRequestSchema,
   PreviewOpenApiResponseSchema,
@@ -15,6 +17,7 @@ import {
   ResetMcpServerErrorsResponseSchema,
   UpdateMcpServerAnyRequestSchema,
   UpdateMcpServerResponseSchema,
+  UpdateOpenApiServerRequestSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
 
@@ -51,6 +54,15 @@ export const createMcpServersRouter = (
       userId: string,
       actor: AuditActor,
     ) => Promise<z.infer<typeof CreateMcpServerResponseSchema>>;
+    getOpenApi?: (
+      input: z.infer<typeof GetOpenApiServerRequestSchema>,
+      userId: string,
+    ) => Promise<z.infer<typeof GetOpenApiServerResponseSchema>>;
+    updateFromOpenApi?: (
+      input: z.infer<typeof UpdateOpenApiServerRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<z.infer<typeof UpdateMcpServerResponseSchema>>;
     create: (
       input: z.infer<typeof CreateMcpServerRequestSchema>,
       userId: string,
@@ -159,7 +171,6 @@ export const createMcpServersRouter = (
         );
       }),
 
-    // Admin only: Create MCP server
     // Admin only: read an OpenAPI document and list its operations.
     previewOpenApi: adminProcedure
       .input(PreviewOpenApiRequestSchema)
@@ -180,6 +191,30 @@ export const createMcpServersRouter = (
         );
       }),
 
+    // Admin only: an OpenAPI server's configuration, without its credential.
+    getOpenApi: adminProcedure
+      .input(GetOpenApiServerRequestSchema)
+      .output(GetOpenApiServerResponseSchema)
+      .query(async ({ input, ctx }) => {
+        return await requireImpl(implementations.getOpenApi)(
+          input,
+          ctx.user.id,
+        );
+      }),
+
+    // Admin only: change an OpenAPI server's operations, base URL or credential.
+    updateFromOpenApi: adminProcedure
+      .input(UpdateOpenApiServerRequestSchema)
+      .output(UpdateMcpServerResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.updateFromOpenApi)(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
+        );
+      }),
+
+    // Admin only: Create MCP server
     create: adminProcedure
       .input(CreateMcpServerRequestSchema)
       .output(CreateMcpServerResponseSchema)

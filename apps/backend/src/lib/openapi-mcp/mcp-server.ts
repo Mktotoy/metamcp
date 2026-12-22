@@ -9,8 +9,20 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 
+import { withoutAuthParam } from "./auth";
 import { executeTool } from "./execute";
-import type { OpenApiServerConfig } from "./types";
+import type { CompiledTool, OpenApiServerConfig } from "./types";
+
+/** Hints clients use to decide which calls to confirm with the person. */
+const annotationsOf = ({ method }: CompiledTool) => {
+  const readOnlyHint = method === "GET" || method === "HEAD";
+  return {
+    readOnlyHint,
+    destructiveHint: method === "DELETE",
+    idempotentHint: readOnlyHint || method === "PUT" || method === "DELETE",
+    openWorldHint: true,
+  };
+};
 
 export function buildOpenApiMcpServer(
   cfg: OpenApiServerConfig,
@@ -21,13 +33,15 @@ export function buildOpenApiMcpServer(
     { name: `openapi-${name}`, version: "1.0.0" },
     { capabilities: { tools: {} } },
   );
-  const byName = new Map(cfg.tools.map((t) => [t.name, t]));
+  const tools = cfg.tools.map((t) => withoutAuthParam(t, cfg.auth));
+  const byName = new Map(tools.map((t) => [t.name, t]));
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: cfg.tools.map((t) => ({
+    tools: tools.map((t) => ({
       name: t.name,
       description: t.description,
       inputSchema: t.inputSchema as { type: "object" },
+      annotations: annotationsOf(t),
     })),
   }));
 

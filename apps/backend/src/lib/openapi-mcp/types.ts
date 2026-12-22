@@ -8,7 +8,22 @@
  * the row's `env` (see `config.ts`), so no schema change is needed.
  */
 
-export type ParamLocation = "path" | "query" | "header";
+export type Json = Record<string, unknown>;
+
+export type ParamLocation = "path" | "query" | "header" | "cookie";
+
+/**
+ * How an array or object value is written. `multi` (the default) repeats the
+ * name, the delimited ones join, `deepObject` writes `name[key]=value`.
+ */
+export type ParamStyle =
+  | "multi"
+  | "csv"
+  | "ssv"
+  | "tsv"
+  | "pipes"
+  | "deepObject"
+  | "json";
 
 export interface CompiledParam {
   /** Property name in the tool's input schema. */
@@ -17,6 +32,7 @@ export interface CompiledParam {
   name: string;
   in: ParamLocation;
   required: boolean;
+  style?: ParamStyle;
 }
 
 export interface CompiledTool {
@@ -25,22 +41,34 @@ export interface CompiledTool {
   method: string;
   path: string;
   params: CompiledParam[];
-  /** Set when the operation takes a JSON body, exposed as `body`. */
-  bodyRequired?: boolean;
+  /** Set when the operation takes a body, exposed as `body`. */
   hasBody: boolean;
-  inputSchema: Record<string, unknown>;
+  bodyRequired?: boolean;
+  /** Media type sent upstream; JSON when absent. */
+  bodyType?: string;
+  /** Form fields written as `field[key]=value`. */
+  deepFields?: string[];
+  /** Multipart fields that carry a file. */
+  fileFields?: string[];
+  inputSchema: Json;
 }
 
+export type AuthKind = "bearer" | "basic" | "header" | "query";
+
 export type UpstreamAuth = {
+  /** What the admin chose, so the edit form can show it again. */
+  kind?: AuthKind;
   in: "header" | "query";
   name: string;
-  /** Sealed (`enc:v1:`) when a KEK is configured. */
+  /** Sealed (`enc:v1:`) with the token KEK. */
   value: string;
 };
 
 export interface OpenApiServerConfig {
   id: string;
   baseUrl: string;
+  /** Where the document came from, absent when it was pasted. */
+  specUrl?: string;
   tools: CompiledTool[];
   auth?: UpstreamAuth;
 }
@@ -50,4 +78,6 @@ export interface OperationSummary {
   method: string;
   path: string;
   summary: string;
+  /** Rough context cost of the tool definition for a model. */
+  tokens: number;
 }

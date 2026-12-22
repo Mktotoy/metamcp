@@ -1,92 +1,46 @@
 /**
  * Compile the operations of a parsed OpenAPI 3 / Swagger 2 document into MCP
- * tool definitions: one tool per operation, path/query/header parameters as
- * top-level properties and a JSON request body as `body`.
+ * tool definitions: one tool per operation, its parameters as top-level
+ * properties and its request body as `body`.
  */
-import { deref } from "./spec-parse";
-import type { CompiledParam, CompiledTool, OperationSummary } from "./types";
-
-type Json = Record<string, unknown>;
+import { compileBody } from "./body";
+import { compileParams, mergedParameters } from "./params";
+import { isObject, resolveRef } from "./spec-parse";
+import type { CompiledTool, Json, OperationSummary } from "./types";
 
 const METHODS = ["get", "post", "put", "patch", "delete", "head", "options"];
 const MAX_DESCRIPTION = 1000;
+const MAX_NAME = 60;
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 function toolName(op: Json, method: string, path: string): string {
-  const base = str(op.operationId) || `${method}_${path}`;
-  const clean = base
-    .replace(/[^a-zA-Z0-9_-]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
-  return (clean || method).slice(0, 60);
-}
-
-function paramSchema(p: Json): Json {
-  if (p.schema && typeof p.schema === "object")
-    return { ...(p.schema as Json) };
-  // Swagger 2: the type lives on the parameter itself.
-  const out: Json = {};
-  for (const k of ["type", "format", "enum", "items", "default"]) {
-    if (p[k] !== undefined) out[k] = p[k];
-  }
-  return Object.keys(out).length ? out : { type: "string" };
-}
-
-function bodySchema(op: Json, params: Json[]): Json | undefined {
-  const rb = op.requestBody as Json | undefined;
-  if (rb?.content && typeof rb.content === "object") {
-    const content = rb.content as Json;
-    const json =
-      (content["application/json"] as Json | undefined) ??
-      Object.entries(content).find(([t]) => t.includes("json"))?.[1];
-    const schema = (json as Json | undefined)?.schema as Json | undefined;
-    return schema ?? { type: "object" };
-  }
-  const swaggerBody = params.find((p) => p.in === "body");
-  return swaggerBody
-    ? ((swaggerBody.schema as Json) ?? { type: "object" })
-    : undefined;
+  const clean = (s: string) =>
+    s
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_|_$/g, "");
+  return (
+    clean(str(op.operationId)) ||
+    clean(`${method}_${path}`) ||
+    method
+  ).slice(0, MAX_NAME);
 }
 
 function compileOne(
   doc: Json,
   method: string,
   path: string,
-  pathItem: Json,
+  item: Json,
+  op: Json,
 ): CompiledTool {
-  const op = deref(doc, pathItem[method]) as Json;
-  const shared = (deref(doc, pathItem.parameters ?? []) as Json[]) ?? [];
-  const own = (op.parameters as Json[] | undefined) ?? [];
-  // An operation-level parameter overrides a path-level one of the same name+in.
-  const merged = new Map<string, Json>();
-  for (const p of [...shared, ...own])
-    merged.set(`${str(p.in)}:${str(p.name)}`, p);
-  const all = [...merged.values()];
-
-  const properties: Json = {};
-  const required: string[] = [];
-  const params: CompiledParam[] = [];
-  for (const p of all) {
-    const where = str(p.in);
-    if (where !== "path" && where !== "query" && where !== "header") continue;
-    let key = str(p.name);
-    if (!key || properties[key] !== undefined || key === "body")
-      key = `${where}_${key}`;
-    const schema = paramSchema(p);
-    if (p.description) schema.description = str(p.description);
-    properties[key] = schema;
-    const isRequired = where === "path" || p.required === true;
-    if (isRequired) required.push(key);
-    params.push({ key, name: str(p.name), in: where, required: isRequired });
-  }
-  const body = bodySchema(op, all);
-  const bodyRequired =
-    body !== undefined &&
-    (op.requestBody as Json | undefined)?.required === true;
-  if (body) {
-    properties.body = body;
-    if (bodyRequired) required.push("body");
+  const all = mergedParameters(doc, item, op);
+  const { properties, required, params } = compileParams(doc, all);
+  const body = compileBody(doc, op, all);
+  const { schema: bodySchema, ...bodyInfo } = body ?? {};
+  if (bodySchema) {
+    properties.body = bodySchema;
+    if (body?.bodyRequired) required.push("body");
   }
   const text = [str(op.summary), str(op.description)]
     .filter(Boolean)
@@ -102,7 +56,7 @@ function compileOne(
     path,
     params,
     hasBody: body !== undefined,
-    bodyRequired,
+    ...bodyInfo,
     inputSchema: {
       type: "object",
       properties,
@@ -114,20 +68,30 @@ function compileOne(
 /** Every operation of the document, as tools with unique names. */
 export function compileTools(doc: Json): CompiledTool[] {
   const tools: CompiledTool[] = [];
-  const seen = new Map<string, number>();
-  for (const [path, item] of Object.entries(doc.paths as Json)) {
-    if (!item || typeof item !== "object") continue;
+  const taken = new Set<string>();
+  for (const [path, raw] of Object.entries(doc.paths as Json)) {
+    const item = resolveRef(doc, raw);
+    if (!isObject(item)) continue;
     for (const method of METHODS) {
-      if (!(item as Json)[method]) continue;
-      const tool = compileOne(doc, method, path, item as Json);
-      const n = seen.get(tool.name) ?? 0;
-      seen.set(tool.name, n + 1);
-      if (n > 0) tool.name = `${tool.name.slice(0, 56)}_${n + 1}`;
+      const op = resolveRef(doc, item[method]);
+      if (!isObject(op)) continue;
+      const tool = compileOne(doc, method, path, item, op);
+      const base = tool.name;
+      for (let n = 2; taken.has(tool.name); n += 1)
+        tool.name = `${base.slice(0, MAX_NAME - 5)}_${n}`;
+      taken.add(tool.name);
       tools.push(tool);
     }
   }
   return tools;
 }
+
+/** True when a path is described in another file, which is never fetched. */
+export const hasRemotePaths = (doc: Json): boolean =>
+  Object.values(doc.paths as Json).some(
+    (p) =>
+      isObject(p) && typeof p.$ref === "string" && !p.$ref.startsWith("#/"),
+  );
 
 export const summarize = (tools: CompiledTool[]): OperationSummary[] =>
   tools.map((t) => ({
@@ -136,4 +100,10 @@ export const summarize = (tools: CompiledTool[]): OperationSummary[] =>
     path: t.path,
     summary:
       t.description.split("\n\n")[1]?.split("\n")[0]?.slice(0, 200) ?? "",
+    tokens: Math.ceil(
+      (t.name.length +
+        t.description.length +
+        JSON.stringify(t.inputSchema).length) /
+        4,
+    ),
   }));
