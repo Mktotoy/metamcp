@@ -25,8 +25,6 @@ import {
   Server,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -58,6 +56,7 @@ import {
   serverHealth,
   type ServerHealthFilter,
 } from "@/lib/server-health";
+import { useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 const SERVER_TYPE_LABELS: Record<McpServer["type"], string> = {

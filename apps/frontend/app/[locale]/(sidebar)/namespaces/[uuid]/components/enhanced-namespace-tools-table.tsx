@@ -21,7 +21,6 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -55,6 +54,7 @@ import {
   matchesToolFilters,
   type ToolFilters,
 } from "@/lib/namespace-tool-filter";
+import { Link } from "@/lib/navigation";
 import { parseToolName } from "@/lib/tool-name-parser";
 import { trpc } from "@/lib/trpc";
 

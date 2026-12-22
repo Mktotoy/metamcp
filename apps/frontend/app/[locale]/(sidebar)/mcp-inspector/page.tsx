@@ -3,7 +3,7 @@
 import { McpServer } from "@repo/zod-types";
 import { useDebounce, useMemoizedFn } from "ahooks";
 import { ChevronDown, Edit, Eye, SearchCode, Server } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 
 import { EditMcpServer } from "@/components/edit-mcp-server";

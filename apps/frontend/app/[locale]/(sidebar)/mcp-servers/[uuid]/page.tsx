@@ -14,8 +14,6 @@ import {
   SearchCode,
   Server,
 } from "lucide-react";
-import Link from "next/link";
-import { notFound, useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -41,21 +39,14 @@ import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
 import { takeConnectAfterOAuth } from "@/lib/connect-after-oauth";
+import { Link, notFound, useParams, useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 import { ToolManagement } from "./components/tool-management";
 import { toolsPanelView } from "./components/tools-panel-view";
 
-interface McpServerDetailPageProps {
-  params: Promise<{
-    uuid: string;
-  }>;
-}
-
-export default function McpServerDetailPage({
-  params,
-}: McpServerDetailPageProps) {
-  const { uuid } = use(params);
+export default function McpServerDetailPage() {
+  const { uuid } = useParams<{ uuid: string }>();
   const router = useRouter();
   const { t } = useTranslations();
 
