@@ -4,10 +4,12 @@
  * headers that page gets.
  */
 import {
+  BROWSER_SETTINGS,
   classifyPage,
   DEFAULT_DESCRIPTION,
   DEFAULT_PRODUCT_NAME,
-  LOCALE,
+  localePath,
+  preferredLocale,
   resolveBrandText,
 } from "@repo/zod-types";
 import type { RequestHandler } from "express";
@@ -17,15 +19,6 @@ import { buildCsp, setBaseHeaders } from "./csp";
 
 /** Where the built index.html takes the title and the settings. */
 const HEAD_MARKER = "<!--app-head-->";
-
-/** The only settings the browser is given. */
-const PUBLISHED = [
-  "NEXT_PUBLIC_APP_URL",
-  "NEXT_PUBLIC_BRANDING_PRODUCT_NAME",
-  "NEXT_PUBLIC_BRANDING_ORG_NAME",
-  "NEXT_PUBLIC_BRANDING_LOGO_PATH",
-  "NEXT_PUBLIC_BRANDING_DESCRIPTION",
-];
 
 const escapeHtml = (value: string) =>
   value
@@ -41,6 +34,7 @@ const escapeHtml = (value: string) =>
 export function renderDocument(
   template: string,
   env: NodeJS.ProcessEnv,
+  buildId?: string,
 ): Buffer {
   if (!template.includes(HEAD_MARKER)) {
     throw new Error(`The web app's index.html has no ${HEAD_MARKER} marker`);
@@ -54,7 +48,7 @@ export function renderDocument(
     DEFAULT_DESCRIPTION,
   );
   const settings = Object.fromEntries(
-    PUBLISHED.flatMap((key) => (env[key] ? [[key, env[key]]] : [])),
+    BROWSER_SETTINGS.flatMap((key) => (env[key] ? [[key, env[key]]] : [])),
   );
   // A data block, which the browser never runs. `<` is escaped so that no
   // value can end the element.
@@ -62,6 +56,9 @@ export function renderDocument(
   const head = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}">`,
+    // iOS takes the name of an installed app from here, not from the manifest.
+    `<meta name="apple-mobile-web-app-title" content="${escapeHtml(title)}">`,
+    ...(buildId ? [`<meta name="app-build" content="${buildId}">`] : []),
     `<script type="application/json" id="app-config">${data}</script>`,
   ].join("\n    ");
   // A function, so that `$` in a value stays as written.
@@ -90,12 +87,16 @@ export function documentHandler({
     const query = params.size ? `?${params}` : "";
 
     if (page.kind === "add-locale") {
-      res.redirect(307, page.to + query);
+      const locale = preferredLocale(
+        req.headers.cookie,
+        req.headers["accept-language"],
+      );
+      res.redirect(307, localePath(locale, page.bare) + query);
       return;
     }
     if (page.kind === "protected" && !(await hasSession(req.headers.cookie))) {
       const login = new URLSearchParams({ callbackUrl: page.bare + query });
-      res.redirect(307, `/${LOCALE}/login?${login}`);
+      res.redirect(307, `/${page.locale}/login?${login}`);
       return;
     }
 

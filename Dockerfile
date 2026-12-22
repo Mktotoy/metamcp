@@ -5,8 +5,8 @@
 # digest together as a reviewable PR. Do not install Node by piping a setup
 # script into a shell instead: that runs whatever its URL serves that day.
 #
-# Only the `node` binary of this image reaches the published one (see the
-# runner stage): npm, npx, corepack, yarn and pnpm stay in the build stages.
+# Its Node, npm, npx, corepack and pnpm also reach the published image (see the
+# runner stage): an install that allows stdio servers starts them with npx.
 #
 # Node 24, not 20: Node 20 reached end of life on 2026-04-30 and its last
 # build (20.20.2) carries CVE-2026-111497 in the bundled Brotli decoder with
@@ -30,8 +30,6 @@ RUN npm install -g pnpm@9.0.0
 # Install dependencies only when needed
 FROM base AS deps
 WORKDIR /app
-
-ENV NEXT_TELEMETRY_DISABLED 1
 
 # Copy root package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -66,9 +64,9 @@ RUN pnpm build
 
 # The backend's production packages, installed from the lockfile into an empty
 # tree: nothing from the builder's node_modules, which hold every build and
-# test tool. apps/frontend is left out on purpose. The web server brings its
-# own packages (Next's standalone output), and with that manifest here pnpm
-# would install the whole frontend as well.
+# test tool. apps/frontend is left out on purpose. Its build is plain files
+# that need no package, and with that manifest here pnpm would install the
+# whole frontend as well.
 FROM base AS prod-deps
 WORKDIR /app
 
@@ -77,7 +75,7 @@ COPY apps/backend/package.json ./apps/backend/
 COPY packages/trpc/package.json ./packages/trpc/
 COPY packages/zod-types/package.json ./packages/zod-types/
 
-# --no-optional: better-auth lists vitest, next and react as optional peers,
+# --no-optional: better-auth lists vitest and react as optional peers,
 # and pnpm fills them in, with everything they need, because the workspace has
 # them. They serve better-auth entry points the backend does not import. The
 # other optional packages this skips are pg-cloudflare (Cloudflare Workers
@@ -88,11 +86,10 @@ COPY packages/zod-types/package.json ./packages/zod-types/
 # could fetch something the lockfile does not name.
 RUN pnpm install --prod --frozen-lockfile --no-optional --ignore-scripts
 
-# Production runner stage: plain Debian, not the node image, because removing
-# npm, corepack and yarn in a later layer would still ship them in an earlier
-# one. Same Debian release as the node image above, which the copied binary is
-# built for.
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runner
+# Production runner stage: the official uv image, on the same Debian release as
+# the node image above, which the copied binary is built for. stdio servers
+# (ALLOW_STDIO_SERVERS) are started with uvx or npx, so both have to be here.
+FROM ghcr.io/astral-sh/uv:debian@sha256:b2b767dc8bbe5b9f813ca4958a43cc8421ca8eab6c954c74e5b1e641fea7a6ad AS runner
 WORKDIR /app
 
 # OCI image labels
@@ -109,7 +106,14 @@ RUN apt-get update \
         ca-certificates curl postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
+# The Node runtime, laid out the way its own image lays it out: the binary, the
+# bundled npm and corepack, pnpm, and their launcher symlinks.
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
+COPY --from=base /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+    && ln -s ../lib/node_modules/pnpm/bin/pnpm.cjs /usr/local/bin/pnpm
 
 # Create non-root user with proper home directory. The primary group is
 # nogroup, as it has always been in this image, so files on an existing volume
@@ -117,7 +121,9 @@ COPY --from=base /usr/local/bin/node /usr/local/bin/node
 RUN groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 --gid nogroup --no-create-home \
         --home-dir /home/nextjs --shell /usr/sbin/nologin nextjs \
-    && install -d -o nextjs -g nodejs /home/nextjs
+    && install -d -o nextjs -g nodejs /home/nextjs /home/nextjs/.cache \
+        /home/nextjs/.cache/uv /home/nextjs/.cache/node \
+        /home/nextjs/.cache/node/corepack
 
 # The backend: its production packages, then our own built code.
 COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
@@ -128,25 +134,20 @@ COPY --from=builder --chown=nextjs:nodejs /app/packages/zod-types/dist ./package
 COPY --from=builder --chown=nextjs:nodejs /app/apps/backend/dist ./apps/backend/dist
 COPY --from=builder --chown=nextjs:nodejs /app/apps/backend/drizzle ./apps/backend/drizzle
 
-# The web server: Next's standalone output holds the server and the few
-# packages it loads, laid out from the repository root. Next leaves the static
-# files and public/ out of it.
-COPY --from=builder --chown=nextjs:nodejs /app/apps/frontend/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/frontend/.next/static ./apps/frontend/.next/static
+# The web app, which the backend serves: the static build, and public/.
+COPY --from=builder --chown=nextjs:nodejs /app/apps/frontend/dist ./apps/frontend/dist
 COPY --from=builder --chown=nextjs:nodejs /app/apps/frontend/public ./apps/frontend/public
+# The gateway refuses to start in production without it.
+RUN test -f apps/frontend/dist/index.html
 
-# Fail the build if a build tool or package manager got in. The install flags
-# and the trace exclusions in next.config.js report nothing when they stop
-# matching, so look at the files. Extend the list, do not shorten it.
+# Fail the build if a build tool got in. The install flags report nothing when
+# they stop matching, so look at the files. Extend the list, do not shorten it.
 RUN set -eu; \
-    for name in npm corepack pnpm yarn turbo tsup typescript eslint prettier \
+    for name in turbo tsup typescript eslint prettier \
         vite vitest rollup sharp '@img/*' esbuild '@esbuild/*' tsx drizzle-kit \
-        '@next/swc-*'; do \
+        next '@next/*' react-dom; do \
         found=$(find / -xdev -path "*/node_modules/$name" -prune -print); \
         if [ -n "$found" ]; then echo "ERROR: $name is in the image: $found" >&2; exit 1; fi; \
-    done; \
-    for tool in npm npx corepack pnpm yarn; do \
-        if command -v "$tool"; then echo "ERROR: $tool is in the image" >&2; exit 1; fi; \
     done
 
 # Production by default. Several code paths choose their stricter behavior on
@@ -171,12 +172,11 @@ RUN chmod +x scripts/*.sh
 
 USER nextjs
 
-# Expose frontend port (Next.js)
+# The gateway: pages, API and MCP on one port
 EXPOSE 12008
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:12008/health || exit 1
 
-# Start both backend and frontend
 CMD ["./docker-entrypoint.sh"] 

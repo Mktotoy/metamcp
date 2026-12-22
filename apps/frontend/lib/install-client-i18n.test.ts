@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { getTranslation, loadTranslations } from "./i18n";
+import { getTranslation, translationsFor } from "./i18n";
 
 const FRONTEND = path.join(__dirname, "..");
 
@@ -52,7 +52,7 @@ describe("install dialog strings", () => {
   it.each(["en", "ko", "zh"] as const)(
     "resolves every key the code uses to text in %s",
     async (locale) => {
-      const dictionary = await loadTranslations(locale);
+      const dictionary = translationsFor(locale);
       for (const key of USED_KEYS) {
         const full = `inspector:installClient.${key}`;
         const text = getTranslation(dictionary, full);
@@ -65,7 +65,7 @@ describe("install dialog strings", () => {
   it.each(["ko", "zh"] as const)(
     "gives %s the English text for every installClient key",
     async (locale) => {
-      const dictionary = await loadTranslations(locale);
+      const dictionary = translationsFor(locale);
       // Equal-to-English alone would pass with the object missing everywhere.
       expect(Object.keys(english.installClient ?? {}).length).toBeGreaterThan(
         20,

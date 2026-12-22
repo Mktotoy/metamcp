@@ -1,22 +1,10 @@
-import { useEffect, useState } from "react";
+import { classifyPage } from "@repo/zod-types";
 
-import { SUPPORTED_LOCALES, SupportedLocale } from "@/lib/i18n";
+import type { SupportedLocale } from "@/lib/i18n";
 import { usePathname } from "@/lib/navigation";
 
-export function useLocale() {
-  const pathname = usePathname();
-  const [locale, setLocale] = useState<SupportedLocale>("en");
-
-  useEffect(() => {
-    const segments = pathname.split("/").filter(Boolean);
-    const firstSegment = segments[0];
-
-    if (SUPPORTED_LOCALES.includes(firstSegment as SupportedLocale)) {
-      setLocale(firstSegment as SupportedLocale);
-    } else {
-      setLocale("en");
-    }
-  }, [pathname]);
-
-  return locale;
+/** The language of the page's address; the OAuth callback has none. */
+export function useLocale(): SupportedLocale {
+  const page = classifyPage(usePathname());
+  return page && "locale" in page ? page.locale : "en";
 }

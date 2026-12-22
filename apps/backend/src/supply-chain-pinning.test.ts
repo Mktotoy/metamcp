@@ -11,8 +11,8 @@
  * CVE-2026-111497 fixed build, that every CI setup-node step, the dev images
  * and backend's @types/node agree with. No Dockerfile pipes a downloaded
  * script into a shell, pnpm is installed at the exact `packageManager`
- * version, the runner image defaults to production and holds neither a
- * package manager nor a development package, `.dockerignore` keeps
+ * version, the runner image defaults to production and holds no development
+ * package, `.dockerignore` keeps
  * nested env files out of the build context, and the workflows keep ref names
  * out of shell source and registry write access out of pull-request jobs.
  * This reads those files from source and fails the moment any of them drifts
@@ -474,15 +474,11 @@ describe("supply-chain pinning", () => {
   });
 
   describe("what the published image is made of", () => {
-    it("ends in the runner stage, on plain Debian of the node image's release", () => {
-      const stages = dockerfileStages();
-      expect(stages.at(-1)?.name).toBe("runner");
-      const release = stage("base").from.match(/^node:[\d.]+-(\w+)-slim@/)?.[1];
-      expect(release, "node image names no Debian release").toBeTruthy();
-      // The node image would bring npm, npx, corepack and yarn, and its binary
-      // is linked against that release's C library.
+    it("ends in the runner stage, on the pinned uv image", () => {
+      expect(dockerfileStages().at(-1)?.name).toBe("runner");
+      // uvx and npx start the stdio servers of an install that allows them.
       expect(stage("runner").from).toMatch(
-        new RegExp(`^debian:${release}-slim@sha256:[0-9a-f]{64}$`),
+        /^ghcr\.io\/astral-sh\/uv:debian@sha256:[0-9a-f]{64}$/,
       );
     });
 
@@ -491,7 +487,7 @@ describe("supply-chain pinning", () => {
       // vitest, eslint and every build tool were published until 2026-12.
       const sources = copySources(stage("runner"));
       expect(Object.fromEntries(sources)).toEqual({
-        base: ["/usr/local/bin/node"],
+        base: ["/usr/local/bin/node", "/usr/local/lib/node_modules"],
         "prod-deps": [
           "/app/node_modules",
           "/app/apps/backend",
@@ -502,8 +498,7 @@ describe("supply-chain pinning", () => {
           "/app/packages/zod-types/dist",
           "/app/apps/backend/dist",
           "/app/apps/backend/drizzle",
-          "/app/apps/frontend/.next/standalone",
-          "/app/apps/frontend/.next/static",
+          "/app/apps/frontend/dist",
           "/app/apps/frontend/public",
         ],
         "": ["docker-entrypoint.sh", "scripts"],
@@ -520,7 +515,7 @@ describe("supply-chain pinning", () => {
       }
     });
 
-    it("installs three Debian packages and runs no package manager", () => {
+    it("installs three Debian packages and nothing with a package manager", () => {
       const runs = stage("runner").instructions.filter((l) =>
         l.startsWith("RUN "),
       );
@@ -532,6 +527,7 @@ describe("supply-chain pinning", () => {
       for (const line of runs) {
         // The leak check names them in order to refuse them.
         if (line.includes("*/node_modules/$name")) continue;
+        if (/^RUN (?:ln -s|groupadd) /.test(line)) continue;
         expect(line).not.toMatch(/\b(?:npm|npx|pnpm|yarn|corepack|pip3?)\b/);
       }
     });
@@ -551,25 +547,21 @@ describe("supply-chain pinning", () => {
         "packages/trpc/package.json",
         "packages/zod-types/package.json",
       ]);
-      // --no-optional leaves out better-auth's optional peers (vitest, next).
+      // --no-optional leaves out better-auth's optional peers (vitest, react).
       // --ignore-scripts: an install script could fetch past the lockfile.
       expect(instructions.filter((l) => l.startsWith("RUN "))).toEqual([
         "RUN pnpm install --prod --frozen-lockfile --no-optional --ignore-scripts",
       ]);
     });
 
-    it("checks the finished files for build tools and package managers", () => {
-      // The only place that sees what the flags and Next's trace exclusions
-      // really produced: both do nothing, silently, once they stop matching.
+    it("checks the finished files for build tools", () => {
+      // The only place that sees what the install flags really produced: they
+      // do nothing, silently, once they stop matching.
       const check = stage("runner").instructions.find((l) =>
         l.includes("*/node_modules/$name"),
       );
       expect(check, "runner stage has no leak check").toBeTruthy();
       for (const name of [
-        "npm",
-        "corepack",
-        "pnpm",
-        "yarn",
         "turbo",
         "tsup",
         "typescript",
@@ -584,7 +576,9 @@ describe("supply-chain pinning", () => {
         "'@esbuild/*'",
         "tsx",
         "drizzle-kit",
-        "'@next/swc-*'",
+        "next",
+        "'@next/*'",
+        "react-dom",
       ]) {
         expect(check?.split(/[ ;]+/), `leak check skips ${name}`).toContain(
           name,
@@ -820,6 +814,17 @@ describe("supply-chain pinning", () => {
   it("watches the docker ecosystem in dependabot so digests get bump PRs", () => {
     const dependabot = readFileSync(DEPENDABOT, "utf8");
     expect(dependabot).toMatch(/package-ecosystem:\s*"docker"/);
+  });
+
+  // The gateway serves its own pages. better-auth lists the web framework the
+  // pages used to run on as an optional peer, so without the root override
+  // pnpm locks it again, and its image library with it.
+  it("keeps the old web framework and its image library out of the lockfile", () => {
+    const locked = [...lockedVersions().keys()];
+    expect(locked).toContain("better-auth");
+    expect(
+      locked.filter((name) => /^(next|sharp|@next\/.*|@img\/.*)$/.test(name)),
+    ).toEqual([]);
   });
 
   describe("locked dependency floors", () => {

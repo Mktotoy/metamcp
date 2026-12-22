@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { getTranslation, loadTranslations } from "@/lib/i18n";
+import { getTranslation, translationsFor } from "@/lib/i18n";
 
 const FRONTEND = path.join(__dirname, "..", "..");
 const INSPECTOR_DIR = "app/[locale]/(sidebar)/mcp-inspector/components";
@@ -53,7 +53,7 @@ describe("translation keys used by the inspector tools", () => {
   it.each(["en", "ko", "zh"] as const)(
     "every key resolves to text in %s",
     async (locale) => {
-      const dictionary = await loadTranslations(locale);
+      const dictionary = translationsFor(locale);
       const unresolved = [...new Set(keysUsed)]
         .filter(
           (key) =>
@@ -67,8 +67,8 @@ describe("translation keys used by the inspector tools", () => {
   it.each(["ko", "zh"] as const)(
     "gives %s the English text for every new top-level object",
     async (locale) => {
-      const english = await loadTranslations("en");
-      const other = await loadTranslations(locale);
+      const english = translationsFor("en");
+      const other = translationsFor(locale);
       const read = (
         dictionary: typeof english,
         namespace: string,

@@ -3,7 +3,13 @@
  * answer carries, and that every other request passes through untouched. Run
  * over a real socket, with the request path sent exactly as written.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
@@ -17,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { normalisePath } from "@/lib/front-door";
 
 import { createWebRouter } from "./index";
+import { ROOT_FILES } from "./static";
 
 vi.mock("@/utils/logger", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -41,8 +48,11 @@ file("dist/assets/index-abc123.css", "body{color:red}");
 file("public/umbrella-bug.png", "png-bytes");
 file("public/locales/en/common.json", '{"loading":"Loading..."}');
 file("public/branding/logo.png", "mounted-logo");
-file("app/favicon.ico", "ico-bytes");
-file("app/icon.png", "icon-bytes");
+file("public/favicon.ico", "ico-bytes");
+file("public/sw.js", "worker");
+file("public/pwa/icon-192.png", "install-icon");
+file("public/icon.png", "icon-bytes");
+file("public/theme-init.js", "theme-script");
 file("secret.txt", "outside public");
 
 const sessions = vi.fn(async (cookie: string | undefined) =>
@@ -193,6 +203,23 @@ describe("documents", () => {
     expect(sessions).not.toHaveBeenCalled();
   });
 
+  it("picks the language from the cookie, then from the browser", async () => {
+    const accepted = { "accept-language": "fr-FR,fr;q=0.9,en;q=0.8" };
+    const location = async (headers: Record<string, string>) =>
+      (await get("/namespaces", { headers })).headers.location;
+
+    expect(await location(accepted)).toBe("/fr/namespaces");
+    expect(
+      await location({ ...accepted, cookie: "preferred-language=ko" }),
+    ).toBe("/ko/namespaces");
+  });
+
+  it("keeps the page's language on the way to sign-in", async () => {
+    expect((await get("/fr/settings")).headers.location).toBe(
+      "/fr/login?callbackUrl=%2Fsettings",
+    );
+  });
+
   it("sends a visitor without a session to sign in, keeping the query", async () => {
     const answer = await get("/en/mcp-servers?x=1&y=%20z");
 
@@ -256,7 +283,7 @@ describe("documents", () => {
   it.each([
     "/nope",
     "/LOGIN",
-    "/fr/login",
+    "/de/login",
     "/EN/login",
     "/robots.txt",
     "/api",
@@ -298,13 +325,62 @@ describe("documents", () => {
     await new Promise((resolve) => development.close(resolve));
   });
 
-  it("refuses to start without a build", () => {
+  it("refuses to start in production without a build", () => {
     expect(() =>
       createWebRouter({
         frontendDir: path.join(ROOT, "nothing"),
         hasSession: sessions,
+        env: ENV,
       }),
     ).toThrow(/index\.html/);
+  });
+
+  it("starts without a build elsewhere, and serves no pages", async () => {
+    const app = express();
+    app.use(
+      createWebRouter({
+        frontendDir: path.join(ROOT, "nothing"),
+        hasSession: sessions,
+        env: { NODE_ENV: "development" },
+      }),
+    );
+    app.get("/health", (_req, res) => {
+      res.json({ status: "ok" });
+    });
+    const unbuilt = await new Promise<http.Server>((resolve) => {
+      const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
+    });
+    const on = (unbuilt.address() as AddressInfo).port;
+
+    expect((await get("/en/login", { on })).status).toBe(404);
+    expect((await get("/health", { on })).status).toBe(200);
+    await new Promise((resolve) => unbuilt.close(resolve));
+  });
+});
+
+describe("the installed app", () => {
+  it("describes itself without a session", async () => {
+    const answer = await get("/manifest.webmanifest");
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers["content-type"]).toContain(
+      "application/manifest+json",
+    );
+    expect(JSON.parse(answer.body.toString())).toMatchObject({
+      name: "Umbrella MCP Gateway",
+      start_url: "/",
+      display: "standalone",
+    });
+  });
+
+  it("gives a page and /pwa/version the same build", async () => {
+    const page = (await get("/en/login")).body.toString();
+    const version = await get("/pwa/version");
+    const { buildId } = JSON.parse(version.body.toString());
+
+    expect(buildId).toMatch(/^[0-9a-f]{16}$/);
+    expect(page).toContain(`<meta name="app-build" content="${buildId}">`);
+    expect(version.headers["cache-control"]).toBe("no-store");
   });
 });
 
@@ -344,6 +420,9 @@ describe("files", () => {
   it.each([
     ["/favicon.ico", "ico-bytes"],
     ["/icon.png", "icon-bytes"],
+    ["/sw.js", "worker"],
+    ["/pwa/icon-192.png", "install-icon"],
+    ["/theme-init.js", "theme-script"],
     ["/umbrella-bug.png", "png-bytes"],
     ["/locales/en/common.json", '{"loading":"Loading..."}'],
     ["/branding/logo.png", "mounted-logo"],
@@ -356,6 +435,19 @@ describe("files", () => {
       ...BASE_HEADERS,
       "cache-control": "public, max-age=0",
     });
+  });
+
+  it("names every file at the top of public/", () => {
+    // A file that is not named there answers 404.
+    const shipped = readdirSync(
+      path.resolve(import.meta.dirname, "../../../frontend/public"),
+      { withFileTypes: true },
+    )
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name);
+
+    expect(shipped).toContain("theme-init.js");
+    expect([...ROOT_FILES].sort()).toEqual(shipped.sort());
   });
 
   it("serves a logo mounted after the start", async () => {

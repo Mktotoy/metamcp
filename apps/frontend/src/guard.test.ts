@@ -12,25 +12,30 @@ const session =
 describe("signedOutRedirect", () => {
   it("sends a signed-out visitor to sign in, keeping the query", async () => {
     expect(
-      await signedOutRedirect(session(null), "/consent", "?areq=a.b"),
-    ).toBe("/en/login?callbackUrl=%2Fconsent%3Fareq%3Da.b");
+      await signedOutRedirect(session(null), "fr", "/consent", "?areq=a.b"),
+    ).toBe("/fr/login?callbackUrl=%2Fconsent%3Fareq%3Da.b");
   });
 
   it("adds no question mark to a path without a query", async () => {
-    expect(await signedOutRedirect(session(null), "/mcp-servers", "")).toBe(
-      "/en/login?callbackUrl=%2Fmcp-servers",
-    );
+    expect(
+      await signedOutRedirect(session(null), "fr", "/mcp-servers", ""),
+    ).toBe("/fr/login?callbackUrl=%2Fmcp-servers");
   });
 
   it("leaves a signed-in visitor where they are", async () => {
     expect(
-      await signedOutRedirect(session({ user: {} }), "/settings", ""),
+      await signedOutRedirect(session({ user: {} }), "fr", "/settings", ""),
     ).toBeNull();
   });
 
   it("does not sign anyone out because the check failed", async () => {
     expect(
-      await signedOutRedirect(session(null, { status: 502 }), "/settings", ""),
+      await signedOutRedirect(
+        session(null, { status: 502 }),
+        "fr",
+        "/settings",
+        "",
+      ),
     ).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
  * The files of the web app: the build's assets, and the logos, icons and
  * translations that are served as they are.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
@@ -10,17 +10,26 @@ import express from "express";
 
 import { setBaseHeaders } from "./csp";
 
-/** Served by name from the top of public/. */
-const ROOT_FILES = [
+/**
+ * Served by name from the top of public/. A test fails when a file there is
+ * not listed.
+ */
+export const ROOT_FILES = [
+  "apple-icon.png",
   "favicon.ico",
   "icon.png",
+  "sw.js",
+  "theme-init.js",
   "umbrella-bug.png",
   "umbrella-logo-full.png",
   "umbrella-wordmark.png",
 ];
 
-/** Directories of public/. `branding` is where an install mounts its logo. */
-const DIRECTORIES = ["locales", "branding"];
+/**
+ * Directories of public/. `branding` is where an install mounts its logo, and
+ * `pwa` holds the icons of the installed app.
+ */
+const DIRECTORIES = ["locales", "branding", "pwa"];
 
 /**
  * Every built asset, compressed once at start. An asset's name carries a hash
@@ -57,15 +66,7 @@ export function serveStaticFiles(
 ): void {
   const publicDir = path.join(frontendDir, "public");
   const assets = loadAssets(path.join(frontendDir, "dist", "assets"));
-  // The two icons sit in app/ for as long as Next builds it.
-  const rootFiles = new Map(
-    ROOT_FILES.map((name) => [
-      `/${name}`,
-      existsSync(path.join(publicDir, name))
-        ? publicDir
-        : path.join(frontendDir, "app"),
-    ]),
-  );
+  const rootFiles = new Set(ROOT_FILES.map((name) => `/${name}`));
 
   router.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -91,11 +92,10 @@ export function serveStaticFiles(
       return;
     }
 
-    const root = rootFiles.get(req.path);
-    if (root) {
+    if (rootFiles.has(req.path)) {
       setBaseHeaders(res, production);
       // With `root`, so a hidden directory above the install is not refused.
-      res.sendFile(req.path.slice(1), { root });
+      res.sendFile(req.path.slice(1), { root: publicDir });
       return;
     }
     next();

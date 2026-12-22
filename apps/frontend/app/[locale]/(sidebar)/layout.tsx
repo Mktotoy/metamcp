@@ -42,7 +42,7 @@ import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
 import { getLocalizedPath } from "@/lib/i18n";
 import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
-import { Link } from "@/lib/navigation";
+import { Link, usePathname } from "@/lib/navigation";
 import { startLogsPolling } from "@/lib/stores/logs-store";
 
 interface NavItem {

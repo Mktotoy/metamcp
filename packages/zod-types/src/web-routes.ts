@@ -4,8 +4,37 @@
  * draws, so the two cannot disagree.
  */
 
-/** The one language segment pages live under. */
-export const LOCALE = "en";
+/** The language segments pages live under. The first is the default. */
+export const LOCALES = ["en", "zh", "ko", "fr"] as const;
+export type Locale = (typeof LOCALES)[number];
+
+/** Holds the language a visitor picked in the language menu. */
+export const LANGUAGE_COOKIE = "preferred-language";
+
+/**
+ * The language for a page asked for without its segment: the one the visitor
+ * picked, else the first of ours their browser asks for, else English.
+ */
+export function preferredLocale(
+  cookies: string | undefined,
+  acceptLanguage: string | undefined,
+): Locale {
+  const picked = cookies
+    ?.split(";")
+    .map((pair) => pair.trim().split("="))
+    .find(([name]) => name === LANGUAGE_COOKIE)?.[1];
+  const wanted = [
+    picked,
+    ...(acceptLanguage ?? "")
+      .split(",")
+      .map((range) => range.trim().slice(0, 2).toLowerCase()),
+  ];
+  return (
+    wanted
+      .map((name) => LOCALES.find((locale) => locale === name))
+      .find((locale) => locale !== undefined) ?? LOCALES[0]
+  );
+}
 
 /** Pages anyone may load, without the language segment. */
 export const PUBLIC_PAGES = ["/login", "/register", "/cors-error"] as const;
@@ -24,6 +53,8 @@ export const SIGNED_IN_PAGES = [
   "/access",
   "/access-groups",
   "/live-logs",
+  "/mcp-inspector",
+  "/allowed-redirects",
   "/consent",
 ] as const;
 
@@ -40,16 +71,17 @@ export type PageRoute =
 export type Page =
   | { kind: "callback" }
   /** A page asked for without its language segment. */
-  | { kind: "add-locale"; to: string }
+  | { kind: "add-locale"; bare: string }
   | {
       kind: "public" | "protected";
+      locale: Locale;
       /** The path without the language segment. */
       bare: string;
       route: PageRoute;
       params: Record<string, string>;
     }
   /** Under the language segment, but no page has this path. */
-  | { kind: "unknown" };
+  | { kind: "unknown"; locale: Locale };
 
 // A client that does not resolve `.` and `..` must not get a page for them.
 const DOT_SEGMENT = /^(\.|%2e){1,2}$/i;
@@ -88,16 +120,31 @@ function matchPage(bare: string) {
   return null;
 }
 
+/** The address of a page under a language. */
+export const localePath = (locale: Locale, bare: string) =>
+  bare === "/" ? `/${locale}` : `/${locale}${bare}`;
+
 /** What a path is to the web app, or null when it is none of the app's. */
 export function classifyPage(path: string): Page | null {
   if (path === CALLBACK_PAGE) return { kind: "callback" };
 
-  const prefix = `/${LOCALE}`;
-  const localised = path === prefix || path.startsWith(`${prefix}/`);
-  const bare = localised ? path.slice(prefix.length) || "/" : path;
-  const page = matchPage(bare);
+  const segment = path.split("/")[1];
+  const locale = LOCALES.find((name) => name === segment);
+  if (!locale)
+    return matchPage(path) ? { kind: "add-locale", bare: path } : null;
 
-  if (localised) return page ?? { kind: "unknown" };
-  if (!page) return null;
-  return { kind: "add-locale", to: bare === "/" ? prefix : `${prefix}${bare}` };
+  const page = matchPage(path.slice(locale.length + 1) || "/");
+  return page ? { ...page, locale } : { kind: "unknown", locale };
 }
+
+/**
+ * The only settings the browser is given. The server writes them into the
+ * document; in development the Vite server does.
+ */
+export const BROWSER_SETTINGS = [
+  "NEXT_PUBLIC_APP_URL",
+  "NEXT_PUBLIC_BRANDING_PRODUCT_NAME",
+  "NEXT_PUBLIC_BRANDING_ORG_NAME",
+  "NEXT_PUBLIC_BRANDING_LOGO_PATH",
+  "NEXT_PUBLIC_BRANDING_DESCRIPTION",
+] as const;

@@ -1,4 +1,4 @@
-import { LOCALE } from "@repo/zod-types";
+import type { Locale } from "@repo/zod-types";
 
 /**
  * Where to send a visitor of a signed-in page, or null to leave them there.
@@ -8,6 +8,7 @@ import { LOCALE } from "@repo/zod-types";
  */
 export async function signedOutRedirect(
   getSession: () => Promise<{ data: unknown; error: unknown }>,
+  locale: Locale,
   bare: string,
   search: string,
 ): Promise<string | null> {
@@ -16,5 +17,5 @@ export async function signedOutRedirect(
 
   const query = new URLSearchParams(search).toString();
   const callbackUrl = query ? `${bare}?${query}` : bare;
-  return `/${LOCALE}/login?${new URLSearchParams({ callbackUrl })}`;
+  return `/${locale}/login?${new URLSearchParams({ callbackUrl })}`;
 }

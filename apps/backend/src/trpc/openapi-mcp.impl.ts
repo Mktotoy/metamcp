@@ -26,20 +26,12 @@ import { describeDbError } from "@/lib/db-error-summary";
 import { toUpstreamAuth } from "@/lib/openapi-mcp/auth";
 import { loadSpec } from "@/lib/openapi-mcp/build";
 import { configFromEnv, configToEnv } from "@/lib/openapi-mcp/config";
+import { internalBase } from "@/lib/openapi-mcp/internal-address";
 import { summarize } from "@/lib/openapi-mcp/operations";
 import type { CompiledTool } from "@/lib/openapi-mcp/types";
 import logger from "@/utils/logger";
 
 import { mcpServersImplementations } from "./mcp-servers.impl";
-
-// Where the gateway's pool reaches its own backend. 127.0.0.2 rather than
-// 127.0.0.1/localhost: TRANSFORM_LOCALHOST_TO_DOCKER_INTERNAL rewrites those
-// two to host.docker.internal, which is not this container.
-const internalBase = () =>
-  (process.env.OPENAPI_MCP_INTERNAL_BASE || "http://127.0.0.2:12009").replace(
-    /\/$/,
-    "",
-  );
 
 const newBearer = () => randomBytes(32).toString("base64url");
 

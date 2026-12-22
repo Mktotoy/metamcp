@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { loadTranslations, SUPPORTED_LOCALES } from "./i18n";
+import { translationsFor, SUPPORTED_LOCALES } from "./i18n";
 
 const LOCALES_DIR = join(__dirname, "..", "public", "locales");
 
@@ -42,7 +42,7 @@ describe("French locale", () => {
   });
 
   it("loads French strings with English fallback", async () => {
-    const t = await loadTranslations("fr");
+    const t = translationsFor("fr");
     expect(t.common.save).toBe("Enregistrer");
     expect(t.auth.signIn).toBe("Se connecter");
   });

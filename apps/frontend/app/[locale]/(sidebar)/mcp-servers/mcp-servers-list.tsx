@@ -56,7 +56,7 @@ import {
   serverHealth,
   type ServerHealthFilter,
 } from "@/lib/server-health";
-import { useRouter } from "@/lib/navigation";
+import { Link, useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 const SERVER_TYPE_LABELS: Record<McpServer["type"], string> = {

@@ -1,8 +1,8 @@
 /**
- * The pages of the static build. Which paths are pages, and which need a
+ * The pages of the app. Which paths are pages, and which need a
  * session, comes from the list the server reads too (@repo/zod-types).
  */
-import { classifyPage, LOCALE, type PageRoute } from "@repo/zod-types";
+import { classifyPage, type PageRoute } from "@repo/zod-types";
 import {
   Component,
   type ComponentType,
@@ -13,10 +13,12 @@ import { Toaster } from "sonner";
 
 import AccessPage from "@/app/[locale]/(sidebar)/access/page";
 import AccessGroupsPage from "@/app/[locale]/(sidebar)/access-groups/page";
+import AllowedRedirectsPage from "@/app/[locale]/(sidebar)/allowed-redirects/page";
 import ApiKeysPage from "@/app/[locale]/(sidebar)/api-keys/page";
 import EndpointsPage from "@/app/[locale]/(sidebar)/endpoints/page";
 import SidebarLayout from "@/app/[locale]/(sidebar)/layout";
 import LiveLogsPage from "@/app/[locale]/(sidebar)/live-logs/page";
+import McpInspectorPage from "@/app/[locale]/(sidebar)/mcp-inspector/page";
 import McpServerDetailPage from "@/app/[locale]/(sidebar)/mcp-servers/[uuid]/page";
 import McpServersPage from "@/app/[locale]/(sidebar)/mcp-servers/page";
 import NamespaceDetailPage from "@/app/[locale]/(sidebar)/namespaces/[uuid]/page";
@@ -29,15 +31,17 @@ import CorsErrorPage from "@/app/[locale]/cors-error/page";
 import LoginPage from "@/app/[locale]/login/page";
 import RegisterPage from "@/app/[locale]/register/page";
 import OAuthCallbackPage from "@/app/fe-oauth/callback/page";
+import { AppUpdateNotice } from "@/components/app-update-notice";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TRPCProvider } from "@/components/providers/trpc-provider";
+import { getBuildId } from "@/lib/app-update";
 import { authClient } from "@/lib/auth-client";
 import {
   navigate,
   NotFoundError,
   ParamsContext,
   usePathname,
-} from "@/lib/navigation.vite";
+} from "@/lib/navigation";
 
 import { signedOutRedirect } from "./guard";
 
@@ -55,6 +59,8 @@ const PAGES: Record<PageRoute, { Page: ComponentType; sidebar?: boolean }> = {
   "/access": { Page: AccessPage, sidebar: true },
   "/access-groups": { Page: AccessGroupsPage, sidebar: true },
   "/live-logs": { Page: LiveLogsPage, sidebar: true },
+  "/mcp-inspector": { Page: McpInspectorPage, sidebar: true },
+  "/allowed-redirects": { Page: AllowedRedirectsPage, sidebar: true },
   "/consent": { Page: ConsentPage },
   "/login": { Page: LoginPage },
   "/register": { Page: RegisterPage },
@@ -101,13 +107,14 @@ function CurrentPage() {
     // Read again here: the path alone decides what this does.
     const current = classifyPage(pathname);
     if (current?.kind === "add-locale") {
-      navigate(current.to + window.location.search, { replace: true });
+      navigate(pathname + window.location.search, { replace: true });
     }
     if (current?.kind !== "protected") return;
 
     let left = false;
     signedOutRedirect(
       () => authClient.getSession(),
+      current.locale,
       current.bare,
       window.location.search,
     )
@@ -129,14 +136,14 @@ function CurrentPage() {
   // stays outside the key and keeps its state from page to page.
   const content = (
     <PageBoundary key={pathname}>
-      <ParamsContext value={{ locale: LOCALE, ...page.params }}>
+      <ParamsContext value={{ locale: page.locale, ...page.params }}>
         <Page />
       </ParamsContext>
     </PageBoundary>
   );
 
   return (
-    <div lang={LOCALE}>
+    <div lang={page.locale}>
       {sidebar ? <SidebarLayout>{content}</SidebarLayout> : content}
     </div>
   );
@@ -148,6 +155,7 @@ export function App() {
       <TRPCProvider>
         <CurrentPage />
         <Toaster richColors position="top-right" closeButton />
+        <AppUpdateNotice buildId={getBuildId()} />
       </TRPCProvider>
     </ThemeProvider>
   );
