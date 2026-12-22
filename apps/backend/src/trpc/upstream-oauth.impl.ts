@@ -66,6 +66,7 @@ export const upstreamOAuthImplementations = {
       const result = await startUpstreamAuthorization(
         input.mcp_server_uuid,
         userId,
+        { freshRegistration: input.fresh_registration === true },
       );
       return { success: true as const, ...result };
     } catch (error) {

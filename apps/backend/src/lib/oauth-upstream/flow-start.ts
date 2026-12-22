@@ -22,7 +22,11 @@ import {
   type StoredClientInformation,
   type UpstreamOAuthMeta,
 } from "./meta";
-import { isRegistrationRefusal, reusableMeta } from "./registration-redirect";
+import {
+  isRegistrationRateLimited,
+  isRegistrationRefusal,
+  registrationToReuse,
+} from "./registration-redirect";
 import { upstreamServerUrl } from "./server-url";
 
 type ServerInfo = Awaited<ReturnType<typeof discoverOAuthServerInfo>>;
@@ -46,18 +50,25 @@ async function register(info: ServerInfo, redirectUri: string, scope?: string) {
 async function ensureClient(
   info: ServerInfo,
   previous: StoredClientInformation | null | undefined,
-  scope?: string,
+  scope: string | undefined,
+  freshRegistration: boolean,
 ): Promise<{
   client: StoredClientInformation;
   redirectUri: string;
   loopback: boolean;
 }> {
-  const meta = reusableMeta(previous, info.authorizationServerUrl);
+  const loopbackUri = loopbackRedirectUri();
+  const meta = registrationToReuse(
+    previous,
+    info.authorizationServerUrl,
+    loopbackUri,
+    freshRegistration,
+  );
   if (previous && meta) {
     return {
       client: previous,
       redirectUri: meta.redirect_uri,
-      loopback: false,
+      loopback: meta.loopback === true,
     };
   }
   if (!info.authorizationServerMetadata?.registration_endpoint) {
@@ -73,6 +84,11 @@ async function ensureClient(
       loopback: false,
     };
   } catch (error) {
+    if (isRegistrationRateLimited(error)) {
+      throw new ClientSafeError(
+        "The upstream server is limiting new client registrations. Wait a while, then try again once.",
+      );
+    }
     if (!isRegistrationRefusal(error)) throw error;
     logger.warn(
       `Upstream refused redirect ${primary}; retrying with a loopback redirect`,
@@ -95,6 +111,7 @@ export interface StartResult {
 export async function startUpstreamAuthorization(
   mcpServerUuid: string,
   userId: string,
+  options: { freshRegistration?: boolean } = {},
 ): Promise<StartResult> {
   const serverUrl = await upstreamServerUrl(mcpServerUuid);
   const info = await discoverOAuthServerInfo(serverUrl);
@@ -108,6 +125,7 @@ export async function startUpstreamAuthorization(
     info,
     previous,
     scope,
+    options.freshRegistration === true,
   );
   const state = randomBytes(32).toString("base64url");
   const resource = prm?.resource ? String(prm.resource) : undefined;

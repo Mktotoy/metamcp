@@ -559,6 +559,9 @@ export type ListActiveOAuthTokensResponse = z.infer<
 // registration, the code exchange and refreshes; the browser only navigates.
 export const StartUpstreamAuthorizationRequestSchema = z.object({
   mcp_server_uuid: z.string().uuid(),
+  // Register a new client even when a stored one could be reused. For when
+  // the upstream no longer recognises the stored client.
+  fresh_registration: z.boolean().optional(),
 });
 export const StartUpstreamAuthorizationResponseSchema = z.union([
   z.object({
