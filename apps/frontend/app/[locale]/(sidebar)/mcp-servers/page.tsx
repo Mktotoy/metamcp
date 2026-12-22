@@ -11,6 +11,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import {
+  type CatalogPick,
+  McpCatalogDialog,
+} from "@/components/mcp-catalog-dialog";
 import { OpenApiServerDialog } from "@/components/openapi-server-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,6 +53,7 @@ import { McpServersList } from "./mcp-servers-list";
 export default function McpServersPage() {
   const { t } = useTranslations();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const { owner: privateOwner, isPending: privateOwnerPending } =
     usePrivateOwner(null);
 
@@ -67,6 +72,56 @@ export default function McpServersPage() {
       user_id: null, // Default to public
     },
   });
+
+  // Catalogue : pré-remplit le formulaire d'ajout, sans rien créer.
+  const handleCatalogPick = (pick: CatalogPick) => {
+    const { entry } = pick;
+    if (pick.kind === "remote" && entry.remote) {
+      const headers = entry.remote.headers;
+      form.reset({
+        ...form.getValues(),
+        name: entry.name,
+        description: entry.description,
+        type: entry.remote.type,
+        url: entry.remote.url,
+        command: "",
+        args: "",
+        env: "",
+        headers: headers.map((h) => `${h.name}=`).join("\n"),
+      });
+      const missing = headers.filter((h) => h.required || h.secret);
+      toast.info(
+        missing.length
+          ? t("mcp-servers:catalog.pickedToast", {
+              fields: missing.map((h) => h.name).join(", "),
+            })
+          : t("mcp-servers:catalog.pickedToastNone"),
+      );
+    } else if (pick.kind === "local" && entry.local) {
+      const env = entry.local.env;
+      form.reset({
+        ...form.getValues(),
+        name: entry.name,
+        description: entry.description,
+        type: McpServerTypeEnum.enum.STDIO,
+        url: "",
+        command: entry.local.command,
+        args: entry.local.args.join(" "),
+        env: env.map((v) => `${v.name}=`).join("\n"),
+        headers: "",
+      });
+      const missing = env.filter((v) => v.required || v.secret);
+      toast.info(
+        missing.length
+          ? t("mcp-servers:catalog.pickedToast", {
+              fields: missing.map((v) => v.name).join(", "),
+            })
+          : t("mcp-servers:catalog.pickedToastNone"),
+      );
+    }
+    setIsCatalogOpen(false);
+    setIsDialogOpen(true);
+  };
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -155,6 +210,14 @@ export default function McpServersPage() {
         actions={
           <>
             <ExportImportButtons />
+            <Button variant="outline" onClick={() => setIsCatalogOpen(true)}>
+              {t("mcp-servers:catalog.button")}
+            </Button>
+            <McpCatalogDialog
+              open={isCatalogOpen}
+              onOpenChange={setIsCatalogOpen}
+              onPick={handleCatalogPick}
+            />
             <OpenApiServerDialog />
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
