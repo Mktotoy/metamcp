@@ -36,8 +36,11 @@ import type { DbTransaction } from "./db-executor";
  *     key re-activation). A removal can then share-lock a remaining restricted
  *     sibling (under the same namespace gate), then lock its own presentation
  *     row FOR UPDATE (db/repositories/topology-removal.repo).
- *     5a. Namespace rows (FOR UPDATE for a tool policy change, a namespace
- *     update or a removal), then, for a removal, the namespace's own mounts
+ *     5a. The namespace includes lock (advisory, `metamcp.namespace.includes`,
+ *     db/repositories/namespace-includes.repo), for a namespace update, a
+ *     mount status change, an includes change or a person's delete; then
+ *     namespace rows (FOR UPDATE for a tool policy change, a namespace
+ *     update, with the namespaces that include it in uuid order, or a removal), then, for a removal, the namespace's own mounts
  *     and tool rows FOR UPDATE in uuid order. An endpoint create or move
  *     takes the namespace row FOR SHARE, to judge its owner and to hold off
  *     a namespace being made private meanwhile

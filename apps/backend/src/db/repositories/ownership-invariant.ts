@@ -60,7 +60,9 @@ export type OwnershipRule =
   | "public_namespace_private_server"
   | "public_endpoint_private_namespace"
   | "server_private_in_public_namespace"
-  | "namespace_private_behind_public_endpoint";
+  | "namespace_private_behind_public_endpoint"
+  | "namespace_include_loop"
+  | "namespace_include_owner_mismatch";
 
 /**
  * A refusal of the invariant. The message names no owner and is written for

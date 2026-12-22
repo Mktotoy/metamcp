@@ -172,6 +172,46 @@ export const UpdateNamespaceToolOverridesResponseSchema = z.object({
   message: z.string(),
 });
 
+// Namespace includes (migration 0049): a namespace mounts every server the
+// namespaces it includes mount.
+export const GetNamespaceIncludesRequestSchema = z.object({
+  namespaceUuid: z.string().uuid(),
+});
+
+const NamespaceRefSchema = z.object({ uuid: z.string(), name: z.string() });
+
+export const NamespaceIncludesSchema = z.object({
+  includes: z.array(NamespaceRefSchema),
+  includedBy: z.array(NamespaceRefSchema),
+  // Every namespace above this one, so the UI does not offer one that would
+  // close a loop.
+  ancestors: z.array(z.string()),
+  // The mounts this namespace has only through its includes.
+  inheritedServers: z.array(
+    z.object({
+      serverUuid: z.string(),
+      from: z.array(z.string()),
+      offInIncluded: z.boolean(),
+    }),
+  ),
+});
+
+export const GetNamespaceIncludesResponseSchema = z.object({
+  success: z.boolean(),
+  data: NamespaceIncludesSchema.optional(),
+  message: z.string().optional(),
+});
+
+export const SetNamespaceIncludesRequestSchema = z.object({
+  namespaceUuid: z.string().uuid(),
+  includedNamespaceUuids: z.array(z.string().uuid()).max(100),
+});
+
+export const SetNamespaceIncludesResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+});
+
 // Refresh tools from MetaMCP connection
 export const RefreshNamespaceToolsRequestSchema = z.object({
   namespaceUuid: z.string().uuid(),
@@ -211,6 +251,7 @@ export type CreateNamespaceRequest = z.infer<
   typeof CreateNamespaceRequestSchema
 >;
 export type Namespace = z.infer<typeof NamespaceSchema>;
+export type NamespaceIncludes = z.infer<typeof NamespaceIncludesSchema>;
 export type NamespaceServer = z.infer<typeof NamespaceServerSchema>;
 export type NamespaceTool = z.infer<typeof NamespaceToolSchema>;
 export type NamespaceWithServers = z.infer<typeof NamespaceWithServersSchema>;

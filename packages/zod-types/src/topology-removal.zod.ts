@@ -21,6 +21,7 @@ export const TopologyRemovalRuleSchema = z.enum([
   "endpoint_has_groups",
   "admin_plane_unrestrict",
   "namespace_has_endpoints",
+  "namespace_included",
   "server_mounted",
   "server_tools_mapped",
 ]);

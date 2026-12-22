@@ -70,6 +70,11 @@ export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // refresh wrote.
   "mounts_added",
   "active_rows_written",
+  // A namespace includes change (uuids before and after), and the namespaces
+  // any write to an included one reached.
+  "previous_includes",
+  "includes",
+  "propagated_to",
   // Whether an endpoint update opened the endpoint (a move, or an auth flag
   // moved to its more permissive value): what the change budget classes it by.
   "access_loosened",

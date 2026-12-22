@@ -233,5 +233,18 @@
     "updateFailed": "Update Failed",
     "updateFailedDescription": "Failed to update namespace",
     "unexpectedError": "An unexpected error occurred"
+  },
+  "includes": {
+    "title": "Included namespaces",
+    "help": "The servers of an included namespace appear here, and stay in step when servers are added, removed or switched off there. Tool settings are copied when a server arrives, then each namespace keeps its own.",
+    "none": "No other namespace can be included here.",
+    "loading": "Loading namespaces...",
+    "loadFailed": "Could not load the included namespaces. Reload the page to try again.",
+    "switchLabel": "Include {{name}}",
+    "includedBy": "Included in:",
+    "saved": "Included namespaces saved",
+    "failed": "Could not change the included namespaces",
+    "via": "via {{names}}",
+    "offInIncluded": "Switched off in the included namespace"
   }
 }
