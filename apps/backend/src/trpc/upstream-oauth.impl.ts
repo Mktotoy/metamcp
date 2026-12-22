@@ -7,6 +7,7 @@ import {
   CompleteUpstreamAuthorizationResponseSchema,
   StartUpstreamAuthorizationRequestSchema,
   StartUpstreamAuthorizationResponseSchema,
+  UpstreamOAuthReauthNeededResponseSchema,
   UpstreamOAuthStatusRequestSchema,
   UpstreamOAuthStatusResponseSchema,
 } from "@repo/zod-types";
@@ -44,6 +45,17 @@ async function refusal(
 }
 
 export const upstreamOAuthImplementations = {
+  reauthNeeded: async (
+    userId: string,
+  ): Promise<z.infer<typeof UpstreamOAuthReauthNeededResponseSchema>> => {
+    const uuids = await oauthSessionsRepository.listNeedingReauth();
+    const visible: string[] = [];
+    for (const uuid of uuids) {
+      if (!(await refusal(uuid, userId))) visible.push(uuid);
+    }
+    return { mcp_server_uuids: visible };
+  },
+
   startAuthorization: async (
     input: z.infer<typeof StartUpstreamAuthorizationRequestSchema>,
     userId: string,

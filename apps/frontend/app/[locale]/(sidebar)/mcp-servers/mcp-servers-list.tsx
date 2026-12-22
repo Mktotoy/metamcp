@@ -92,6 +92,14 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
     refetch,
   } = trpc.frontend.mcpServers.list.useQuery();
 
+  // Read-only: stored grant state, never an upstream connection. Admin-only
+  // procedure, so a member simply gets no badge.
+  const { data: reauthData } = trpc.frontend.oauth.reauthNeeded.useQuery(
+    undefined,
+    { retry: false, refetchOnWindowFocus: true },
+  );
+  const needsReauth = new Set(reauthData?.mcp_server_uuids ?? []);
+
   // tRPC mutation for deleting server
   const deleteServerMutation = trpc.frontend.mcpServers.delete.useMutation({
     onSuccess: (result) => {
@@ -220,6 +228,11 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
             </Badge>
             {lastConnectFailure && (
               <LastConnectFailedBadge failure={lastConnectFailure} t={t} />
+            )}
+            {needsReauth.has(row.original.uuid) && (
+              <Badge variant="warning">
+                {t("mcp-servers:upstreamOauth.needsReauthBadge")}
+              </Badge>
             )}
           </div>
         );
@@ -546,6 +559,16 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
       </Dialog>
 
       <div className="space-y-4">
+        {needsReauth.size > 0 && (
+          <div
+            role="status"
+            className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+          >
+            {t("mcp-servers:upstreamOauth.bannerCount", {
+              count: needsReauth.size,
+            })}
+          </div>
+        )}
         <div className="flex items-center space-x-2">
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />

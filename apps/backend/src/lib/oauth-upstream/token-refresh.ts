@@ -17,6 +17,7 @@ import {
   type StoredTokens,
   type UpstreamOAuthMeta,
 } from "./meta";
+import { refusalNeedsReauth } from "./refresh-failure";
 import { upstreamServerUrl } from "./server-url";
 
 const inFlight = new Map<string, Promise<string | null>>();
@@ -76,9 +77,18 @@ async function refresh(uuid: string): Promise<string | null> {
     logger.info(`Upstream OAuth token refreshed for server ${uuid}`);
     return stored.access_token;
   } catch (error) {
+    const detail = error instanceof Error ? error.message : error;
+    if (!refusalNeedsReauth(error)) {
+      // Transient (network, 5xx, rate limit): keep the grant, retry later.
+      logger.warn(
+        `Upstream OAuth refresh failed for server ${uuid} (transient, grant kept)`,
+        detail,
+      );
+      return null;
+    }
     logger.error(
-      `Upstream OAuth refresh failed for server ${uuid}; reauthorization needed`,
-      error instanceof Error ? error.message : error,
+      `Upstream OAuth refresh refused for server ${uuid}; reauthorization needed`,
+      detail,
     );
     await oauthSessionsRepository.update({
       mcp_server_uuid: uuid,
