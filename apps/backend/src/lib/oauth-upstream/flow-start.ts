@@ -25,7 +25,7 @@ import {
 import {
   isRegistrationRateLimited,
   isRegistrationRefusal,
-  reusableMeta,
+  registrationToReuse,
 } from "./registration-redirect";
 import { upstreamServerUrl } from "./server-url";
 
@@ -50,14 +50,20 @@ async function register(info: ServerInfo, redirectUri: string, scope?: string) {
 async function ensureClient(
   info: ServerInfo,
   previous: StoredClientInformation | null | undefined,
-  scope?: string,
+  scope: string | undefined,
+  freshRegistration: boolean,
 ): Promise<{
   client: StoredClientInformation;
   redirectUri: string;
   loopback: boolean;
 }> {
   const loopbackUri = loopbackRedirectUri();
-  const meta = reusableMeta(previous, info.authorizationServerUrl, loopbackUri);
+  const meta = registrationToReuse(
+    previous,
+    info.authorizationServerUrl,
+    loopbackUri,
+    freshRegistration,
+  );
   if (previous && meta) {
     return {
       client: previous,
@@ -105,6 +111,7 @@ export interface StartResult {
 export async function startUpstreamAuthorization(
   mcpServerUuid: string,
   userId: string,
+  options: { freshRegistration?: boolean } = {},
 ): Promise<StartResult> {
   const serverUrl = await upstreamServerUrl(mcpServerUuid);
   const info = await discoverOAuthServerInfo(serverUrl);
@@ -118,6 +125,7 @@ export async function startUpstreamAuthorization(
     info,
     previous,
     scope,
+    options.freshRegistration === true,
   );
   const state = randomBytes(32).toString("base64url");
   const resource = prm?.resource ? String(prm.resource) : undefined;

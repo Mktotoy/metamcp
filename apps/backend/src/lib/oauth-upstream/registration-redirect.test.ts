@@ -5,6 +5,7 @@ import type { StoredClientInformation } from "./meta";
 import {
   isRegistrationRateLimited,
   isRegistrationRefusal,
+  registrationToReuse,
   reusableMeta,
 } from "./registration-redirect";
 
@@ -58,6 +59,23 @@ describe("reusableMeta", () => {
 
   it("returns nothing without a stored registration", () => {
     expect(reusableMeta(null, AS, LOOPBACK)).toBeUndefined();
+  });
+});
+
+describe("registrationToReuse", () => {
+  it("reuses the stored registration when no fresh one is asked for", () => {
+    expect(
+      registrationToReuse(stored(false), AS, LOOPBACK, false)?.loopback,
+    ).toBe(false);
+  });
+
+  it("registers anew when the person asks for a fresh registration, even if one could be reused", () => {
+    expect(
+      registrationToReuse(stored(false), AS, LOOPBACK, true),
+    ).toBeUndefined();
+    expect(
+      registrationToReuse(stored(true), AS, LOOPBACK, true),
+    ).toBeUndefined();
   });
 });
 

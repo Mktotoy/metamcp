@@ -28,8 +28,13 @@ export function UpstreamOAuthPanel({
   const complete = trpc.frontend.oauth.completeAuthorization.useMutation();
   const s = status.data;
 
-  const onStart = async () => {
-    const res = await start.mutateAsync({ mcp_server_uuid: mcpServerUuid });
+  // `fresh` asks the upstream for a new client registration, for when it no
+  // longer recognises the stored one. The normal path reuses that one.
+  const onStart = async (fresh = false) => {
+    const res = await start.mutateAsync({
+      mcp_server_uuid: mcpServerUuid,
+      ...(fresh && { fresh_registration: true }),
+    });
     if (!res.success) {
       toast.error(res.error);
       return;
@@ -88,12 +93,25 @@ export function UpstreamOAuthPanel({
             {t("mcp-servers:upstreamOauth.expires", { date: expires })}
           </span>
         )}
-        <Button size="sm" onClick={onStart} disabled={start.isPending}>
+        <Button
+          size="sm"
+          onClick={() => onStart(false)}
+          disabled={start.isPending}
+        >
           {t(
             s?.authorized
               ? "mcp-servers:upstreamOauth.reauthorize"
               : "mcp-servers:upstreamOauth.authorize",
           )}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onStart(true)}
+          disabled={start.isPending}
+          title={t("mcp-servers:upstreamOauth.freshRegistrationHint")}
+        >
+          {t("mcp-servers:upstreamOauth.freshRegistration")}
         </Button>
       </div>
       {s?.pending && s.loopback && (

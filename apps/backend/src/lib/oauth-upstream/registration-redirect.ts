@@ -40,6 +40,21 @@ export function reusableMeta(
 }
 
 /**
+ * The stored registration to reuse for this attempt, or nothing. A fresh
+ * registration (the person asked for one, because the upstream no longer
+ * recognises the stored client) never reuses.
+ */
+export function registrationToReuse(
+  previous: StoredClientInformation | null | undefined,
+  authServerUrl: URL | string,
+  loopbackUri: string,
+  freshRegistration: boolean,
+): UpstreamOAuthMeta | undefined {
+  if (freshRegistration) return undefined;
+  return reusableMeta(previous, authServerUrl, loopbackUri);
+}
+
+/**
  * True when the upstream refused a registration because too many were made in
  * a row. Quoted to the person so they know to wait instead of clicking again.
  */
