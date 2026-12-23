@@ -61,11 +61,21 @@ describe("isAdminMcpResource", () => {
 });
 
 describe("adminMcpOrigin", () => {
-  it("is the origin asked for, https unless the proxy says http", () => {
-    const host = { "x-forwarded-host": "Relay.Lan.test:8443", host: "app" };
-    expect(adminMcpOrigin(host)).toBe("https://relay.lan.test:8443");
-    expect(adminMcpOrigin({ ...host, "x-forwarded-proto": "http" })).toBe(
-      "http://relay.lan.test:8443",
-    );
+  const host = { "x-forwarded-host": "Relay.Lan.test:8443", host: "app" };
+  const secure = "https://relay.lan.test:8443";
+  const plain = "http://relay.lan.test:8443";
+
+  it.each([
+    ["the proxy's scheme", "https", "http://app.test", secure],
+    ["the first of several", "http, https", "https://app.test", plain],
+    ["APP_URL's without a proxy", undefined, "http://app.test", plain],
+    ["https when nothing says", undefined, "", secure],
+    ["https for anything else", 'x"', "http://app.test", secure],
+  ])("uses %s", (_label, proto, appUrl, origin) => {
+    const headers = {
+      ...host,
+      ...(proto ? { "x-forwarded-proto": proto } : {}),
+    };
+    expect(adminMcpOrigin(headers, appUrl)).toBe(origin);
   });
 });

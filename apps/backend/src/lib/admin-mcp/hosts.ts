@@ -40,12 +40,18 @@ export function adminMcpServedOn(
 /**
  * The origin the client used to reach `/admin-mcp`. Call it only once
  * `adminMcpServedOn` accepted the request: that check is what makes the host
- * safe to write into a header or a document.
+ * safe to write into a header or a document. Without a proxy to say which
+ * scheme the client used, it is taken to be the one of `APP_URL`.
  */
-export function adminMcpOrigin(headers: IncomingHttpHeaders): string {
+export function adminMcpOrigin(
+  headers: IncomingHttpHeaders,
+  appUrl: string | undefined = process.env.APP_URL,
+): string {
   const proto = headers["x-forwarded-proto"];
-  const first = (Array.isArray(proto) ? proto[0] : proto)?.split(",")[0].trim();
-  return `${first === "http" ? "http" : "https"}://${askedHost(headers)}`;
+  const scheme =
+    (Array.isArray(proto) ? proto[0] : proto)?.split(",")[0].trim() ||
+    appUrl?.split(":")[0];
+  return `${scheme === "http" ? "http" : "https"}://${askedHost(headers)}`;
 }
 
 /**

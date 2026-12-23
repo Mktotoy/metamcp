@@ -83,6 +83,10 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp OAuth (real Postgres)", () => {
     await fx?.close();
   });
 
+  const proxied = (host: string) => ({
+    "x-forwarded-host": host,
+    "x-forwarded-proto": "https",
+  });
   const from = () => ({ "cf-connecting-ip": fx.uniqueIp() });
 
   async function authorize(cookie: string, resource?: string) {
@@ -175,7 +179,7 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp OAuth (real Postgres)", () => {
   it("leads a client without a credential to the sign-in, on the named host only", async () => {
     const res = await fetch(`${fx.base}/admin-mcp`, {
       method: "POST",
-      headers: { "x-forwarded-host": HOST, ...from() },
+      headers: { ...proxied(HOST), ...from() },
     });
     expect(res.status).toBe(401);
     const path = "/.well-known/oauth-protected-resource/admin-mcp";
@@ -183,7 +187,7 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp OAuth (real Postgres)", () => {
       `Bearer realm="MetaMCP", scope="relay-admin", resource_metadata="https://${HOST}${path}"`,
     );
     const discover = (host: string) =>
-      fetch(`${oauth}${path}`, { headers: { "x-forwarded-host": host } });
+      fetch(`${oauth}${path}`, { headers: proxied(host) });
     expect(await (await discover(HOST)).json()).toMatchObject({
       resource: RESOURCE,
       authorization_servers: ["http://127.0.0.1:1/"],
