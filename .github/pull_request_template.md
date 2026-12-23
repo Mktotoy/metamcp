@@ -5,7 +5,7 @@
 ## Direction
 
 - Which ruling, plan or issue does this serve? (link)
-- Does it add a new path or component, or a mechanism that overlaps an existing one? (no / yes, with a link to Alex's yes, or "Alex's own session")
+- Does it add a new path or component, or a mechanism that overlaps an existing one? (no / yes, and which one)
 
 ## How it was tested
 
