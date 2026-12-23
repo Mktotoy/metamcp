@@ -776,8 +776,30 @@ export const namespacesImplementations = {
             "Access denied: You can only update tool status for namespaces you own",
         };
       }
-      const { matched, changed, serverUuids, affected } =
-        await namespaceToolBulkRepository.setStatus(input);
+      // As in updateToolStatus: one transaction with its audit row for an
+      // admin-plane key, best-effort for a person.
+      const { matched, changed, serverUuids, affected } = await withAdminAudit(
+        actor,
+        (...tx) => namespaceToolBulkRepository.setStatus(input, ...tx),
+        (written) =>
+          written.matched > 0
+            ? {
+                action: "namespace.tool_status_bulk",
+                target_type: "namespace",
+                target_id: input.namespaceUuid,
+                detail: {
+                  status: input.status,
+                  matched: written.matched,
+                  changed: written.changed,
+                  tools_named: input.toolUuids?.length ?? null,
+                  server_uuid: input.serverUuid ?? null,
+                  name_includes: input.nameIncludes ?? null,
+                  access: input.access ?? null,
+                  ...includedInDetail(written.affected, input.namespaceUuid),
+                },
+              }
+            : null,
+      );
 
       // The next list or call reads the new statuses, and live sessions are
       // told to list again.
@@ -786,24 +808,6 @@ export const namespacesImplementations = {
         notifyNamespaceMountChange(input.namespaceUuid, serverUuid);
       }
       refreshAffectedNamespaces(affected);
-
-      if (matched > 0) {
-        emitAdminEvent(actor, {
-          action: "namespace.tool_status_bulk",
-          target_type: "namespace",
-          target_id: input.namespaceUuid,
-          detail: {
-            status: input.status,
-            matched,
-            changed,
-            tools_named: input.toolUuids?.length ?? null,
-            server_uuid: input.serverUuid ?? null,
-            name_includes: input.nameIncludes ?? null,
-            access: input.access ?? null,
-            ...includedInDetail(affected, input.namespaceUuid),
-          },
-        });
-      }
       return {
         success: true as const,
         message: `${changed} tools updated`,
@@ -811,6 +815,7 @@ export const namespacesImplementations = {
         changed,
       };
     } catch (error) {
+      if (error instanceof TRPCError) throw error;
       logger.error("Error bulk-updating tool status:", describeDbError(error));
       return {
         success: false as const,

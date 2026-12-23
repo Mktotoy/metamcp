@@ -37,7 +37,7 @@ import { usersImplementations } from "../trpc/users.impl";
 setTrpcAuditSink(trpcDenialSink);
 
 // Create the app router with implementations
-const appRouter = createAppRouter({
+export const appRouter = createAppRouter({
   frontend: {
     mcpServers: { ...mcpServersImplementations, ...openApiMcpImplementations },
     mcpCatalog: mcpCatalogImplementations,

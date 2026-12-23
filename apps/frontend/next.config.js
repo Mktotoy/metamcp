@@ -98,6 +98,11 @@ const nextConfig = {
         source: "/trpc/:path*",
         destination: `${backendUrl}/trpc/frontend/:path*`,
       },
+      // Administration MCP server: 404 unless ADMIN_MCP_HOSTS names the host.
+      {
+        source: "/admin-mcp",
+        destination: `${backendUrl}/admin-mcp`,
+      },
       {
         source: "/mcp-proxy/:path*",
         destination: `${backendUrl}/mcp-proxy/:path*`,

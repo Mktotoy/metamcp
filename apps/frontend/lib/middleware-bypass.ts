@@ -20,6 +20,7 @@
 export const MIDDLEWARE_BYPASS_PREFIXES = [
   "/_next",
   "/trpc",
+  "/admin-mcp",
   "/mcp-proxy",
   "/metamcp",
   "/oauth",

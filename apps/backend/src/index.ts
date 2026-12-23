@@ -25,6 +25,7 @@ import { initializeIdleServers, initializeOnStartup } from "./lib/startup";
 import { auditContextMiddleware } from "./middleware/audit-context.middleware";
 import { authSigninRateLimitMiddleware } from "./middleware/auth-signin-rate-limit.middleware";
 import { errorHandler } from "./middleware/error-handler.middleware";
+import adminMcpRouter from "./routers/admin-mcp";
 import { authApiRelay } from "./routers/auth-relay";
 import m365Router from "./routers/m365";
 import mcpProxyRouter from "./routers/mcp-proxy";
@@ -155,6 +156,10 @@ app.use("/mcp-proxy", mcpProxyRouter);
 // MCP endpoints of servers built from an OpenAPI document (bearer-gated,
 // called by the gateway's own pool; see routers/openapi-mcp.ts).
 app.use("/openapi-mcp", openApiMcpRouter);
+
+// Administration MCP server (operator-scope admin-plane keys, named hosts
+// only; see routers/admin-mcp.ts).
+app.use("/admin-mcp", adminMcpRouter);
 
 // Mount tRPC routes
 app.use("/trpc", trpcRouter);

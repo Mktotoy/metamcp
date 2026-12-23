@@ -40,7 +40,11 @@ export type {
 } from "./trpc";
 
 // Export router creators
-export { createAppRouter, createFrontendRouter } from "./router";
+export {
+  type AppRouter,
+  createAppRouter,
+  createFrontendRouter,
+} from "./router";
 export { createMcpServersRouter } from "./routers/frontend";
 // Additional router-creator exports so backend RBAC tests can drive the real
 // routers (with a mocked implementations stub) through a real tRPC caller —

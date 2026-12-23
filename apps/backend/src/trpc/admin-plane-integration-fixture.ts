@@ -303,6 +303,7 @@ export async function createFixture(
     .returning();
 
   const { default: trpcRouter } = await import("../routers/trpc");
+  const { default: adminMcpRouter } = await import("../routers/admin-mcp");
   const { auditContextMiddleware } = await import(
     "../middleware/audit-context.middleware"
   );
@@ -312,6 +313,7 @@ export async function createFixture(
   // rows read.
   app.use(auditContextMiddleware);
   app.use("/trpc", trpcRouter);
+  app.use("/admin-mcp", express.json(), adminMcpRouter);
   let server!: import("node:http").Server;
   await new Promise<void>((resolve) => {
     server = app.listen(0, "127.0.0.1", resolve);

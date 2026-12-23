@@ -111,6 +111,9 @@ const EXPECTED_OPERATOR_EXTRA = [
   "frontend.mcpServers.remove",
   "frontend.namespaces.removalImpact",
   "frontend.namespaces.remove",
+  // TEST-EDIT (admin MCP, contract 5): what it needs beyond the above.
+  "frontend.namespaces.bulkUpdateToolStatus",
+  "frontend.namespaces.listWeights",
 ];
 
 const EXPECTED_OPERATOR = [...EXPECTED_SYNC, ...EXPECTED_OPERATOR_EXTRA];
@@ -284,6 +287,12 @@ const VALID_INPUTS: Record<string, unknown> = {
     serverUuid: UUID_C,
     status: "ACTIVE",
   },
+  "frontend.namespaces.bulkUpdateToolStatus": {
+    reason: "unit test",
+    namespaceUuid: UUID_A,
+    status: "INACTIVE",
+  },
+  "frontend.namespaces.listWeights": undefined,
   "frontend.oauthClients.list": undefined,
   "frontend.tools.getByMcpServerUuid": { mcpServerUuid: UUID_C },
   "frontend.users.list": undefined,
@@ -422,7 +431,7 @@ describe("the two procedure sets", () => {
     expect([...ADMIN_PLANE_OPERATOR_PROCEDURES].sort()).toEqual(
       [...EXPECTED_OPERATOR].sort(),
     );
-    expect(ADMIN_PLANE_OPERATOR_PROCEDURES.size).toBe(50);
+    expect(ADMIN_PLANE_OPERATOR_PROCEDURES.size).toBe(52);
   });
 
   it("gives the operator the access-group and tool-policy procedures and the sync set none of them", () => {
