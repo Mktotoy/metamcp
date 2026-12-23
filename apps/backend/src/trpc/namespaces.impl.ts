@@ -17,6 +17,8 @@ import {
   UpdateNamespaceServerStatusResponseSchema,
   UpdateNamespaceToolOverridesRequestSchema,
   UpdateNamespaceToolOverridesResponseSchema,
+  BulkUpdateNamespaceToolStatusRequestSchema,
+  BulkUpdateNamespaceToolStatusResponseSchema,
   UpdateNamespaceToolStatusRequestSchema,
   UpdateNamespaceToolStatusResponseSchema,
 } from "@repo/zod-types";
@@ -728,6 +730,72 @@ export const namespacesImplementations = {
       return {
         success: false as const,
         message: clientSafeMessage(error),
+      };
+    }
+  },
+
+  bulkUpdateToolStatus: async (
+    input: z.infer<typeof BulkUpdateNamespaceToolStatusRequestSchema>,
+    userId: string,
+    actor?: AuditActor,
+  ): Promise<z.infer<typeof BulkUpdateNamespaceToolStatusResponseSchema>> => {
+    try {
+      const namespace = await namespacesRepository.findByUuid(
+        input.namespaceUuid,
+      );
+      if (!namespace) {
+        return { success: false as const, message: "Namespace not found" };
+      }
+      // Same owner rule as updateToolStatus: only the owner changes tool status.
+      if (namespace.user_id && namespace.user_id !== userId) {
+        return {
+          success: false as const,
+          message:
+            "Access denied: You can only update tool status for namespaces you own",
+        };
+      }
+      const updated = await withAdminAudit(
+        actor,
+        (...tx) =>
+          namespaceMappingsRepository.bulkSetToolStatus(
+            {
+              namespaceUuid: input.namespaceUuid,
+              status: input.status,
+              serverUuid: input.serverUuid,
+              nameIncludes: input.nameIncludes,
+              readOnlyOnly: input.readOnlyOnly,
+              destructiveOnly: input.destructiveOnly,
+            },
+            ...tx,
+          ),
+        (count) =>
+          count > 0
+            ? {
+                action: "namespace.tool_status_bulk",
+                target_type: "namespace",
+                target_id: input.namespaceUuid,
+                detail: {
+                  status: input.status,
+                  updated: count,
+                  server_uuid: input.serverUuid ?? null,
+                  name_includes: input.nameIncludes ?? null,
+                  read_only_only: input.readOnlyOnly ?? false,
+                  destructive_only: input.destructiveOnly ?? false,
+                },
+              }
+            : null,
+      );
+      return {
+        success: true as const,
+        message: `${updated} outil(s) mis à jour`,
+        updated,
+      };
+    } catch (error) {
+      if (error instanceof TRPCError) throw error;
+      logger.error("Error bulk-updating tool status:", describeDbError(error));
+      return {
+        success: false as const,
+        message: clientSafeMessage(error, "Failed to update tool status"),
       };
     }
   },

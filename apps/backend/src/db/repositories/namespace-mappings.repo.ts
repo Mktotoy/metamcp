@@ -107,6 +107,55 @@ export class NamespaceMappingsRepository {
     });
   }
 
+  /**
+   * Set the status of every mapping of a namespace whose tool matches the
+   * filters, in one UPDATE. Returns how many rows changed. The tool filters
+   * read the tools table (name, annotations), so a tool added later is judged
+   * on the annotations it was stored with.
+   */
+  async bulkSetToolStatus(
+    input: {
+      namespaceUuid: string;
+      status: string;
+      serverUuid?: string;
+      nameIncludes?: string;
+      readOnlyOnly?: boolean;
+      destructiveOnly?: boolean;
+    },
+    executor?: DbExecutor,
+  ): Promise<number> {
+    const conditions = [
+      sql`${namespaceToolMappingsTable.namespace_uuid} = ${input.namespaceUuid}`,
+    ];
+    if (input.serverUuid) {
+      conditions.push(
+        sql`${namespaceToolMappingsTable.mcp_server_uuid} = ${input.serverUuid}`,
+      );
+    }
+    if (input.nameIncludes) {
+      const pattern = `%${input.nameIncludes.replace(/[\\%_]/g, "\\$&")}%`;
+      conditions.push(
+        sql`${namespaceToolMappingsTable.tool_uuid} IN (SELECT uuid FROM tools WHERE name ILIKE ${pattern})`,
+      );
+    }
+    if (input.readOnlyOnly) {
+      conditions.push(
+        sql`${namespaceToolMappingsTable.tool_uuid} IN (SELECT uuid FROM tools WHERE annotations->>'readOnlyHint' = 'true')`,
+      );
+    }
+    if (input.destructiveOnly) {
+      conditions.push(
+        sql`${namespaceToolMappingsTable.tool_uuid} IN (SELECT uuid FROM tools WHERE annotations->>'destructiveHint' = 'true')`,
+      );
+    }
+    const rows = await (executor ?? db)
+      .update(namespaceToolMappingsTable)
+      .set({ status: input.status as "ACTIVE" | "INACTIVE" })
+      .where(sql.join(conditions, sql` AND `))
+      .returning({ uuid: namespaceToolMappingsTable.uuid });
+    return rows.length;
+  }
+
   async updateToolOverrides(input: NamespaceToolOverridesUpdate) {
     const [updatedMapping] = await db
       .update(namespaceToolMappingsTable)

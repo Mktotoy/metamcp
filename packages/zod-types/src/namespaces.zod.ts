@@ -156,6 +156,23 @@ export const UpdateNamespaceToolStatusResponseSchema = z.object({
   message: z.string(),
 });
 
+// Bulk status change: every tool of the namespace that matches the filters.
+// Filters are ANDed; with none set, every tool of the namespace is changed.
+export const BulkUpdateNamespaceToolStatusRequestSchema = z.object({
+  namespaceUuid: z.string().uuid(),
+  status: ToolStatusEnum,
+  serverUuid: z.string().uuid().optional(),
+  nameIncludes: z.string().max(200).optional(),
+  readOnlyOnly: z.boolean().optional(),
+  destructiveOnly: z.boolean().optional(),
+});
+
+export const BulkUpdateNamespaceToolStatusResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  updated: z.number().int().nonnegative().optional(),
+});
+
 // Namespace tool overrides management schemas
 export const UpdateNamespaceToolOverridesRequestSchema = z.object({
   namespaceUuid: z.string().uuid(),
