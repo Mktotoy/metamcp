@@ -11,6 +11,7 @@ import type { DbExecutor } from "./db-executor";
 
 /** The rows an upsert writes, one per listed tool. */
 function toolRows(input: ToolUpsertInput) {
+  const now = new Date();
   return input.tools.map((tool) => ({
     name: tool.name,
     description: tool.description || "",
@@ -18,6 +19,8 @@ function toolRows(input: ToolUpsertInput) {
       type: "object" as const,
       ...tool.inputSchema,
     },
+    annotations: tool.annotations ?? null,
+    last_seen_at: now,
     mcp_server_uuid: input.mcpServerUuid,
   }));
 }
@@ -32,6 +35,9 @@ function upsertOnConflict() {
     set: {
       description: sql`excluded.description`,
       toolSchema: sql`excluded.tool_schema`,
+      // A caller that does not send annotations (older paths) keeps the stored ones.
+      annotations: sql`coalesce(excluded.annotations, tools.annotations)`,
+      last_seen_at: sql`excluded.last_seen_at`,
       updated_at: new Date(),
     },
   };

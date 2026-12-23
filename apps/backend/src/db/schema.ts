@@ -143,6 +143,10 @@ export const toolsTable = pgTable(
         required?: string[];
       }>()
       .notNull(),
+    // MCP tool annotations as the upstream server reported them (readOnlyHint,
+    // destructiveHint...). Null until the next refresh of a server that sent any.
+    annotations: jsonb("annotations").$type<Record<string, unknown>>(),
+    last_seen_at: timestamp("last_seen_at", { withTimezone: true }),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

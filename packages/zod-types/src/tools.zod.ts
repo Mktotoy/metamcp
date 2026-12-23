@@ -90,6 +90,7 @@ export const ToolUpsertInputSchema = z.object({
           required: z.array(z.string()).optional(),
         })
         .optional(),
+      annotations: z.record(z.string(), z.any()).nullable().optional(),
     }),
   ),
   mcpServerUuid: z.string(),
