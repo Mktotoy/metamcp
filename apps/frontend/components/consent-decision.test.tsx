@@ -87,6 +87,18 @@ describe("consent screen warning", () => {
     expect(html.slice(warningAt, formAt)).not.toMatch(/<div/);
   });
 
+  it("says in every language when it grants administration of the gateway, and only then", () => {
+    for (const locale of LOCALES) {
+      const sentence = translatorFor(locale)("auth:consentAdministration");
+      expect(sentence).not.toContain("consentAdministration");
+      const plain = (html: string) => html.replaceAll("&#x27;", "'");
+      expect(plain(render({ scope: "relay-admin" }, locale))).toContain(
+        sentence,
+      );
+      expect(plain(render({}, locale))).not.toContain(sentence);
+    }
+  });
+
   it("renders a hostile application name and callback as text, never as markup", () => {
     const html = render({
       client_name: `Claude Code"><img src=x onerror=alert(1)>`,

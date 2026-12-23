@@ -1,4 +1,4 @@
-import { DatabaseEndpoint } from "@repo/zod-types";
+import { ADMIN_MCP_OAUTH_SCOPE, DatabaseEndpoint } from "@repo/zod-types";
 import express from "express";
 
 import { describeDbError } from "@/lib/db-error-summary";
@@ -149,6 +149,12 @@ async function validateOAuthToken(token: string): Promise<{
       }
 
       if (Date.now() > tokenData.expires_at.getTime()) {
+        return { valid: false, error: "Token is not active" };
+      }
+
+      // A grant for the administration MCP server is good there and nowhere
+      // else (lib/admin-mcp/oauth holds the other half of this rule).
+      if (tokenData.scope === ADMIN_MCP_OAUTH_SCOPE) {
         return { valid: false, error: "Token is not active" };
       }
 

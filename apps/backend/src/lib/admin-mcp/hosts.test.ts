@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminMcpServedOn } from "./hosts";
+import { adminMcpOrigin, adminMcpServedOn, isAdminMcpResource } from "./hosts";
 
 describe("adminMcpServedOn", () => {
   const names = "relay.tailnet.test, Relay.Lan.test";
@@ -30,5 +30,42 @@ describe("adminMcpServedOn", () => {
 
   it("is off when the variable is unset", () => {
     expect(adminMcpServedOn({ host: "relay.lan.test" }, undefined)).toBe(false);
+  });
+});
+
+describe("isAdminMcpResource", () => {
+  const names = "relay.tailnet.test";
+
+  it.each([
+    ["https://relay.tailnet.test/admin-mcp", true],
+    ["https://RELAY.tailnet.test:8443/admin-mcp", true],
+    ["https://relay.example.test/admin-mcp", false],
+    ["https://relay.tailnet.test/admin-mcp/", false],
+    ["https://relay.tailnet.test/metamcp/a/mcp", false],
+    ["https://relay.tailnet.test/admin-mcp?x=1", false],
+    ["https://relay.tailnet.test@evil.test/admin-mcp", false],
+    ["https://x@relay.tailnet.test/admin-mcp", false],
+    ["ftp://relay.tailnet.test/admin-mcp", false],
+    ["admin-mcp", false],
+    [["https://relay.tailnet.test/admin-mcp"], false],
+    [undefined, false],
+  ])("%s", (resource, expected) => {
+    expect(isAdminMcpResource(resource, names)).toBe(expected);
+  });
+
+  it("names nothing when no host is configured", () => {
+    expect(isAdminMcpResource("https://relay.tailnet.test/admin-mcp", "")).toBe(
+      false,
+    );
+  });
+});
+
+describe("adminMcpOrigin", () => {
+  it("is the origin asked for, https unless the proxy says http", () => {
+    const host = { "x-forwarded-host": "Relay.Lan.test:8443", host: "app" };
+    expect(adminMcpOrigin(host)).toBe("https://relay.lan.test:8443");
+    expect(adminMcpOrigin({ ...host, "x-forwarded-proto": "http" })).toBe(
+      "http://relay.lan.test:8443",
+    );
   });
 });

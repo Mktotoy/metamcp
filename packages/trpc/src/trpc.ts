@@ -42,6 +42,12 @@ export interface AdminPlaneAuthOrigin {
    * `adminPlaneScopeOf` below. Never copied from the request.
    */
   scope?: AdminPlaneScope;
+  /**
+   * Set when an OAuth grant authenticated the request instead of a key
+   * (`/admin-mcp` only): the client it was issued to. `key_uuid` is then the
+   * grant's token family, which stays the same across refreshes.
+   */
+  oauth_client_id?: string;
 }
 
 /**
@@ -530,6 +536,18 @@ export function adminPlaneOrigin(
   return origin?.kind === "admin_plane" ? origin : null;
 }
 
+/** The credential as every audit row and denial event carries it. */
+function adminPlaneFields(origin: AdminPlaneAuthOrigin) {
+  return {
+    key_uuid: origin.key_uuid,
+    owner_user_id: origin.owner_user_id,
+    scope: adminPlaneScopeOf(origin),
+    ...(origin.oauth_client_id !== undefined
+      ? { oauth_client_id: origin.oauth_client_id }
+      : {}),
+  };
+}
+
 /**
  * A denied authentication or authorization attempt at the tRPC boundary.
  *
@@ -552,6 +570,7 @@ export interface TrpcDenialEvent {
     key_uuid: string;
     owner_user_id: string;
     scope?: AdminPlaneScope;
+    oauth_client_id?: string;
   };
 }
 
@@ -667,6 +686,7 @@ export interface AuditActor {
     key_uuid: string;
     owner_user_id: string;
     scope?: AdminPlaneScope;
+    oauth_client_id?: string;
   };
   /**
    * The caller's reason and run id for this change, as the procedure base
@@ -703,11 +723,7 @@ export function auditActor(ctx: BaseContext): AuditActor {
       // keeps exactly the shape it had.
       ...(adminPlane
         ? {
-            admin_plane: {
-              key_uuid: adminPlane.key_uuid,
-              owner_user_id: adminPlane.owner_user_id,
-              scope: adminPlaneScopeOf(adminPlane),
-            },
+            admin_plane: adminPlaneFields(adminPlane),
           }
         : {}),
       // Added only when the request carried one, so an actor without them
@@ -724,11 +740,7 @@ export function auditActor(ctx: BaseContext): AuditActor {
     try {
       const origin = adminPlaneOrigin(ctx);
       if (origin) {
-        admin_plane = {
-          key_uuid: origin.key_uuid,
-          owner_user_id: origin.owner_user_id,
-          scope: adminPlaneScopeOf(origin),
-        };
+        admin_plane = adminPlaneFields(origin);
       }
     } catch {
       // Left undefined; the router-level guard on `apiKeys.create` refuses.
@@ -847,11 +859,7 @@ export function assertAdminPlaneProcedureAllowed(
       type,
       http_status: 403,
       audit: ctx.audit,
-      admin_plane: {
-        key_uuid: origin.key_uuid,
-        owner_user_id: origin.owner_user_id,
-        scope,
-      },
+      admin_plane: adminPlaneFields(origin),
     };
   });
   throw new TRPCError({
@@ -1022,11 +1030,7 @@ export const adminProcedure = protectedProcedure.use(
           audit: ctx.audit,
           ...(origin
             ? {
-                admin_plane: {
-                  key_uuid: origin.key_uuid,
-                  owner_user_id: origin.owner_user_id,
-                  scope: adminPlaneScopeOf(origin),
-                },
+                admin_plane: adminPlaneFields(origin),
               }
             : {}),
         };

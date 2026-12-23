@@ -89,12 +89,13 @@ export function __resetAdminPlaneDisabledWarningForTesting(): void {
  * last4) correlates repeated use of one key across rows and joins against
  * api_keys.key_hash without the audit table ever holding the secret.
  */
-function emitAccepted(
+export function emitAccepted(
   req: express.Request,
   token: string,
   userId: string,
   keyUuid: string,
   scope: "sync" | "operator",
+  oauthClientId?: string,
 ): void {
   try {
     const ctx = auditRequestContext(req);
@@ -116,7 +117,14 @@ function emitAccepted(
       detail: {
         user_id: userId,
         key: credentialFingerprint(token),
-        admin_plane: { key_uuid: keyUuid, owner_user_id: userId, scope },
+        admin_plane: {
+          key_uuid: keyUuid,
+          owner_user_id: userId,
+          scope,
+          ...(oauthClientId !== undefined
+            ? { oauth_client_id: oauthClientId }
+            : {}),
+        },
       },
     });
   } catch {
@@ -131,10 +139,18 @@ function emitAccepted(
  * a usable identity, and the reason distinguishes the four refusal causes. The
  * failure limiter above is what stops this becoming an INSERT amplifier.
  */
-function emitDenied(
+export function emitDenied(
   req: express.Request,
   token: string,
-  reason: "unknown_key" | "inactive" | "not_admin_plane" | "owner_disabled",
+  reason:
+    | "unknown_key"
+    | "inactive"
+    | "not_admin_plane"
+    | "owner_disabled"
+    | "wrong_scope"
+    | "client_not_approved"
+    | "owner_not_admin",
+  httpStatus = 401,
 ): void {
   try {
     const ctx = auditRequestContext(req);
@@ -149,7 +165,7 @@ function emitDenied(
       target_id: null,
       outcome: "denied",
       request_id: ctx.request_id,
-      http_status: 401,
+      http_status: httpStatus,
       detail: { reason, key: credentialFingerprint(token) },
     });
   } catch {

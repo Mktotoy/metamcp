@@ -1,9 +1,15 @@
+import { ADMIN_MCP_OAUTH_SCOPE } from "@repo/zod-types";
 import express from "express";
 
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
 
 import { endpointsRepository } from "../../db/repositories";
+import {
+  ADMIN_MCP_PATH,
+  adminMcpOrigin,
+  adminMcpServedOn,
+} from "../../lib/admin-mcp/hosts";
 import { matchPublicMcpResourcePath } from "../../lib/public-mcp-resource";
 import { isCimdEnabled } from "./cimd-config";
 import { getOAuthDcrMode } from "./dcr-mode";
@@ -35,6 +41,7 @@ const AUTHORIZATION_SERVER_PATH = "/.well-known/oauth-authorization-server";
  */
 type DiscoveryTarget =
   | { kind: "endpoint"; name: string; resourcePath: string }
+  | { kind: "admin_mcp" }
   | { kind: "unscoped" }
   | { kind: "unknown" };
 
@@ -51,6 +58,10 @@ function classifyDiscoveryRequest(
   // The bare document, with or without trailing slashes.
   if (/^\/*$/.test(suffix)) {
     return { kind: "unscoped" };
+  }
+
+  if (suffix === ADMIN_MCP_PATH) {
+    return { kind: "admin_mcp" };
   }
 
   // A suffix that is not EXACTLY `/metamcp/<name>/(mcp|sse|api)` names no
@@ -89,9 +100,17 @@ function classifyDiscoveryRequest(
  * whether the endpoint does not exist or merely has OAuth off, so discovery
  * cannot be used to enumerate endpoint names.
  */
-async function shouldServeDiscovery(target: DiscoveryTarget): Promise<boolean> {
+async function shouldServeDiscovery(
+  target: DiscoveryTarget,
+  headers: express.Request["headers"],
+): Promise<boolean> {
   if (target.kind === "unknown") {
     return false;
+  }
+
+  // Only on the hosts it answers on, so a public host never says it exists.
+  if (target.kind === "admin_mcp") {
+    return adminMcpServedOn(headers);
   }
 
   if (target.kind === "unscoped") {
@@ -133,7 +152,7 @@ const DEFAULT_RESOURCE_NAME = "MetaMCP Protected Resource";
 const protectedResourceHandler: express.RequestHandler = async (req, res) => {
   try {
     const target = classifyDiscoveryRequest(req.path, PROTECTED_RESOURCE_PATH);
-    if (!(await shouldServeDiscovery(target))) {
+    if (!(await shouldServeDiscovery(target, req.headers))) {
       return sendDiscoveryNotFound(res);
     }
 
@@ -155,12 +174,17 @@ const protectedResourceHandler: express.RequestHandler = async (req, res) => {
     const resourceUrl =
       target.kind === "endpoint"
         ? `${baseUrl}${target.resourcePath}`
-        : `${baseUrl}/`;
+        : target.kind === "admin_mcp"
+          ? // Its own host, not APP_URL: that is the URL the client connected to.
+            `${adminMcpOrigin(req.headers)}${ADMIN_MCP_PATH}`
+          : `${baseUrl}/`;
 
     const resourceName =
       target.kind === "endpoint"
         ? `MetaMCP: ${target.name}`
-        : DEFAULT_RESOURCE_NAME;
+        : target.kind === "admin_mcp"
+          ? "MetaMCP administration"
+          : DEFAULT_RESOURCE_NAME;
 
     const metadata = {
       // Resource identifier - the protected resource's canonical URI
@@ -181,7 +205,9 @@ const protectedResourceHandler: express.RequestHandler = async (req, res) => {
       // better-auth session role, not from this value — see
       // GRANTED_OAUTH_SCOPE.
       scopes_supported: [
-        GRANTED_OAUTH_SCOPE, // Access to MCP resources this user already owns
+        target.kind === "admin_mcp"
+          ? ADMIN_MCP_OAUTH_SCOPE
+          : GRANTED_OAUTH_SCOPE, // Access to MCP resources this user already owns
       ],
 
       // Resource name for display purposes. An endpoint-scoped document names
@@ -244,7 +270,7 @@ const authorizationServerHandler: express.RequestHandler = async (req, res) => {
       req.path,
       AUTHORIZATION_SERVER_PATH,
     );
-    if (!(await shouldServeDiscovery(target))) {
+    if (!(await shouldServeDiscovery(target, req.headers))) {
       return sendDiscoveryNotFound(res);
     }
 
