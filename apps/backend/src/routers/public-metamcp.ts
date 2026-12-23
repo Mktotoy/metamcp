@@ -10,6 +10,7 @@ import { isAdminHealthRequest } from "../lib/health-upstream";
 import { originPolicyMiddleware } from "../middleware/origin-policy.middleware";
 import adminRouter from "./public-metamcp/admin";
 import { openApiRouter } from "./public-metamcp/openapi";
+import skillsRouter from "./public-metamcp/skills";
 import sseRouter from "./public-metamcp/sse";
 import streamableHttpRouter from "./public-metamcp/streamable-http";
 
@@ -94,6 +95,9 @@ publicEndpointsRouter.use(sseRouter);
 
 // Use OpenAPI router for /api and /openapi.json routes
 publicEndpointsRouter.use(openApiRouter);
+
+// Use Skills router for /skills routes (off unless an endpoint enables it)
+publicEndpointsRouter.use(skillsRouter);
 
 // Use Admin router for /admin endpoints (error reset, diagnostics)
 publicEndpointsRouter.use(adminRouter);

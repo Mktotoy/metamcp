@@ -16,7 +16,7 @@ import {
   PUBLIC_MCP_TRANSPORTS,
 } from "./public-mcp-resource";
 
-describe("matchPublicMcpResourcePath accepts exactly /metamcp/<name>/(mcp|sse|api)", () => {
+describe("matchPublicMcpResourcePath accepts exactly /metamcp/<name>/(mcp|sse|api|skills)", () => {
   it.each(PUBLIC_MCP_TRANSPORTS)("matches the %s transport", (transport) => {
     expect(
       matchPublicMcpResourcePath(`/metamcp/claude-connector/${transport}`),
@@ -119,12 +119,18 @@ describe("drift guards: the grammar names routes that exist", () => {
     ["mcp", "../routers/public-metamcp/streamable-http.ts"],
     ["sse", "../routers/public-metamcp/sse.ts"],
     ["api", "../routers/public-metamcp/openapi/routes.ts"],
+    ["skills", "../routers/public-metamcp/skills.ts"],
   ])("still serves a public endpoint on /%s", (transport, file) => {
     expect(PUBLIC_MCP_TRANSPORTS).toContain(transport);
     expect(read(file)).toContain(`"/:endpoint_name/${transport}"`);
   });
 
   it("lists no transport without a route behind it", () => {
-    expect([...PUBLIC_MCP_TRANSPORTS].sort()).toEqual(["api", "mcp", "sse"]);
+    expect([...PUBLIC_MCP_TRANSPORTS].sort()).toEqual([
+      "api",
+      "mcp",
+      "skills",
+      "sse",
+    ]);
   });
 });

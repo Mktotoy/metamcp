@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { EndpointAccessSection } from "@/components/endpoint-access-section";
 import { EndpointPresentationSection } from "@/components/endpoint-presentation-section";
+import { EndpointSkillsSection } from "@/components/endpoint-skills-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -683,6 +684,9 @@ export function EditEndpoint({
             {endpoint && (
               <EndpointPresentationSection endpointUuid={endpoint.uuid} />
             )}
+
+            {/* Skills (migration 0052): off by default, admins only. */}
+            {endpoint && <EndpointSkillsSection endpointUuid={endpoint.uuid} />}
           </div>
 
           <DialogFooter>

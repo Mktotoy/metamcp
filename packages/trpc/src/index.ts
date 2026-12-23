@@ -55,6 +55,7 @@ export {
   createApiKeysRouter,
   createAuditRouter,
   createEndpointPresentationRouter,
+  createEndpointSkillsRouter,
   createEndpointsRouter,
   createNamespacesRouter,
   createConfigRouter,

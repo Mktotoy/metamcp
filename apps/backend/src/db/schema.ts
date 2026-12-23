@@ -1436,3 +1436,27 @@ export const endpointPresentationTable = pgTable(
     ),
   ],
 );
+
+/**
+ * Per-endpoint skills (migration 0052): whether `/metamcp/<name>/skills`
+ * serves Agent Skills, and the folder under MCP_SKILLS_ROOT. No row means off.
+ */
+export const endpointSkillsTable = pgTable(
+  "endpoint_skills",
+  {
+    endpoint_uuid: uuid("endpoint_uuid")
+      .primaryKey()
+      .references(() => endpointsTable.uuid, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(false),
+    directory: text("directory"),
+    updated_at: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "endpoint_skills_directory_check",
+      sql`NOT ${table.enabled} OR ${table.directory} IS NOT NULL`,
+    ),
+  ],
+);
