@@ -1,5 +1,7 @@
 import type { AuditActor, ServerDetailLevel } from "@repo/trpc";
 import {
+  BulkUpdateNamespaceToolStatusRequestSchema,
+  BulkUpdateNamespaceToolStatusResponseSchema,
   CreateNamespaceRequestSchema,
   CreateNamespaceResponseSchema,
   DeleteNamespaceResponseSchema,
@@ -32,6 +34,7 @@ import {
   mcpServersRepository,
   namespaceMappingsRepository,
   namespacesRepository,
+  namespaceToolBulkRepository,
   namespaceWeightsRepository,
   toolsRepository,
 } from "../db/repositories";
@@ -753,6 +756,69 @@ export const namespacesImplementations = {
     }
   },
 
+  bulkUpdateToolStatus: async (
+    input: z.infer<typeof BulkUpdateNamespaceToolStatusRequestSchema>,
+    userId: string,
+    actor?: AuditActor,
+  ): Promise<z.infer<typeof BulkUpdateNamespaceToolStatusResponseSchema>> => {
+    try {
+      const namespace = await namespacesRepository.findByUuid(
+        input.namespaceUuid,
+      );
+      if (!namespace) {
+        return { success: false as const, message: "Namespace not found" };
+      }
+      // Same owner rule as updateToolStatus: only the owner changes tool status.
+      if (namespace.user_id && namespace.user_id !== userId) {
+        return {
+          success: false as const,
+          message:
+            "Access denied: You can only update tool status for namespaces you own",
+        };
+      }
+      const { matched, changed, serverUuids, affected } =
+        await namespaceToolBulkRepository.setStatus(input);
+
+      // The next list or call reads the new statuses, and live sessions are
+      // told to list again.
+      clearFilterCache(input.namespaceUuid);
+      for (const serverUuid of serverUuids) {
+        notifyNamespaceMountChange(input.namespaceUuid, serverUuid);
+      }
+      refreshAffectedNamespaces(affected);
+
+      if (matched > 0) {
+        emitAdminEvent(actor, {
+          action: "namespace.tool_status_bulk",
+          target_type: "namespace",
+          target_id: input.namespaceUuid,
+          detail: {
+            status: input.status,
+            matched,
+            changed,
+            tools_named: input.toolUuids?.length ?? null,
+            server_uuid: input.serverUuid ?? null,
+            name_includes: input.nameIncludes ?? null,
+            access: input.access ?? null,
+            ...includedInDetail(affected, input.namespaceUuid),
+          },
+        });
+      }
+      return {
+        success: true as const,
+        message: `${changed} tools updated`,
+        matched,
+        changed,
+      };
+    } catch (error) {
+      logger.error("Error bulk-updating tool status:", describeDbError(error));
+      return {
+        success: false as const,
+        message: clientSafeMessage(error, "Failed to update tool status"),
+      };
+    }
+  },
+
   updateToolStatus: async (
     input: z.infer<typeof UpdateNamespaceToolStatusRequestSchema>,
     userId: string,
@@ -811,6 +877,7 @@ export const namespacesImplementations = {
                     { status: written.mapping.status },
                     TOOL_STATUS_UPDATE_FIELDS,
                   ),
+                  ...includedInDetail(written.affected, input.namespaceUuid),
                 },
               }
             : null,
@@ -822,6 +889,7 @@ export const namespacesImplementations = {
           message: "Tool not found in namespace",
         };
       }
+      refreshAffectedNamespaces(updatedMapping.affected);
 
       return {
         success: true as const,
@@ -970,6 +1038,7 @@ export const namespacesImplementations = {
                   name: written.namespace.name,
                   previous: written.previous,
                   tool_policy: written.namespace.tool_policy,
+                  ...includedInDetail(written.affected, input.namespaceUuid),
                 },
               }
             : null,
@@ -988,6 +1057,7 @@ export const namespacesImplementations = {
       // so a request that refills the cache in between cannot cache the old
       // policy.
       clearFilterCache(input.namespaceUuid);
+      refreshAffectedNamespaces(result.affected);
 
       return {
         success: true as const,

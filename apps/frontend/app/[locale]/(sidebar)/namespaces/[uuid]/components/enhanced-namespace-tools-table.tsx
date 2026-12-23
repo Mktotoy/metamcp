@@ -51,8 +51,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTranslations } from "@/hooks/useTranslations";
+import {
+  matchesToolFilters,
+  type ToolFilters,
+} from "@/lib/namespace-tool-filter";
 import { parseToolName } from "@/lib/tool-name-parser";
 import { trpc } from "@/lib/trpc";
+
+import { NamespaceToolsBulkBar } from "./namespace-tools-bulk-bar";
 
 // MCP Tool type from MetaMCP
 interface MCPTool {
@@ -141,6 +147,7 @@ export function EnhancedNamespaceToolsTable({
 }: EnhancedNamespaceToolsTableProps) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [filters, setFilters] = useState<ToolFilters>({});
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [editingOverrides, setEditingOverrides] = useState<Set<string>>(
@@ -543,12 +550,14 @@ export function EnhancedNamespaceToolsTable({
 
   // Filter and sort tools
   const filteredAndSortedTools = useMemo(() => {
-    let filtered = enhancedTools;
+    let filtered = enhancedTools.filter((tool) =>
+      matchesToolFilters(tool, filters),
+    );
 
     // Apply search filter
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase();
-      filtered = enhancedTools.filter((tool) => {
+      filtered = filtered.filter((tool) => {
         return (
           tool.name.toLowerCase().includes(searchLower) ||
           tool.overrideName?.toLowerCase().includes(searchLower) ||
@@ -582,7 +591,7 @@ export function EnhancedNamespaceToolsTable({
     });
 
     return filtered;
-  }, [enhancedTools, searchTerm, sortField, sortDirection]);
+  }, [enhancedTools, filters, searchTerm, sortField, sortDirection]);
 
   // Render sort icon
   const renderSortIcon = (field: SortField) => {
@@ -694,9 +703,10 @@ export function EnhancedNamespaceToolsTable({
     }));
   };
 
-  // Generate tool ID for expansion
+  // Row key and expansion ID. Two servers can offer the same tool name, and a
+  // shared key leaves stale rows on screen when the list is filtered.
   const getToolId = (tool: EnhancedNamespaceTool) => {
-    return tool.uuid || `mcp-${tool.name}`;
+    return tool.uuid || `mcp-${tool.serverName}__${tool.name}`;
   };
 
   if (loading) {
@@ -730,7 +740,15 @@ export function EnhancedNamespaceToolsTable({
     );
   }
 
-  if (filteredAndSortedTools.length === 0 && !searchTerm) {
+  const isFiltering = Boolean(
+    searchTerm || filters.serverUuid || filters.access,
+  );
+  const clearFilters = () => {
+    setSearchTerm("");
+    setFilters({});
+  };
+
+  if (filteredAndSortedTools.length === 0 && !isFiltering) {
     return (
       <div className="p-8 text-center">
         <Wrench className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
@@ -784,24 +802,33 @@ export function EnhancedNamespaceToolsTable({
         </div>
       </div>
 
+      <NamespaceToolsBulkBar
+        namespaceUuid={namespaceUuid}
+        servers={servers.filter((server) => server.status === "ACTIVE")}
+        visibleTools={filteredAndSortedTools}
+        filters={filters}
+        onFiltersChange={setFilters}
+        disabled={sessionInitializing}
+      />
+
       {filteredAndSortedTools.length === 0 ? (
         <div className="p-8 text-center">
           <Wrench className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
           <h4 className="text-sm font-medium">
-            {searchTerm
+            {isFiltering
               ? t("namespaces:enhancedToolsTable.noToolsMatch")
               : t("namespaces:enhancedToolsTable.noToolsFound")}
           </h4>
           <p className="text-xs text-muted-foreground mt-1">
-            {searchTerm
+            {isFiltering
               ? t("namespaces:enhancedToolsTable.tryAdjustingSearch")
               : t("namespaces:enhancedToolsTable.noToolsFound")}
           </p>
-          {searchTerm ? (
+          {isFiltering ? (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSearchTerm("")}
+              onClick={clearFilters}
               className="mt-2"
             >
               {t("namespaces:enhancedToolsTable.clearSearch")}

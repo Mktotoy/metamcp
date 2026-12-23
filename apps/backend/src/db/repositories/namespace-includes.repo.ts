@@ -18,6 +18,7 @@ import {
   toolsTable,
 } from "../schema";
 import type { DbTransaction } from "./db-executor";
+import { reconcileInheritedTools } from "./namespace-tool-inheritance";
 import { lockMountableServers, OwnershipRefusal } from "./ownership-invariant";
 import type { WriteCaller } from "./write-caller";
 
@@ -36,9 +37,10 @@ import type { WriteCaller } from "./write-caller";
  *    back when one has. One switched off by hand here stays off;
  *  - a direct mount is never touched.
  *
- * TOOLS. A tool row is created once, when the server arrives, and starts
- * withheld if any child that mounts the server withholds the tool. After that
- * each namespace keeps its own tool settings.
+ * TOOLS. A tool row starts withheld if any child that mounts the server
+ * withholds the tool, and its status keeps following them until someone sets
+ * it by hand here (namespace-tool-inheritance). Overrides are copied once, when
+ * the server arrives.
  *
  * OWNERS. A child is public, or has the same owner as its parent. A public
  * namespace therefore includes only public ones, and the mounts written here
@@ -222,11 +224,21 @@ async function reconcileOne(
       );
   }
 
+  const retooled = await reconcileInheritedTools(
+    tx,
+    namespaceUuid,
+    namespace.tool_policy,
+    children,
+  );
+
   return [
-    ...added,
-    ...[...removed, ...switchedOff, ...switchedOn].map(
-      (m) => m.mcp_server_uuid,
-    ),
+    ...new Set([
+      ...added,
+      ...[...removed, ...switchedOff, ...switchedOn].map(
+        (m) => m.mcp_server_uuid,
+      ),
+      ...retooled,
+    ]),
   ];
 }
 
@@ -336,6 +348,7 @@ async function seedToolRows(
         toolPolicy === "allow_all" && !withheld
           ? ("ACTIVE" as const)
           : ("INACTIVE" as const),
+      inherited: true,
       override_name: overrides?.override_name,
       override_title: overrides?.override_title,
       override_description: overrides?.override_description,

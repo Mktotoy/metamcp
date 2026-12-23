@@ -40,6 +40,7 @@ const buildRouter = (
     update: okImpl({ success: true } as never),
     updateServerStatus: okImpl({ success: true }),
     updateToolStatus: okImpl({ success: true, message: "updated" }),
+    bulkUpdateToolStatus: okImpl({ success: true, message: "updated" }),
     updateToolOverrides: okImpl({ success: true, message: "updated" }),
     getIncludes: okImpl({ success: true }),
     setIncludes: okImpl({ success: true, message: "set" }),
@@ -111,6 +112,22 @@ describe("namespaces curation mutations — admin gate", () => {
 
     await expect(
       router.createCaller(memberCtx).updateToolStatus(toolStatusInput),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("bulkUpdateToolStatus: admin allowed, member FORBIDDEN", async () => {
+    const router = buildRouter();
+    const input = {
+      namespaceUuid: toolStatusInput.namespaceUuid,
+      status: "INACTIVE" as const,
+    };
+
+    await expect(
+      router.createCaller(adminCtx).bulkUpdateToolStatus(input),
+    ).resolves.toEqual({ success: true, message: "updated" });
+
+    await expect(
+      router.createCaller(memberCtx).bulkUpdateToolStatus(input),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 

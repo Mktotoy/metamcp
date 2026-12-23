@@ -158,7 +158,22 @@
     "autoSaving": "自动保存中...",
     "active": "活跃",
     "inactive": "非活跃",
-    "editOverrides": "编辑覆盖"
+    "editOverrides": "编辑覆盖",
+    "bulk": {
+      "server": "按 MCP 服务器筛选",
+      "access": "按访问类型筛选",
+      "allServers": "所有服务器",
+      "allAccess": "所有访问类型",
+      "read_only": "只读",
+      "not_read_only": "未声明为只读",
+      "destructive": "声明为破坏性",
+      "disable": "停用 ({{count}})",
+      "enable": "启用 ({{count}})",
+      "disabled": "已停用工具：{{count}}",
+      "enabled": "已启用工具：{{count}}",
+      "undo": "撤销",
+      "failed": "无法更新工具"
+    }
   },
   "serversTable": {
     "noServers": "无 MCP 服务器",

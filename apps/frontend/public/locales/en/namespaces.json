@@ -165,7 +165,22 @@
     "autoSaving": "Auto-saving...",
     "active": "ACTIVE",
     "inactive": "INACTIVE",
-    "editOverrides": "Edit Overrides"
+    "editOverrides": "Edit Overrides",
+    "bulk": {
+      "server": "Filter by MCP server",
+      "access": "Filter by access",
+      "allServers": "All servers",
+      "allAccess": "All access",
+      "read_only": "Read-only",
+      "not_read_only": "Not declared read-only",
+      "destructive": "Declared destructive",
+      "disable": "Disable ({{count}})",
+      "enable": "Enable ({{count}})",
+      "disabled": "Tools disabled: {{count}}",
+      "enabled": "Tools enabled: {{count}}",
+      "undo": "Undo",
+      "failed": "The tools could not be updated"
+    }
   },
   "serversTable": {
     "noServers": "No MCP Servers",

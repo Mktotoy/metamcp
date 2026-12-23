@@ -399,6 +399,9 @@ export class NamespacesRepository {
    * write records its audit row in the same transaction), and the inner
    * transaction is then a savepoint of it. Omitted, the pool is used.
    *
+   * Tool rows that follow included namespaces are brought in step, here and in
+   * the namespaces that include this one; those that changed are `affected`.
+   *
    * @returns undefined when no namespace has this uuid
    */
   async setToolPolicy(
@@ -406,9 +409,15 @@ export class NamespacesRepository {
     toolPolicy: NamespaceToolPolicy,
     executor?: DbExecutor,
   ): Promise<
-    { previous: NamespaceToolPolicy; namespace: DatabaseNamespace } | undefined
+    | {
+        previous: NamespaceToolPolicy;
+        namespace: DatabaseNamespace;
+        affected: AffectedNamespace[];
+      }
+    | undefined
   > {
     return await (executor ?? db).transaction(async (tx) => {
+      const { edges, ancestors } = await lockIncludeFamily(tx, uuid);
       const [current] = await tx
         .select({ tool_policy: namespacesTable.tool_policy })
         .from(namespacesTable)
@@ -429,7 +438,13 @@ export class NamespacesRepository {
         return undefined;
       }
 
-      return { previous: current.tool_policy, namespace: updated };
+      const affected = await reconcileInheritedMounts(
+        tx,
+        edges,
+        [updated.uuid, ...ancestors],
+        "person",
+      );
+      return { previous: current.tool_policy, namespace: updated, affected };
     });
   }
 

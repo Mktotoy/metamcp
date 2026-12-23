@@ -148,7 +148,9 @@ describe("classification", () => {
     // stored grant state, added to the human-only set: 110 to 111.
     // TEST-EDIT (tool inventory): namespaces.listWeights (human-only, read-only),
     // 111 to 112.
-    expect(ALL).toHaveLength(112);
+    // TEST-EDIT (bulk tool status): namespaces.bulkUpdateToolStatus
+    // (human-only), 112 to 113.
+    expect(ALL).toHaveLength(113);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {
@@ -347,6 +349,7 @@ describe("budget classes", () => {
     "namespace.includes",
     "namespace.server_status",
     "namespace.tool_overrides",
+    "namespace.tool_status_bulk",
   ];
 
   // Modules, beside the implementation files, that write an operator

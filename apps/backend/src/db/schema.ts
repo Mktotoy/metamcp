@@ -484,6 +484,9 @@ export const namespaceToolMappingsTable = pgTable(
     status: mcpServerStatusEnum("status")
       .notNull()
       .default(McpServerStatusEnum.enum.ACTIVE),
+    // The status follows the included namespaces (migration 0051) until
+    // someone sets it by hand here. Read on inherited mounts only.
+    inherited: boolean("inherited").notNull().default(false),
     override_name: text("override_name"),
     override_title: text("override_title"),
     override_description: text("override_description"),

@@ -79,12 +79,19 @@ export class NamespaceMappingsRepository {
    * Set a tool's status and report the status it had, read FOR UPDATE in the
    * same transaction (a savepoint of the caller's when it holds one), so an
    * audit row can carry the before-state of exactly the write it describes.
+   * The status is then this namespace's own: it stops following the included
+   * namespaces. The namespaces that include this one and still follow it are
+   * brought in step and returned as `affected`.
    */
   async updateToolStatusReportingPrevious(
     input: NamespaceToolStatusUpdate,
     executor?: DbExecutor,
   ) {
     return await (executor ?? db).transaction(async (tx) => {
+      const { edges, ancestors } = await lockIncludeFamily(
+        tx,
+        input.namespaceUuid,
+      );
       const match = and(
         eq(namespaceToolMappingsTable.namespace_uuid, input.namespaceUuid),
         eq(namespaceToolMappingsTable.tool_uuid, input.toolUuid),
@@ -98,12 +105,17 @@ export class NamespaceMappingsRepository {
       if (!previous) return undefined;
       const [mapping] = await tx
         .update(namespaceToolMappingsTable)
-        .set({ status: input.status })
+        .set({ status: input.status, inherited: false })
         .where(match)
         .returning();
-      return mapping
-        ? { mapping, previousStatus: previous.status as string }
-        : undefined;
+      if (!mapping) return undefined;
+      const affected = await reconcileInheritedMounts(
+        tx,
+        edges,
+        ancestors,
+        "person",
+      );
+      return { mapping, previousStatus: previous.status as string, affected };
     });
   }
 
@@ -261,6 +273,24 @@ export class NamespaceMappingsRepository {
       // stricter reading, matching the filter middleware.
       const allowAll = namespace.tool_policy === "allow_all";
 
+      // A new row on an inherited mount follows the included namespaces.
+      const inheritedServers = new Set(
+        (
+          await tx
+            .select({ uuid: namespaceServerMappingsTable.mcp_server_uuid })
+            .from(namespaceServerMappingsTable)
+            .where(
+              and(
+                eq(
+                  namespaceServerMappingsTable.namespace_uuid,
+                  input.namespaceUuid,
+                ),
+                eq(namespaceServerMappingsTable.inherited, true),
+              ),
+            )
+        ).map((row) => row.uuid),
+      );
+
       const mappingsToInsert = input.toolMappings.map((mapping) => ({
         namespace_uuid: input.namespaceUuid,
         tool_uuid: mapping.toolUuid,
@@ -268,6 +298,7 @@ export class NamespaceMappingsRepository {
         status: allowAll
           ? ((mapping.status || "ACTIVE") as "ACTIVE" | "INACTIVE")
           : ("INACTIVE" as const),
+        inherited: inheritedServers.has(mapping.serverUuid),
       }));
 
       const target = [
