@@ -250,9 +250,6 @@ const ACTION_CLASSES: Readonly<
   // Switching a tool on is new access; switching one off takes it away.
   "namespace.tool_status": (detail) =>
     detail.status === "INACTIVE" ? "tighten" : "loosen",
-  // A bulk status change is the same act applied to many tools at once.
-  "namespace.tool_status_bulk": (detail) =>
-    detail.status === "INACTIVE" ? "tighten" : "loosen",
   // allow_all serves every tool without a row; allowlist serves only listed
   // ones. Switching to allow_all widens what callers reach.
   "namespace.tool_policy": (detail) =>

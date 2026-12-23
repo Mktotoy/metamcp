@@ -7,7 +7,8 @@
  *   - a direct mount is never removed or switched by an include;
  *   - a server off in the included namespace is off above it and comes back
  *     with it, unless it was also switched off by hand above;
- *   - a tool the included namespace withholds starts withheld above it;
+ *   - a tool the included namespace withholds is withheld above it and follows
+ *     it, until it is set by hand above;
  *   - loops, a private namespace in a public one, someone else's namespace and
  *     an owner change that would break an include are refused, nothing written;
  *   - deleting an included namespace takes its servers out of the others;
@@ -17,6 +18,8 @@
  * GATING: opt-in via TEST_DATABASE_URL, never DATABASE_URL, because this suite
  * TRUNCATEs. See ownership-invariant.integration.test.ts for how to run it.
  */
+import { readFileSync } from "node:fs";
+
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -304,6 +307,135 @@ describeIfDb("namespace includes (integration)", () => {
 
     await include(parent);
     expect(await toolRow(parent, open)).toBeUndefined();
+  });
+
+  const setTool = (
+    namespaceUuid: string,
+    serverUuid: string,
+    toolUuid: string,
+    status: "ACTIVE" | "INACTIVE",
+  ) =>
+    repos.namespaceMappingsRepository.updateToolStatusReportingPrevious({
+      namespaceUuid,
+      serverUuid,
+      toolUuid,
+      status,
+    });
+
+  it("carries tool changes upwards, except to a tool set by hand", async () => {
+    const s1 = await server("s1");
+    const [a, b] = [await tool(s1, "a"), await tool(s1, "b")];
+    const child = await namespace("child", [s1]);
+    const middle = await namespace("middle");
+    await include(middle, child);
+    const top = await namespace("top");
+    await include(top, middle);
+    const statusOf = async (uuid: string, t: string) =>
+      (await toolRow(uuid, t))?.status;
+
+    const off = await setTool(child, s1, a, "INACTIVE");
+    expect(off?.affected.map((x) => x.namespaceUuid)).toEqual([middle, top]);
+    expect(await statusOf(top, a)).toBe("INACTIVE");
+    await setTool(child, s1, a, "ACTIVE");
+    expect(await statusOf(top, a)).toBe("ACTIVE");
+
+    // By hand in the middle: it keeps its own value, and the top follows it.
+    await setTool(middle, s1, b, "INACTIVE");
+    await setTool(child, s1, b, "INACTIVE");
+    await setTool(child, s1, b, "ACTIVE");
+    expect(await statusOf(middle, b)).toBe("INACTIVE");
+    expect(await statusOf(top, b)).toBe("INACTIVE");
+
+    // By hand towards "on", with the included namespace off.
+    await setTool(top, s1, a, "ACTIVE");
+    await setTool(child, s1, a, "INACTIVE");
+    expect(await statusOf(middle, a)).toBe("INACTIVE");
+    expect(await statusOf(top, a)).toBe("ACTIVE");
+  });
+
+  it("follows a policy change and a tool with no row", async () => {
+    const s1 = await server("s1");
+    const child = await namespace("child", [s1]);
+    const parent = await namespace("parent");
+    await include(parent, child);
+    // Discovered after the include: no row in either namespace.
+    const late = await tool(s1, "late");
+
+    await repos.namespacesRepository.setToolPolicy(child, "allowlist");
+    expect(await toolRow(parent, late)).toMatchObject({
+      status: "INACTIVE",
+      inherited: true,
+    });
+    await repos.namespacesRepository.setToolPolicy(child, "allow_all");
+    expect((await toolRow(parent, late))?.status).toBe("ACTIVE");
+  });
+
+  it("never opens a tool in an including allowlist", async () => {
+    const s1 = await server("s1");
+    const a = await tool(s1, "a");
+    const child = await namespace("child", [s1]);
+    const parent = await namespace("parent");
+    await repos.namespacesRepository.setToolPolicy(parent, "allowlist");
+    await include(parent, child);
+    await setTool(child, s1, a, "INACTIVE");
+    await setTool(child, s1, a, "ACTIVE");
+    expect((await toolRow(parent, a))?.status).toBe("INACTIVE");
+    await setTool(parent, s1, a, "ACTIVE");
+    await setTool(child, s1, a, "INACTIVE");
+    expect((await toolRow(parent, a))?.status).toBe("ACTIVE");
+  });
+
+  it("leaves the tools of a direct mount alone", async () => {
+    const s1 = await server("s1");
+    const a = await tool(s1, "a");
+    const child = await namespace("child", [s1]);
+    const parent = await namespace("parent", [s1]);
+    await include(parent, child);
+    await setTool(child, s1, a, "INACTIVE");
+    expect((await toolRow(parent, a))?.status).toBe("ACTIVE");
+  });
+
+  it("migration 0051 marks as inherited only what nobody set by hand", async () => {
+    const s1 = await server("s1");
+    const [same, differs, audited] = [
+      await tool(s1, "same"),
+      await tool(s1, "differs"),
+      await tool(s1, "audited"),
+    ];
+    const child = await namespace("child", [s1]);
+    const parent = await namespace("parent");
+    await include(parent, child);
+    await setTool(parent, s1, differs, "INACTIVE");
+    await db
+      .update(schema.namespaceToolMappingsTable)
+      .set({ inherited: false });
+    await db.insert(schema.auditLogTable).values({
+      actor_type: "user",
+      action: "namespace.tool_status",
+      outcome: "success",
+      target_type: "namespace",
+      target_id: parent,
+      detail: { tool_uuid: audited, status: "ACTIVE" },
+    });
+
+    const migration = readFileSync(
+      new URL(
+        "../../../drizzle/0051_namespace_tool_inherited.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    for (const statement of migration.split("--> statement-breakpoint")) {
+      await db.execute(statement as never);
+    }
+
+    expect(await toolRow(parent, same)).toMatchObject({ inherited: true });
+    expect(await toolRow(parent, differs)).toMatchObject({
+      inherited: false,
+      status: "INACTIVE",
+    });
+    expect(await toolRow(parent, audited)).toMatchObject({ inherited: false });
+    expect(await toolRow(child, same)).toMatchObject({ inherited: false });
   });
 
   it("refuses loops, other owners and private namespaces in a public one", async () => {

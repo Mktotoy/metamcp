@@ -116,6 +116,7 @@ const buildNamespacesRouter = () => {
     update: okImpl({ success: true } as never),
     updateServerStatus: okImpl({ success: true }),
     updateToolStatus: okImpl({ success: true, message: "updated" }),
+    bulkUpdateToolStatus: okImpl({ success: true, message: "updated" }),
     updateToolOverrides: okImpl({ success: true, message: "updated" }),
     getIncludes: okImpl({ success: true }),
     setIncludes: okImpl({ success: true, message: "set" }),

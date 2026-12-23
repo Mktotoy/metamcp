@@ -1,6 +1,7 @@
 export * from "./namespaces.repo";
 export * from "./namespace-mappings.repo";
 export * from "./namespace-includes.repo";
+export * from "./namespace-tool-bulk.repo";
 export * from "./namespace-weights.repo";
 export * from "./endpoints.repo";
 export * from "./mcp-servers.repo";

@@ -165,7 +165,22 @@
     "autoSaving": "Enregistrement automatique...",
     "active": "ACTIF",
     "inactive": "INACTIF",
-    "editOverrides": "Modifier les personnalisations"
+    "editOverrides": "Modifier les personnalisations",
+    "bulk": {
+      "server": "Filtrer par serveur MCP",
+      "access": "Filtrer par type d'accès",
+      "allServers": "Tous les serveurs",
+      "allAccess": "Tous les accès",
+      "read_only": "Lecture seule",
+      "not_read_only": "Non déclarés en lecture seule",
+      "destructive": "Déclarés destructifs",
+      "disable": "Désactiver ({{count}})",
+      "enable": "Activer ({{count}})",
+      "disabled": "Outils désactivés : {{count}}",
+      "enabled": "Outils activés : {{count}}",
+      "undo": "Annuler",
+      "failed": "Échec de la mise à jour des outils"
+    }
   },
   "serversTable": {
     "noServers": "Aucun serveur MCP",

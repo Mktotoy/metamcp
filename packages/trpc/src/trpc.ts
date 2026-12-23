@@ -391,6 +391,7 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.mcpServers.get",
   "frontend.mcpServers.listAll",
   "frontend.mcpServers.reconnect",
+  "frontend.namespaces.bulkUpdateToolStatus",
   "frontend.namespaces.delete",
   "frontend.namespaces.getIncludes",
   "frontend.namespaces.listAll",

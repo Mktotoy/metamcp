@@ -165,7 +165,22 @@
     "autoSaving": "자동 저장 중...",
     "active": "활성",
     "inactive": "비활성",
-    "editOverrides": "재정의 편집"
+    "editOverrides": "재정의 편집",
+    "bulk": {
+      "server": "MCP 서버로 필터",
+      "access": "접근 유형으로 필터",
+      "allServers": "모든 서버",
+      "allAccess": "모든 접근 유형",
+      "read_only": "읽기 전용",
+      "not_read_only": "읽기 전용으로 선언되지 않음",
+      "destructive": "파괴적으로 선언됨",
+      "disable": "비활성화 ({{count}})",
+      "enable": "활성화 ({{count}})",
+      "disabled": "비활성화된 도구: {{count}}",
+      "enabled": "활성화된 도구: {{count}}",
+      "undo": "실행 취소",
+      "failed": "도구를 업데이트하지 못했습니다"
+    }
   },
   "serversTable": {
     "noServers": "MCP Server 없음",

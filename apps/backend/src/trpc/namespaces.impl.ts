@@ -1,5 +1,7 @@
 import type { AuditActor, ServerDetailLevel } from "@repo/trpc";
 import {
+  BulkUpdateNamespaceToolStatusRequestSchema,
+  BulkUpdateNamespaceToolStatusResponseSchema,
   CreateNamespaceRequestSchema,
   CreateNamespaceResponseSchema,
   DeleteNamespaceResponseSchema,
@@ -18,8 +20,6 @@ import {
   UpdateNamespaceServerStatusResponseSchema,
   UpdateNamespaceToolOverridesRequestSchema,
   UpdateNamespaceToolOverridesResponseSchema,
-  BulkUpdateNamespaceToolStatusRequestSchema,
-  BulkUpdateNamespaceToolStatusResponseSchema,
   UpdateNamespaceToolStatusRequestSchema,
   UpdateNamespaceToolStatusResponseSchema,
 } from "@repo/zod-types";
@@ -34,6 +34,7 @@ import {
   mcpServersRepository,
   namespaceMappingsRepository,
   namespacesRepository,
+  namespaceToolBulkRepository,
   namespaceWeightsRepository,
   toolsRepository,
 } from "../db/repositories";
@@ -775,44 +776,41 @@ export const namespacesImplementations = {
             "Access denied: You can only update tool status for namespaces you own",
         };
       }
-      const updated = await withAdminAudit(
-        actor,
-        (...tx) =>
-          namespaceMappingsRepository.bulkSetToolStatus(
-            {
-              namespaceUuid: input.namespaceUuid,
-              status: input.status,
-              serverUuid: input.serverUuid,
-              nameIncludes: input.nameIncludes,
-              readOnlyOnly: input.readOnlyOnly,
-              destructiveOnly: input.destructiveOnly,
-            },
-            ...tx,
-          ),
-        (count) =>
-          count > 0
-            ? {
-                action: "namespace.tool_status_bulk",
-                target_type: "namespace",
-                target_id: input.namespaceUuid,
-                detail: {
-                  status: input.status,
-                  updated: count,
-                  server_uuid: input.serverUuid ?? null,
-                  name_includes: input.nameIncludes ?? null,
-                  read_only_only: input.readOnlyOnly ?? false,
-                  destructive_only: input.destructiveOnly ?? false,
-                },
-              }
-            : null,
-      );
+      const { matched, changed, serverUuids, affected } =
+        await namespaceToolBulkRepository.setStatus(input);
+
+      // The next list or call reads the new statuses, and live sessions are
+      // told to list again.
+      clearFilterCache(input.namespaceUuid);
+      for (const serverUuid of serverUuids) {
+        notifyNamespaceMountChange(input.namespaceUuid, serverUuid);
+      }
+      refreshAffectedNamespaces(affected);
+
+      if (matched > 0) {
+        emitAdminEvent(actor, {
+          action: "namespace.tool_status_bulk",
+          target_type: "namespace",
+          target_id: input.namespaceUuid,
+          detail: {
+            status: input.status,
+            matched,
+            changed,
+            tools_named: input.toolUuids?.length ?? null,
+            server_uuid: input.serverUuid ?? null,
+            name_includes: input.nameIncludes ?? null,
+            access: input.access ?? null,
+            ...includedInDetail(affected, input.namespaceUuid),
+          },
+        });
+      }
       return {
         success: true as const,
-        message: `${updated} outil(s) mis à jour`,
-        updated,
+        message: `${changed} tools updated`,
+        matched,
+        changed,
       };
     } catch (error) {
-      if (error instanceof TRPCError) throw error;
       logger.error("Error bulk-updating tool status:", describeDbError(error));
       return {
         success: false as const,
@@ -879,6 +877,7 @@ export const namespacesImplementations = {
                     { status: written.mapping.status },
                     TOOL_STATUS_UPDATE_FIELDS,
                   ),
+                  ...includedInDetail(written.affected, input.namespaceUuid),
                 },
               }
             : null,
@@ -890,6 +889,7 @@ export const namespacesImplementations = {
           message: "Tool not found in namespace",
         };
       }
+      refreshAffectedNamespaces(updatedMapping.affected);
 
       return {
         success: true as const,
@@ -1038,6 +1038,7 @@ export const namespacesImplementations = {
                   name: written.namespace.name,
                   previous: written.previous,
                   tool_policy: written.namespace.tool_policy,
+                  ...includedInDetail(written.affected, input.namespaceUuid),
                 },
               }
             : null,
@@ -1056,6 +1057,7 @@ export const namespacesImplementations = {
       // so a request that refills the cache in between cannot cache the old
       // policy.
       clearFilterCache(input.namespaceUuid);
+      refreshAffectedNamespaces(result.affected);
 
       return {
         success: true as const,

@@ -154,21 +154,30 @@ export const UpdateNamespaceToolStatusResponseSchema = z.object({
   message: z.string(),
 });
 
-// Bulk status change: every tool of the namespace that matches the filters.
-// Filters are ANDed; with none set, every tool of the namespace is changed.
+// What a tool's annotations declare. `not_read_only` includes the tools that
+// declare nothing.
+export const NamespaceToolAccessEnum = z.enum([
+  "read_only",
+  "not_read_only",
+  "destructive",
+]);
+
+// Bulk status change: every tool of the namespace that all the given filters
+// select. With none, every tool of the namespace.
 export const BulkUpdateNamespaceToolStatusRequestSchema = z.object({
   namespaceUuid: z.string().uuid(),
   status: ToolStatusEnum,
+  toolUuids: z.array(z.string().uuid()).min(1).max(10000).optional(),
   serverUuid: z.string().uuid().optional(),
   nameIncludes: z.string().max(200).optional(),
-  readOnlyOnly: z.boolean().optional(),
-  destructiveOnly: z.boolean().optional(),
+  access: NamespaceToolAccessEnum.optional(),
 });
 
 export const BulkUpdateNamespaceToolStatusResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
-  updated: z.number().int().nonnegative().optional(),
+  matched: z.number().int().nonnegative().optional(),
+  changed: z.number().int().nonnegative().optional(),
 });
 
 // Namespace tool overrides management schemas
@@ -455,3 +464,7 @@ export type DatabaseNamespaceWithServers = z.infer<
   typeof DatabaseNamespaceWithServersSchema
 >;
 export type DatabaseNamespaceTool = z.infer<typeof DatabaseNamespaceToolSchema>;
+export type NamespaceToolAccess = z.infer<typeof NamespaceToolAccessEnum>;
+export type NamespaceToolBulkStatusUpdate = z.infer<
+  typeof BulkUpdateNamespaceToolStatusRequestSchema
+>;

@@ -1,4 +1,6 @@
 import {
+  BulkUpdateNamespaceToolStatusRequestSchema,
+  BulkUpdateNamespaceToolStatusResponseSchema,
   CreateNamespaceRequestSchema,
   CreateNamespaceResponseSchema,
   DeleteNamespaceResponseSchema,
@@ -96,6 +98,11 @@ export const createNamespacesRouter = (
       userId: string,
       actor: AuditActor,
     ) => Promise<z.infer<typeof UpdateNamespaceToolStatusResponseSchema>>;
+    bulkUpdateToolStatus: (
+      input: z.infer<typeof BulkUpdateNamespaceToolStatusRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<z.infer<typeof BulkUpdateNamespaceToolStatusResponseSchema>>;
     updateToolOverrides: (
       input: z.infer<typeof UpdateNamespaceToolOverridesRequestSchema>,
       userId: string,
@@ -237,6 +244,19 @@ export const createNamespacesRouter = (
       .output(UpdateNamespaceToolStatusResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return await implementations.updateToolStatus(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
+        );
+      }),
+
+    // Admin only: updateToolStatus for many tools at once. Human-only
+    // (ADMIN_PLANE_HUMAN_ONLY_PROCEDURES), like setIncludes.
+    bulkUpdateToolStatus: adminProcedure
+      .input(BulkUpdateNamespaceToolStatusRequestSchema)
+      .output(BulkUpdateNamespaceToolStatusResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await implementations.bulkUpdateToolStatus(
           input,
           ctx.user.id,
           auditActor(ctx),

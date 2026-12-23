@@ -99,6 +99,7 @@ describe("namespaces.setToolPolicy implementation", () => {
     vi.mocked(namespacesRepository.findByUuid).mockResolvedValue(dbNamespace());
     vi.mocked(namespacesRepository.setToolPolicy).mockResolvedValue({
       previous: "allow_all",
+      affected: [],
       namespace: dbNamespace({ tool_policy: "allowlist" }),
     });
 
@@ -130,6 +131,7 @@ describe("namespaces.setToolPolicy implementation", () => {
     );
     vi.mocked(namespacesRepository.setToolPolicy).mockResolvedValue({
       previous: "allowlist",
+      affected: [],
       namespace: dbNamespace({ tool_policy: "allow_all" }),
     });
 
@@ -150,6 +152,7 @@ describe("namespaces.setToolPolicy implementation", () => {
     );
     vi.mocked(namespacesRepository.setToolPolicy).mockResolvedValue({
       previous: "allow_all",
+      affected: [],
       namespace: dbNamespace({ user_id: "admin-1", tool_policy: "allowlist" }),
     });
 
