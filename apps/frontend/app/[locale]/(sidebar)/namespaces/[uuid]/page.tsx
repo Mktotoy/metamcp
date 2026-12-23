@@ -8,6 +8,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { EditNamespace } from "@/components/edit-namespace";
+import { NamespaceWeightPanel } from "@/components/namespace-weight";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -552,6 +553,8 @@ export default function NamespaceDetailPage({
             </div>
           </div>
         </div>
+
+        <NamespaceWeightPanel namespaceUuid={namespace.uuid} />
 
         {/* Included namespaces */}
         <div className="rounded-lg border p-6">

@@ -4,6 +4,9 @@ import { z } from "zod";
 export const ToolStatusEnum = z.enum(["ACTIVE", "INACTIVE"]);
 export type ToolStatus = z.infer<typeof ToolStatusEnum>;
 
+/** MCP tool annotations (readOnlyHint, destructiveHint, ...), kept as sent. */
+export const ToolAnnotationsSchema = z.record(z.string(), z.unknown());
+
 // Tool schema
 export const ToolSchema = z.object({
   uuid: z.string().uuid(),
@@ -15,6 +18,7 @@ export const ToolSchema = z.object({
     properties: z.record(z.string(), z.any()).optional(),
     required: z.array(z.string()).optional(),
   }),
+  annotations: ToolAnnotationsSchema.nullable().optional(),
   created_at: z.string().datetime(),
   updated_at: z.string().datetime(),
   mcp_server_uuid: z.string().uuid(),
@@ -45,6 +49,7 @@ export const CreateToolRequestSchema = z.object({
         properties: z.record(z.string(), z.any()).optional(),
         required: z.array(z.string()).optional(),
       }),
+      annotations: ToolAnnotationsSchema.optional(),
     }),
   ),
 });
@@ -90,6 +95,7 @@ export const ToolUpsertInputSchema = z.object({
           required: z.array(z.string()).optional(),
         })
         .optional(),
+      annotations: ToolAnnotationsSchema.optional(),
     }),
   ),
   mcpServerUuid: z.string(),
@@ -109,6 +115,7 @@ export const DatabaseToolSchema = z.object({
     properties: z.record(z.string(), z.any()).optional(),
     required: z.array(z.string()).optional(),
   }),
+  annotations: ToolAnnotationsSchema.nullable().optional(),
   created_at: z.date(),
   updated_at: z.date(),
   mcp_server_uuid: z.string(),

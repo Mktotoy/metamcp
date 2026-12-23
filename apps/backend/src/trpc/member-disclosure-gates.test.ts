@@ -109,6 +109,7 @@ const buildNamespacesRouter = () => {
     create: okImpl({ success: true } as never),
     list: okImpl({ namespaces: [] } as never),
     listAll: okImpl({ namespaces: [] } as never),
+    listWeights: okImpl({ success: true, data: [] }),
     get: okImpl({ success: true } as never),
     getTools: okImpl({ tools: [] } as never),
     delete: okImpl({ success: true } as never),

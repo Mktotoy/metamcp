@@ -250,5 +250,12 @@
   "ownershipPrivateNote": "본인만 볼 수 있습니다. 비공개 서버를 담을 수 있지만 공개로 만들 수는 없습니다.",
   "pickerSelectAllVisible": "전체 선택 ({{count}})",
   "pickerClearVisible": "전체 해제",
-  "pickerSelectedCount": "{{count}}개 선택됨"
+  "pickerSelectedCount": "{{count}}개 선택됨",
+  "weight": {
+    "title": "도구 용량",
+    "column": "도구 용량",
+    "tokens": "≈ {{count}} 토큰",
+    "served": "도구 {{total}}개 중 {{served}}개 제공",
+    "help": "AI 클라이언트가 이 네임스페이스에 연결할 때 질문 전에 불러오는 양입니다. 출력 스키마를 제외한 근사값(토큰당 4자)입니다. 간소화 목록을 쓰는 엔드포인트는 도구 네 개만 불러옵니다."
+  }
 }

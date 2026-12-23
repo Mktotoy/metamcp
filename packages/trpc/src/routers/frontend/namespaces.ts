@@ -8,6 +8,7 @@ import {
   GetNamespaceToolsRequestSchema,
   GetNamespaceToolsResponseSchema,
   ListNamespacesResponseSchema,
+  ListNamespaceWeightsResponseSchema,
   RefreshNamespaceToolsRequestSchema,
   RefreshNamespaceToolsResponseSchema,
   SetNamespaceIncludesRequestSchema,
@@ -55,6 +56,9 @@ export const createNamespacesRouter = (
     // Every namespace regardless of owner; reached only through the
     // admin-gated `listAll` procedure below.
     listAll: () => Promise<z.infer<typeof ListNamespacesResponseSchema>>;
+    listWeights: (
+      userId: string,
+    ) => Promise<z.infer<typeof ListNamespaceWeightsResponseSchema>>;
     // `detail`: the namespace response embeds server objects, so it carries
     // the same connection redaction contract as the mcpServers router, decided
     // the same way (`serverDetailLevelOf`, from the verified request context)
@@ -145,6 +149,14 @@ export const createNamespacesRouter = (
       .output(ListNamespacesResponseSchema)
       .query(async () => {
         return await implementations.listAll();
+      }),
+
+    // Protected: the weight of what each namespace serves, for the namespaces
+    // `list` returns to this caller.
+    listWeights: protectedProcedure
+      .output(ListNamespaceWeightsResponseSchema)
+      .query(async ({ ctx }) => {
+        return await implementations.listWeights(ctx.user.id);
       }),
 
     // Protected: Get single namespace by UUID

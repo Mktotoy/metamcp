@@ -76,6 +76,7 @@ export function NamespaceToolPolicyRow({
         if (data.success) {
           utils.frontend.namespaces.get.invalidate({ uuid: namespaceUuid });
           utils.frontend.namespaces.list.invalidate();
+          utils.frontend.namespaces.listWeights.invalidate();
           toast.success(t("namespaces:detail.toolPolicyUpdated"), {
             description: data.message,
           });

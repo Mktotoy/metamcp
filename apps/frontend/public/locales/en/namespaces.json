@@ -250,5 +250,12 @@
   "ownershipPrivateNote": "Only you can see it. It can hold your private servers, but it cannot be public.",
   "pickerSelectAllVisible": "Select all ({{count}})",
   "pickerClearVisible": "Deselect all",
-  "pickerSelectedCount": "{{count}} selected"
+  "pickerSelectedCount": "{{count}} selected",
+  "weight": {
+    "title": "Tool weight",
+    "column": "Tool weight",
+    "tokens": "≈ {{count}} tokens",
+    "served": "{{served}} of {{total}} tools served",
+    "help": "What an AI client loads when it connects to this namespace, before any question. Approximate (4 characters per token), without output schemas. An endpoint in lean listing loads four tools instead."
+  }
 }

@@ -90,6 +90,7 @@ export function NamespaceToolManagement({
 
           // Invalidate the namespace tools query to refresh the data
           utils.frontend.namespaces.getTools.invalidate({ namespaceUuid });
+          utils.frontend.namespaces.listWeights.invalidate();
         } else {
           toast.error(t("namespaces:toolManagement.toolsRefreshFailed"), {
             description: response.message,

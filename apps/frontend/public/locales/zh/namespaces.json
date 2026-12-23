@@ -240,5 +240,12 @@
   "ownershipPrivateNote": "仅您可见。可包含您的私有服务器，但不能设为公开。",
   "pickerSelectAllVisible": "全选（{{count}}）",
   "pickerClearVisible": "全部取消",
-  "pickerSelectedCount": "已选 {{count}} 个"
+  "pickerSelectedCount": "已选 {{count}} 个",
+  "weight": {
+    "title": "工具占用",
+    "column": "工具占用",
+    "tokens": "≈ {{count}} 个 token",
+    "served": "提供 {{total}} 个工具中的 {{served}} 个",
+    "help": "AI 客户端连接此命名空间时、在提问之前加载的内容。为近似值（每个 token 4 个字符），不含输出模式。使用精简列表的端点只加载四个工具。"
+  }
 }
