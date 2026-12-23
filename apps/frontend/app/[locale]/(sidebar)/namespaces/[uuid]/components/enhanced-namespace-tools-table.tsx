@@ -703,9 +703,10 @@ export function EnhancedNamespaceToolsTable({
     }));
   };
 
-  // Generate tool ID for expansion
+  // Row key and expansion ID. Two servers can offer the same tool name, and a
+  // shared key leaves stale rows on screen when the list is filtered.
   const getToolId = (tool: EnhancedNamespaceTool) => {
-    return tool.uuid || `mcp-${tool.name}`;
+    return tool.uuid || `mcp-${tool.serverName}__${tool.name}`;
   };
 
   if (loading) {
