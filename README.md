@@ -830,7 +830,12 @@ For reverse-proxy (nginx) setups with SSE long connections, see [`nginx.conf.exa
 
 ### Administration MCP server
 
-`/admin-mcp` is an MCP server (Streamable HTTP) for administering the gateway from an MCP client. It is off until `ADMIN_MCP_HOSTS` names the hosts it answers on; name only hosts the internet cannot reach. A client authenticates with an **operator-scope admin-plane key** in `Authorization: Bearer`; its owner must be an enabled administrator, checked on every request. A browser session, a `sync` key and a data-plane key are refused.
+`/admin-mcp` is an MCP server (Streamable HTTP) for administering the gateway from an MCP client. It is off until `ADMIN_MCP_HOSTS` names the hosts it answers on; name only hosts the internet cannot reach. It answers only an enabled administrator, checked on every request, who either:
+
+- **signs in with OAuth**: `claude mcp add --transport http relay-admin https://<named host>/admin-mcp`, then `/mcp`. The consent screen says that it grants administration. A client that registers itself is approved once on the OAuth clients page (see `OAUTH_DCR_MODE`). At least one endpoint must have OAuth enabled, or the gateway does not publish its authorization server;
+- or owns the **operator-scope admin-plane key** sent in `Authorization: Bearer`.
+
+The OAuth grant has its own scope, `relay-admin`: it opens no endpoint, and a connector's token does not open `/admin-mcp`. A browser session, a `sync` key and a data-plane key are refused. `ADMIN_PLANE_TOKEN_AUTH_DISABLED=true` closes both ways in.
 
 | tool                             | what it does                                                                                    |
 | -------------------------------- | ----------------------------------------------------------------------------------------------- |

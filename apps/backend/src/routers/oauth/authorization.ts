@@ -1,7 +1,8 @@
-import { isOAuthClientApproved } from "@repo/zod-types";
+import { ADMIN_MCP_OAUTH_SCOPE, isOAuthClientApproved } from "@repo/zod-types";
 import { randomBytes } from "crypto";
 import express from "express";
 
+import { adminMcpConfigured, isAdminMcpResource } from "@/lib/admin-mcp/hosts";
 import { decideAnonymousDenialRow } from "@/lib/audit/anonymous-denial-budget";
 import {
   auditRequestContext,
@@ -205,6 +206,8 @@ function emitConsentDecision(
     httpStatus: number;
     /** Which branch refused, for the denied rows. Omitted on a grant. */
     reason?: string;
+    /** The scope asked for, recorded only for the administration grant. */
+    scope?: string;
   },
 ): void {
   const audit = auditRequestContext(req);
@@ -227,6 +230,9 @@ function emitConsentDecision(
     detail: {
       redirect_uri: params.redirectUri,
       ...(params.reason ? { reason: params.reason } : {}),
+      ...(params.scope === ADMIN_MCP_OAUTH_SCOPE
+        ? { scope: params.scope }
+        : {}),
     },
   });
 }
@@ -297,6 +303,25 @@ function emitClientNotApproved(
   });
 }
 
+const ADMIN_GRANT_REFUSED_ERROR = {
+  error: "access_denied",
+  error_description:
+    "Only an administrator can authorize access to the administration MCP server.",
+};
+
+/**
+ * Whether this user may be granted `scope`. Only the administration scope is
+ * restricted: it needs the surface to be configured and the account to be an
+ * administrator now. `/admin-mcp` reads the role again on every request.
+ */
+async function mayGrantScope(scope: string, userId: string): Promise<boolean> {
+  if (scope !== ADMIN_MCP_OAUTH_SCOPE) return true;
+  return (
+    adminMcpConfigured() &&
+    (await usersRepository.findRoleById(userId)) === "admin"
+  );
+}
+
 /**
  * OAuth 2.0 Authorization Endpoint
  * Handles authorization requests from MCP clients
@@ -311,6 +336,7 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
       state,
       code_challenge,
       code_challenge_method,
+      resource,
     } = req.query;
 
     logger.info("OAuth authorize request:", {
@@ -504,14 +530,20 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
       });
     }
 
+    // Granted scope is server-decided, never taken from req.query — the
+    // requested `scope` above is logged for diagnostics only. See
+    // GRANTED_OAUTH_SCOPE in ./utils. The one other grant is for the
+    // administration MCP server, chosen by the `resource` the client names
+    // (RFC 8707) and refused below to anyone who is not an administrator.
+    const grantedScope = isAdminMcpResource(resource)
+      ? ADMIN_MCP_OAUTH_SCOPE
+      : GRANTED_OAUTH_SCOPE;
+
     // Store OAuth parameters for later use (using the correct client_id)
     const oauthParams: OAuthParams = {
       client_id: finalClientId,
       redirect_uri: redirect_uri as string,
-      // Granted scope is server-decided, never taken from req.query — the
-      // requested `scope` above is logged for diagnostics only. See
-      // GRANTED_OAUTH_SCOPE in ./utils.
-      scope: GRANTED_OAUTH_SCOPE,
+      scope: grantedScope,
       state: state ? (state as string) : undefined,
       code_challenge: code_challenge ? (code_challenge as string) : undefined,
       code_challenge_method: code_challenge_method
@@ -563,6 +595,13 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
       return res.redirect(loginUrl.toString());
     }
 
+    if (!(await mayGrantScope(grantedScope, userId))) {
+      logger.warn(
+        `[oauth] authorize rejected reason=not_admin client=${oauthParams.client_id} user=${userId}`,
+      );
+      return res.status(403).json(ADMIN_GRANT_REFUSED_ERROR);
+    }
+
     // Signed in — and this is the fix. Being signed in is NOT consent.
     //
     // Previously this branch minted an authorization code on the spot for any
@@ -583,7 +622,7 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
     const areq = signConsentRequest({
       client_id: oauthParams.client_id,
       redirect_uri: oauthParams.redirect_uri,
-      scope: GRANTED_OAUTH_SCOPE,
+      scope: grantedScope,
       state: oauthParams.state,
       code_challenge: oauthParams.code_challenge,
       code_challenge_method: oauthParams.code_challenge_method,
@@ -936,6 +975,24 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
       });
     }
 
+    // An administration grant re-reads the role: the request may have been
+    // signed before a demotion.
+    if (!(await mayGrantScope(consentRequest.scope, userId))) {
+      logger.warn(
+        `[oauth] consent rejected reason=not_admin client=${consentRequest.client_id} user=${userId}`,
+      );
+      emitConsentDecision(req, {
+        granted: false,
+        userId,
+        clientId: consentRequest.client_id,
+        redirectUri: consentRequest.redirect_uri,
+        httpStatus: 403,
+        reason: "not_admin",
+        scope: consentRequest.scope,
+      });
+      return res.status(403).json(ADMIN_GRANT_REFUSED_ERROR);
+    }
+
     const redirectUrl = new URL(consentRequest.redirect_uri);
     // RFC 9207: every authorization response (the code below and the
     // access_denied redirect) carries `iss`, the issuer identifier, so a client
@@ -1014,7 +1071,10 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
         {
           client_id: consentRequest.client_id,
           redirect_uri: consentRequest.redirect_uri,
-          scope: GRANTED_OAUTH_SCOPE,
+          scope:
+            consentRequest.scope === ADMIN_MCP_OAUTH_SCOPE
+              ? ADMIN_MCP_OAUTH_SCOPE
+              : GRANTED_OAUTH_SCOPE,
           user_id: userId,
           code_challenge: consentRequest.code_challenge || null,
           code_challenge_method: consentRequest.code_challenge_method || null,
@@ -1074,6 +1134,7 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
       clientId: consentRequest.client_id,
       redirectUri: consentRequest.redirect_uri,
       httpStatus: loopback ? 200 : 302,
+      scope: consentRequest.scope,
     });
 
     if (loopback) {

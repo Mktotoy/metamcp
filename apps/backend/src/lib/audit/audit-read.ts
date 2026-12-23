@@ -17,6 +17,7 @@
 /** Top-level detail keys a row may return. */
 export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   "reason",
+  "scope",
   "run_id",
   "budget_class",
   "policy_widened",
@@ -129,7 +130,12 @@ const UPDATE_DETAIL_KEYS: ReadonlySet<string> = new Set([
  * key_hash through an otherwise allowed old_value or snapshot object.
  */
 const NESTED_DETAIL_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
-  admin_plane: new Set(["key_uuid", "owner_user_id", "scope"]),
+  admin_plane: new Set([
+    "key_uuid",
+    "owner_user_id",
+    "scope",
+    "oauth_client_id",
+  ]),
   old_value: UPDATE_DETAIL_KEYS,
   new_value: UPDATE_DETAIL_KEYS,
   ip_policy: new Set(["mode", "allowed_cidrs"]),

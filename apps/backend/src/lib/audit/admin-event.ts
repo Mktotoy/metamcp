@@ -117,6 +117,9 @@ export function buildAdminAuditEvent(
           ...(adminPlane.scope !== undefined
             ? { scope: adminPlane.scope }
             : {}),
+          ...(adminPlane.oauth_client_id !== undefined
+            ? { oauth_client_id: adminPlane.oauth_client_id }
+            : {}),
         },
       },
     };

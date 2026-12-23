@@ -140,6 +140,13 @@ export function isOAuthClientApproved(
   return client?.approval_status === "approved";
 }
 
+/**
+ * The OAuth scope of a grant for the administration MCP server
+ * (`/admin-mcp`). Shared so the consent screen names what it is about to
+ * approve with the same string the backend grants and checks.
+ */
+export const ADMIN_MCP_OAUTH_SCOPE = "relay-admin";
+
 // OAuth Authorization Code schema
 export const OAuthAuthorizationCodeSchema = z.object({
   code: z.string(),

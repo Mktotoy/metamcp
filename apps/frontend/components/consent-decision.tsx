@@ -1,3 +1,5 @@
+import { ADMIN_MCP_OAUTH_SCOPE } from "@repo/zod-types";
+
 import { Button } from "@/components/ui/button";
 
 /** The fields the backend's /oauth/consent/info returns for the screen. */
@@ -90,6 +92,9 @@ export function ConsentDecision({
         className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
       >
         <p className="font-medium">{t("auth:consentWarning")}</p>
+        {info.scope === ADMIN_MCP_OAUTH_SCOPE ? (
+          <p className="font-medium">{t("auth:consentAdministration")}</p>
+        ) : null}
         <p>{t("auth:consentSuppliedBy")}</p>
         <p>{t("auth:consentActsAsYou")}</p>
         <p className="font-medium">{t("auth:consentNoSharing", { orgName })}</p>
