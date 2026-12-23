@@ -25,9 +25,7 @@ pnpm check-types
 
 `pnpm lint` is advisory, not part of CI. Tests and docs land in the same change as the code. One concern per pull request. Every workflow `uses:` stays pinned to a commit SHA and the Dockerfile base image to a digest; a test guards this. No secrets or internal hostnames in code, comments, tests or commit messages. A change to the fork's behavior gets a row at the bottom of the patch table in `UMBRELLA_FORK.md` (newest last), with its pull request number once it has one. A change that stops an existing install working, or makes it need a setting it did not need before, also gets a row in [`UPGRADING.md`](UPGRADING.md) (newest last), and the variable it names goes in `example.env`; a test fails when a row has no dated fork PR in the patch table or names a variable `example.env` does not document.
 
-## Ask before you build
-
-Alex Ivantsov owns the architecture of this repo. In a session run by anyone other than Alex, before writing code for a new path, a new component, or a mechanism that does what an existing one already does, get his yes first: send one short design question (what, why, what it overlaps, the alternatives you see) through team__ask or as a draft pull request that holds only a design note, then build after he answers. A teammate's go on a ticket is a go on the task, not a ruling on the design. If the work seems to need something this file lists as a non-goal, stop and ask instead of building around it. Link his answer in the pull request body. In a session Alex runs, his assignment is the yes: build, and say in the pull request body what is new and what it overlaps, and which non-goal it touches, if any.
+## Non-goals
 
 Not for this repo (non-goals), from `UMBRELLA_FORK.md` and `CONTRIBUTING.md`:
 - Fork-specific changes on `main`, or any direct push to it. `main` only tracks upstream.

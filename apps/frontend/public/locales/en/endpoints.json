@@ -191,5 +191,20 @@
   "requireScopedApiKey": "Require Endpoint-Scoped API Keys",
   "requireScopedApiKeyDescription": "Only accept API keys scoped to this endpoint; reject gateway-wide (unscoped) keys. Applies to API-key auth only — OAuth access is unaffected.",
   "restrictedLabel": "Restrict to access groups",
-  "restrictedDescription": "When on, only administrators and members of a mapped access group reach this endpoint, whether they sign in with OAuth or use an API key they own. A key with no owner is refused. This does not change the endpoint-scoped key requirement above, which is a separate switch."
+  "restrictedDescription": "When on, only administrators and members of a mapped access group reach this endpoint, whether they sign in with OAuth or use an API key they own. A key with no owner is refused. This does not change the endpoint-scoped key requirement above, which is a separate switch.",
+  "skills": {
+    "title": "Skills",
+    "description": "Serve a folder of Agent Skills to MCP clients, at the address of this endpoint ending in /skills. Off by default; the endpoint's other addresses do not change.",
+    "rootMissing": "This gateway has no skills root (MCP_SKILLS_ROOT), so no endpoint can serve skills.",
+    "enable": "Serve skills",
+    "directory": "Folder",
+    "directoryHelp": "Relative to the gateway's skills root. It holds one folder per skill, each with a SKILL.md.",
+    "directoryInvalid": "Enter a relative folder path, such as team/skills.",
+    "served": "Skills served:",
+    "save": "Save skills",
+    "saved": "Skills settings saved",
+    "saveFailed": "Skills settings could not be saved",
+    "loading": "Loading skills settings...",
+    "loadFailed": "The skills settings could not be read."
+  }
 }

@@ -67,6 +67,9 @@ vi.mock("./public-metamcp/openapi", async () => ({
 vi.mock("./public-metamcp/admin", async () => ({
   default: (await import("express")).Router(),
 }));
+vi.mock("./public-metamcp/skills", async () => ({
+  default: (await import("express")).Router(),
+}));
 vi.mock("./public-metamcp/sse", async () => ({
   default: (await import("express")).Router(),
 }));

@@ -191,5 +191,20 @@
   "requireScopedApiKey": "Exiger des clés API limitées au point d'accès",
   "requireScopedApiKeyDescription": "N'accepter que les clés API limitées à ce point d'accès ; refuser les clés globales à la passerelle (sans portée). S'applique uniquement à l'authentification par clé API : l'accès OAuth n'est pas concerné.",
   "restrictedLabel": "Restreindre aux groupes d'accès",
-  "restrictedDescription": "Lorsque c'est activé, seuls les administrateurs et les membres d'un groupe d'accès rattaché atteignent ce point d'accès, qu'ils se connectent par OAuth ou utilisent une clé API qui leur appartient. Une clé sans propriétaire est refusée. Cela ne modifie pas l'exigence de clé limitée au point d'accès ci-dessus, qui est un réglage distinct."
+  "restrictedDescription": "Lorsque c'est activé, seuls les administrateurs et les membres d'un groupe d'accès rattaché atteignent ce point d'accès, qu'ils se connectent par OAuth ou utilisent une clé API qui leur appartient. Une clé sans propriétaire est refusée. Cela ne modifie pas l'exigence de clé limitée au point d'accès ci-dessus, qui est un réglage distinct.",
+  "skills": {
+    "title": "Skills",
+    "description": "Servir un dossier de skills aux clients MCP, à l'adresse de ce point d'accès terminée par /skills. Désactivé par défaut ; les autres adresses du point d'accès ne changent pas.",
+    "rootMissing": "Cette passerelle n'a pas de dossier racine de skills (MCP_SKILLS_ROOT) : aucun point d'accès ne peut en servir.",
+    "enable": "Servir des skills",
+    "directory": "Dossier",
+    "directoryHelp": "Relatif au dossier racine de skills de la passerelle. Il contient un dossier par skill, chacun avec un SKILL.md.",
+    "directoryInvalid": "Saisissez un chemin de dossier relatif, par exemple equipe/skills.",
+    "served": "Skills servies :",
+    "save": "Enregistrer les skills",
+    "saved": "Réglages des skills enregistrés",
+    "saveFailed": "Les réglages des skills n'ont pas pu être enregistrés",
+    "loading": "Chargement des réglages des skills...",
+    "loadFailed": "Les réglages des skills n'ont pas pu être lus."
+  }
 }

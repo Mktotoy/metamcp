@@ -112,7 +112,7 @@ vi.mock("../lib/health-upstream", () => ({
   isAdminHealthRequest: vi.fn().mockResolvedValue(false),
 }));
 
-// The four transport routers, as the real ones declare their routes: explicit
+// The five transport routers, as the real ones declare their routes: explicit
 // methods per path (so Express answers an OPTIONS itself, with `Allow`), the
 // exact-path liveness route next to the data-plane ones.
 vi.mock("./public-metamcp/streamable-http", async () => {
@@ -127,6 +127,11 @@ vi.mock("./public-metamcp/sse", async () => {
   const router = (await import("express")).Router();
   router.get("/:endpoint_name/sse", h.stub("sse.get"));
   router.post("/:endpoint_name/message", h.stub("sse.message"));
+  return { default: router };
+});
+vi.mock("./public-metamcp/skills", async () => {
+  const router = (await import("express")).Router();
+  router.all("/:endpoint_name/skills", h.stub("skills"));
   return { default: router };
 });
 vi.mock("./public-metamcp/openapi", async () => {
@@ -549,6 +554,7 @@ describe("enforce", () => {
     ["OPTIONS", "/metamcp/ep/mcp"],
     ["GET", "/metamcp/ep/sse"],
     ["POST", "/metamcp/ep/message"],
+    ["POST", "/metamcp/ep/skills"],
     ["POST", "/metamcp/ep/api/some_tool"],
     ["GET", "/metamcp/ep/api/openapi.json"],
     ["POST", "/metamcp/ep/admin/reset-errors"],

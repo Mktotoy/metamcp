@@ -12,7 +12,9 @@ export default defineConfig({
   keepNames: true,
   minify: false,
   external: [
+    "@modelcontextprotocol/node",
     "@modelcontextprotocol/sdk",
+    "@modelcontextprotocol/server",
     "@repo/trpc",
     "@repo/zod-types",
     "@trpc/server",

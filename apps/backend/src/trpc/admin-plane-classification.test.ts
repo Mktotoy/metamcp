@@ -61,6 +61,7 @@ const ROUTERS = [
   "logs",
   "accessGroups",
   "endpointPresentation",
+  "endpointSkills",
   "audit",
 ];
 const appRouter = createAppRouter({
@@ -150,7 +151,9 @@ describe("classification", () => {
     // 111 to 112.
     // TEST-EDIT (bulk tool status): namespaces.bulkUpdateToolStatus
     // (human-only), 112 to 113.
-    expect(ALL).toHaveLength(113);
+    // TEST-EDIT (skills endpoint): endpointSkills.get and set (human-only),
+    // 113 to 115.
+    expect(ALL).toHaveLength(115);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {

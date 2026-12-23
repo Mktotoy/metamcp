@@ -3,6 +3,7 @@ import { createApiKeysRouter } from "./api-keys";
 import { createAuditRouter } from "./audit";
 import { createConfigRouter } from "./config";
 import { createEndpointPresentationRouter } from "./endpoint-presentation";
+import { createEndpointSkillsRouter } from "./endpoint-skills";
 import { createEndpointsRouter } from "./endpoints";
 import { createLogsRouter } from "./logs";
 import { createMcpCatalogRouter } from "./mcp-catalog";
@@ -28,6 +29,7 @@ export { createConfigRouter };
 export { createLogsRouter };
 export { createAccessGroupsRouter };
 export { createEndpointPresentationRouter };
+export { createEndpointSkillsRouter };
 
 export const createFrontendRouter = (implementations: {
   mcpServers: Parameters<typeof createMcpServersRouter>[0];
@@ -44,6 +46,7 @@ export const createFrontendRouter = (implementations: {
   logs: Parameters<typeof createLogsRouter>[0];
   accessGroups: Parameters<typeof createAccessGroupsRouter>[0];
   endpointPresentation: Parameters<typeof createEndpointPresentationRouter>[0];
+  endpointSkills: Parameters<typeof createEndpointSkillsRouter>[0];
   audit: Parameters<typeof createAuditRouter>[0];
 }) => {
   return {
@@ -63,6 +66,7 @@ export const createFrontendRouter = (implementations: {
     endpointPresentation: createEndpointPresentationRouter(
       implementations.endpointPresentation,
     ),
+    endpointSkills: createEndpointSkillsRouter(implementations.endpointSkills),
     audit: createAuditRouter(implementations.audit),
   };
 };

@@ -121,6 +121,7 @@ Grouped by the property they defend. Every entry maps to one or more fork PRs do
 
 - **Endpoint presentation**: a title and a short instructions paragraph that every client receives at `initialize`, and an option to leave output schemas out of `tools/list`, set per endpoint by a human administrator from the endpoint's edit dialog. Ships inert: an endpoint with no settings is served exactly as before, and `MCP_ENDPOINT_PRESENTATION=off` turns the feature off for every endpoint. See [Endpoint presentation](#endpoint-presentation).
 - **Lean tool listing**: an endpoint can list four tools (`search_tools`, `describe_tool`, `call_tool`, `call_write_tool`) instead of its whole catalog, for clients that load every tool definition into context up front. Search and describe read the same policy-filtered listing a normal client gets, and both call tools run the real tool through the same middleware chain as a direct call, so audit, overrides, the retired-tool redirect and the namespace policy apply to the real tool name. It is opt-in per endpoint, meant for a separate "lean twin" endpoint and never for an existing one, and `MCP_LEAN_LISTING=off` turns it off. See [Lean tool listing](#lean-tool-listing).
+- **Skills**: an endpoint can serve a folder of Agent Skills to MCP clients at `/metamcp/<name>/skills`, a route separate from its other addresses. Off by default. See [Skills](#skills).
 
 ## Security
 
@@ -438,6 +439,7 @@ Lazy recovery takes part in the ceiling under the rule "evict, never refuse" (ru
 | `MCP_TOOL_CALL_CANCEL` | on | Passes a consumer's explicit `notifications/cancelled` through to the backend request, and sends the backend a cancel when a progressing call is ended by the total timeout. `off`, `false` or `0` disables both. Closing a consumer's connection never cancels a backend call, with or without this. Same restart rule as above. |
 | `MCP_ENDPOINT_PRESENTATION` | on | Per-endpoint presentation (title, instructions, output-schema trim; see [Endpoint presentation](#endpoint-presentation)). `off`, `false` or `0` makes every session, new or recovered, be served exactly as if no endpoint had settings, whatever is stored and whatever a persisted session pinned. It is read at call time but the environment only changes with a restart, and a client already holding a trimmed tool list keeps it until it reconnects. |
 | `MCP_LEAN_LISTING` | on | The lean tool listing (see [Lean tool listing](#lean-tool-listing)). `off`, `false` or `0` makes every session, new or recovered, that would have been lean be served the full tool list instead, with its title, instructions and output-schema setting unchanged; it is narrower than `MCP_ENDPOINT_PRESENTATION`, which turns the whole of presentation off. Read at call time but the environment only changes with a restart. A client that is still holding the lean tool list gets `Invalid tool name format` for the four meta tools until it reconnects, and a client that does not honour re-initialization needs a manual reconnect. |
+| `MCP_SKILLS_ROOT` | unset | Absolute path of the folder under which endpoints may serve skills (see [Skills](#skills)). Unset or relative: no endpoint serves skills, whatever is stored. |
 | `MCP_RECONNECT_BACKOFF_INITIAL_MS` / `_MAX_MS` / `_MULTIPLIER` | `1000` / `30000` / `2` | Exponential reconnect backoff schedule (with jitter). |
 | `MCP_RECOVERY_RESET_THRESHOLD_MS` | `300000` (5m) | Recent-success window within which a transport drop resets the circuit breaker. |
 
@@ -566,6 +568,22 @@ Properties worth stating plainly:
 - **Capabilities do not change**, so the capability hash that gates lazy session recovery is untouched and no persisted session is invalidated by this feature.
 
 Rate limits are a property of the endpoint, not of presentation. An endpoint created through the admin UI (or `endpoints.create` with no explicit setting) gets a per-credential limiter by default, 600 requests per 60 seconds per credential, which counts HTTP requests of every kind, `tools/list` included; an endpoint whose limiter is switched off has none.
+
+### Skills
+
+An endpoint can serve Agent Skills through the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) at `/metamcp/<name>/skills`. To turn it on:
+
+1. Mount a folder read-only in the container and set `MCP_SKILLS_ROOT` to its path.
+2. In the endpoint's edit dialog, **Skills** panel, enter a folder under that root and switch it on. The folder holds one folder per skill, each with a `SKILL.md`.
+3. Add the `/skills` address to the client as an MCP server of its own, with the same key or OAuth sign-in as `/mcp`.
+
+- **The other addresses do not change.** `/mcp`, `/sse` and `/api` keep SDK 1.x and answer as before, `server/discover` included. The skills route uses the official SDK 2.x, because skills need MCP revision 2026-07-28.
+- **Same access as `/mcp`**: same authentication, access groups and rate limits. Every caller of the endpoint sees every skill of its folder. An endpoint with skills off answers 404 to an authenticated caller.
+- **Only the chosen folder.** A path outside the root is refused, symbolic links included, and a skill that contains a link is left out; the panel says which skills are left out and why.
+- **Names.** A skill is `skill://<endpoint>/<skill>/SKILL.md`, so endpoints never share a URI. Claude Code names it `/<server>:<skill>`.
+- **Updates.** The folder is read again on a request, at most every 30 seconds. An edited file is refused until then, because it no longer matches its published digest.
+- **Human administrators only** can change the setting, and each change is audited (`endpoint.skills.set`). Skills are instructions a model follows: serve only folders whose authors you trust.
+- **Not relayed:** the skills of upstream MCP servers.
 
 ### Lean tool listing
 

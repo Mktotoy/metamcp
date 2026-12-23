@@ -116,6 +116,9 @@ vi.mock("./public-metamcp/streamable-http", async () => {
   });
   return { default: router };
 });
+vi.mock("./public-metamcp/skills", async () => ({
+  default: (await import("express")).Router(),
+}));
 vi.mock("./public-metamcp/sse", async () => ({
   default: (await import("express")).Router(),
 }));

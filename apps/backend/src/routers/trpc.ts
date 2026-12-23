@@ -14,6 +14,7 @@ import { apiKeysImplementations } from "../trpc/api-keys.impl";
 import { auditImplementations } from "../trpc/audit.impl";
 import { configImplementations } from "../trpc/config.impl";
 import { endpointPresentationImplementations } from "../trpc/endpoint-presentation.impl";
+import { endpointSkillsImplementations } from "../trpc/endpoint-skills.impl";
 import { endpointsImplementations } from "../trpc/endpoints.impl";
 import { logsImplementations } from "../trpc/logs.impl";
 import { mcpCatalogImplementations } from "../trpc/mcp-catalog.impl";
@@ -53,6 +54,7 @@ export const appRouter = createAppRouter({
     logs: logsImplementations,
     accessGroups: accessGroupsImplementations,
     endpointPresentation: endpointPresentationImplementations,
+    endpointSkills: endpointSkillsImplementations,
     audit: auditImplementations,
   },
 });
