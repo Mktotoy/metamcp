@@ -143,9 +143,13 @@ export const toolsTable = pgTable(
         required?: string[];
       }>()
       .notNull(),
-    // MCP tool annotations as the upstream server reported them (readOnlyHint,
-    // destructiveHint...). Null until the next refresh of a server that sent any.
+    // MCP tool annotations as the server itself reported them (readOnlyHint,
+    // destructiveHint...), never a namespace's overrides (migration 0050).
     annotations: jsonb("annotations").$type<Record<string, unknown>>(),
+    // The last complete listing of the server written to this table that had
+    // this tool. A listing identical to the previous one is not written, so
+    // this dates a change, not a poll: a tool is gone from its server when its
+    // value is older than the newest one of that server.
     last_seen_at: timestamp("last_seen_at", { withTimezone: true }),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()

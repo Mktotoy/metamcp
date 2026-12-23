@@ -9,9 +9,13 @@ import { db } from "../index";
 import { namespaceToolMappingsTable, toolsTable } from "../schema";
 import type { DbExecutor } from "./db-executor";
 
-/** The rows an upsert writes, one per listed tool. */
-function toolRows(input: ToolUpsertInput) {
-  const now = new Date();
+/**
+ * The rows an upsert writes, one per listed tool. `seenAt` is set only when
+ * the list is the server's own complete listing (syncTools): the other writers
+ * send a partial list, or one a namespace filtered, and stamping it would make
+ * every tool left out look gone.
+ */
+function toolRows(input: ToolUpsertInput, seenAt?: Date) {
   return input.tools.map((tool) => ({
     name: tool.name,
     description: tool.description || "",
@@ -20,7 +24,7 @@ function toolRows(input: ToolUpsertInput) {
       ...tool.inputSchema,
     },
     annotations: tool.annotations ?? null,
-    last_seen_at: now,
+    last_seen_at: seenAt,
     mcp_server_uuid: input.mcpServerUuid,
   }));
 }
@@ -28,16 +32,24 @@ function toolRows(input: ToolUpsertInput) {
 /**
  * What an upsert changes on a tool that already exists. The row keeps its
  * uuid, so every namespace mapping row that references it stays attached.
+ *
+ * Only the server's own listing decides annotations: there, none means none.
+ * Another writer that sends none keeps the stored ones.
  */
-function upsertOnConflict() {
+function upsertOnConflict(fromServerListing: boolean) {
   return {
     target: [toolsTable.mcp_server_uuid, toolsTable.name],
     set: {
       description: sql`excluded.description`,
       toolSchema: sql`excluded.tool_schema`,
-      // A caller that does not send annotations (older paths) keeps the stored ones.
-      annotations: sql`coalesce(excluded.annotations, tools.annotations)`,
-      last_seen_at: sql`excluded.last_seen_at`,
+      ...(fromServerListing
+        ? {
+            annotations: sql`excluded.annotations`,
+            last_seen_at: sql`excluded.last_seen_at`,
+          }
+        : {
+            annotations: sql`coalesce(excluded.annotations, ${toolsTable.annotations})`,
+          }),
       updated_at: new Date(),
     },
   };
@@ -72,7 +84,7 @@ export class ToolsRepository {
     return await (executor ?? db)
       .insert(toolsTable)
       .values(toolRows(input))
-      .onConflictDoUpdate(upsertOnConflict())
+      .onConflictDoUpdate(upsertOnConflict(false))
       .returning();
   }
 
@@ -180,8 +192,8 @@ export class ToolsRepository {
 
       const upserted = await tx
         .insert(toolsTable)
-        .values(toolRows(input))
-        .onConflictDoUpdate(upsertOnConflict())
+        .values(toolRows(input, new Date()))
+        .onConflictDoUpdate(upsertOnConflict(true))
         .returning();
 
       return { upserted, deleted };

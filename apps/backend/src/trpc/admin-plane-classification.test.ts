@@ -146,7 +146,9 @@ describe("classification", () => {
     // of endpoints, namespaces and mcpServers), 94 to 100; the Mktotoy fork adds three server-side upstream OAuth procedures, 103; then the OpenAPI builder adds previewOpenApi and createFromOpenApi, 105, and getOpenApi and updateFromOpenApi, 107; the MCP catalog adds mcpCatalog.search (human-only, read-only), 108; the namespace includes add getIncludes and setIncludes (human-only), 110.
     // TEST-EDIT (reauth badge): frontend.oauth.reauthNeeded, a read of the
     // stored grant state, added to the human-only set: 110 to 111.
-    expect(ALL).toHaveLength(111);
+    // TEST-EDIT (tool inventory): namespaces.listWeights (human-only, read-only),
+    // 111 to 112.
+    expect(ALL).toHaveLength(112);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {
