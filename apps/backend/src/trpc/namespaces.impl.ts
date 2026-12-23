@@ -7,6 +7,7 @@ import {
   GetNamespaceToolsRequestSchema,
   GetNamespaceToolsResponseSchema,
   ListNamespacesResponseSchema,
+  ListNamespaceWeightsResponseSchema,
   RefreshNamespaceToolsRequestSchema,
   RefreshNamespaceToolsResponseSchema,
   SetNamespaceToolPolicyRequestSchema,
@@ -33,6 +34,7 @@ import {
   mcpServersRepository,
   namespaceMappingsRepository,
   namespacesRepository,
+  namespaceWeightsRepository,
   toolsRepository,
 } from "../db/repositories";
 import { OwnershipRefusal } from "../db/repositories/ownership-invariant";
@@ -225,6 +227,25 @@ export const namespacesImplementations = {
         success: false as const,
         data: [],
         message: "Failed to fetch namespaces",
+      };
+    }
+  },
+
+  // The weight of what each namespace `list` returns serves.
+  listWeights: async (
+    userId: string,
+  ): Promise<z.infer<typeof ListNamespaceWeightsResponseSchema>> => {
+    try {
+      return {
+        success: true as const,
+        data: await namespaceWeightsRepository.listAccessibleToUser(userId),
+      };
+    } catch (error) {
+      logger.error("Error measuring namespaces:", describeDbError(error));
+      return {
+        success: false as const,
+        data: [],
+        message: "Failed to measure namespaces",
       };
     }
   },

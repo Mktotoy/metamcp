@@ -250,5 +250,12 @@
   "ownershipPrivateNote": "Visible seulement par vous. Un espace privé peut contenir vos serveurs privés, mais jamais être public.",
   "pickerSelectAllVisible": "Tout sélectionner ({{count}})",
   "pickerClearVisible": "Tout désélectionner",
-  "pickerSelectedCount": "{{count}} sélectionné(s)"
+  "pickerSelectedCount": "{{count}} sélectionné(s)",
+  "weight": {
+    "title": "Poids des outils",
+    "column": "Poids des outils",
+    "tokens": "≈ {{count}} tokens",
+    "served": "{{served}} outils servis sur {{total}}",
+    "help": "Ce qu'un client IA charge en se connectant à cet espace, avant toute question. Valeur approchée (4 caractères par token), sans les schémas de sortie. Un point d'accès en liste allégée ne charge que quatre outils."
+  }
 }

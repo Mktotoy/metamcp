@@ -36,6 +36,7 @@ interface MCPTool {
     properties?: Record<string, unknown>;
     required?: string[];
   };
+  annotations?: Record<string, unknown>;
 }
 
 // Type for the tools/list response
@@ -142,6 +143,7 @@ export function ToolManagement({
             name: tool.name,
             description: tool.description || undefined,
             inputSchema: tool.inputSchema || { type: "object" as const },
+            annotations: tool.annotations,
           }));
 
           saveToolsMutation.mutate({

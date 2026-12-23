@@ -344,6 +344,13 @@
       "when": 1788652800000,
       "tag": "0049_namespace_includes",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1788739200000,
+      "tag": "0050_tool_inventory",
+      "breakpoints": true
     }
   ]
 }

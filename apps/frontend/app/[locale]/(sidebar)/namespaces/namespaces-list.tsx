@@ -22,6 +22,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import {
+  NamespaceWeightCell,
+  useNamespaceWeights,
+} from "@/components/namespace-weight";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +68,8 @@ export function NamespacesList() {
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const weights = useNamespaceWeights();
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -187,6 +193,25 @@ export function NamespacesList() {
           </div>
         );
       },
+    },
+    {
+      id: "weight",
+      accessorFn: (namespace) => weights.get(namespace.uuid)?.servedChars ?? 0,
+      enableGlobalFilter: false,
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            {t("namespaces:weight.column")}
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <NamespaceWeightCell weight={weights.get(row.original.uuid)} />
+      ),
     },
     {
       accessorKey: "created_at",

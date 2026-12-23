@@ -5,9 +5,7 @@ import {
   McpServerSchema,
   McpServerStatusEnum,
 } from "./mcp-servers.zod";
-import { ToolSchema, ToolStatusEnum } from "./tools.zod";
-
-const ToolAnnotationsSchema = z.record(z.string(), z.unknown());
+import { ToolAnnotationsSchema, ToolSchema, ToolStatusEnum } from "./tools.zod";
 
 /**
  * How a namespace treats a tool that has NO namespace_tool_mappings row
@@ -242,6 +240,31 @@ export const RefreshNamespaceToolsRequestSchema = z.object({
   ),
 });
 
+// How much the tools a namespace serves weigh in an MCP client's context.
+// `chars` counts the characters of the served definitions (name, description,
+// input schema, annotations), from the stored catalog: output schemas are not
+// stored, so they are not counted.
+const ToolWeightSchema = z.object({
+  tools: z.number().int().nonnegative(),
+  servedTools: z.number().int().nonnegative(),
+  servedChars: z.number().int().nonnegative(),
+});
+
+export const NamespaceWeightSchema = ToolWeightSchema.extend({
+  namespaceUuid: z.string(),
+  servers: z.array(
+    ToolWeightSchema.extend({ serverUuid: z.string(), serverName: z.string() }),
+  ),
+});
+
+export const ListNamespaceWeightsResponseSchema = z.object({
+  success: z.boolean(),
+  data: z.array(NamespaceWeightSchema),
+  message: z.string().optional(),
+});
+
+export type NamespaceWeight = z.infer<typeof NamespaceWeightSchema>;
+
 // Set a namespace's tool policy (admin only). Flipping to `allowlist` hides
 // every tool that has no ACTIVE row in the namespace at once; setting
 // `allow_all` again is the rollback.
@@ -414,6 +437,7 @@ export const DatabaseNamespaceToolSchema = z.object({
     type: z.literal("object"),
     properties: z.record(z.string(), z.any()).optional(),
   }),
+  annotations: ToolAnnotationsSchema.nullable().optional(),
   created_at: z.date(),
   updated_at: z.date(),
   mcp_server_uuid: z.string(),

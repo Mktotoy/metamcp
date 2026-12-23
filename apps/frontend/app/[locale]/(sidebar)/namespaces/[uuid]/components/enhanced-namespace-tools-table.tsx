@@ -164,6 +164,7 @@ export function EnhancedNamespaceToolsTable({
           toast.success(t("namespaces:enhancedToolsTable.toolStatusUpdated"));
           // Invalidate the namespace tools query to refresh the data
           utils.frontend.namespaces.getTools.invalidate({ namespaceUuid });
+          utils.frontend.namespaces.listWeights.invalidate();
         } else {
           toast.error(
             t("namespaces:enhancedToolsTable.toolStatusUpdateFailed"),
@@ -188,6 +189,7 @@ export function EnhancedNamespaceToolsTable({
           );
           // Invalidate the namespace tools query to refresh the data
           utils.frontend.namespaces.getTools.invalidate({ namespaceUuid });
+          utils.frontend.namespaces.listWeights.invalidate();
         } else {
           toast.error(
             t("namespaces:enhancedToolsTable.toolOverridesUpdateFailed"),

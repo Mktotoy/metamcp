@@ -3,13 +3,14 @@ import crypto from "crypto";
 /**
  * The subset of a tool definition that participates in the sync hash.
  * A backend can change a tool's schema or description WITHOUT renaming it
- * (e.g. a new required arg, a reworded description), so all three fields —
+ * (e.g. a new required arg, a reworded description), so every field here —
  * not just the name — must feed the hash or such a change never resyncs.
  */
 export interface ToolDefinition {
   name: string;
   description?: string | null;
   inputSchema?: unknown;
+  annotations?: unknown;
 }
 
 /**
@@ -59,6 +60,8 @@ export class ToolsSyncCache {
         name: tool.name,
         description: tool.description ?? null,
         inputSchema: tool.inputSchema ?? null,
+        // Only when sent: a tool without annotations hashes as it always did.
+        ...(tool.annotations ? { annotations: tool.annotations } : {}),
       }))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((tool) => stableStringify(tool))
