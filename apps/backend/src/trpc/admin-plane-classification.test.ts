@@ -27,7 +27,7 @@ vi.mock("@/utils/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-const { BUDGETED_ACTIONS, budgetClassOf } = await import(
+const { BUDGETED_ACTIONS, budgetClassOf, isGrantChange } = await import(
   "../lib/admin-plane-budget"
 );
 const { buildAdminAuditEvent } = await import("../lib/audit/admin-event");
@@ -160,7 +160,8 @@ describe("classification", () => {
     expect([...ADMIN_PLANE_OPERATOR_MUTATIONS].sort()).toEqual(fromRouter);
     // TEST-EDIT (key powers): four operator mutations added, 21 to 25.
     // TEST-EDIT (SPEC, topology removal): three removals added, 25 to 28.
-    expect(fromRouter).toHaveLength(28);
+    // TEST-EDIT (admin MCP): namespaces.bulkUpdateToolStatus, 28 to 29.
+    expect(fromRouter).toHaveLength(29);
   });
 
   it.each([...ADMIN_PLANE_OPERATOR_MUTATIONS])(
@@ -328,6 +329,7 @@ describe("budget classes", () => {
     "frontend.namespaces.setToolPolicy": ["namespace.tool_policy"],
     "frontend.namespaces.update": ["namespace.update"],
     "frontend.namespaces.updateToolStatus": ["namespace.tool_status"],
+    "frontend.namespaces.bulkUpdateToolStatus": ["namespace.tool_status_bulk"],
     // TEST-EDIT (SPEC, topology removal): the actions the three removals write.
     "frontend.endpoints.remove": ["endpoint.delete"],
     "frontend.mcpServers.remove": ["mcpserver.delete"],
@@ -349,7 +351,6 @@ describe("budget classes", () => {
     "namespace.includes",
     "namespace.server_status",
     "namespace.tool_overrides",
-    "namespace.tool_status_bulk",
   ];
 
   // Modules, beside the implementation files, that write an operator
@@ -428,6 +429,14 @@ describe("budget classes", () => {
     expect(budgetClassOf("namespace.tool_status", { status: "INACTIVE" })).toBe(
       "tighten",
     );
+    for (const [status, budgetClass, grant] of [
+      ["ACTIVE", "loosen", true],
+      ["INACTIVE", "tighten", false],
+    ] as const) {
+      const action = "namespace.tool_status_bulk";
+      expect(budgetClassOf(action, { status })).toBe(budgetClass);
+      expect(isGrantChange(action, budgetClass)).toBe(grant);
+    }
     expect(budgetClassOf("endpoint.create", { restricted: false })).toBe(
       "loosen",
     );

@@ -258,6 +258,10 @@ export const ADMIN_PLANE_SYNC_PROCEDURES: ReadonlySet<string> = new Set([
  *    for rollback of the acting key's own restriction.
  *    The broad `.delete` of each stays human-only: each cascades through
  *    everything that depends on the row.
+ *  - The two procedures the administration MCP server needs beyond these
+ *    (contract 5): `namespaces.listWeights`, a read, and
+ *    `namespaces.bulkUpdateToolStatus`, `updateToolStatus` over many tools in
+ *    one audited change. Switching on in bulk spends a grant.
  *
  * Every change an operator key makes carries a `reason` (see
  * `changeContextOf`), is counted against the key's change budget and is
@@ -299,7 +303,9 @@ export const ADMIN_PLANE_OPERATOR_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.endpoints.update",
   "frontend.mcpServers.removalImpact",
   "frontend.mcpServers.remove",
+  "frontend.namespaces.bulkUpdateToolStatus",
   "frontend.namespaces.create",
+  "frontend.namespaces.listWeights",
   "frontend.namespaces.refreshTools",
   "frontend.namespaces.removalImpact",
   "frontend.namespaces.remove",
@@ -340,6 +346,7 @@ export const ADMIN_PLANE_OPERATOR_MUTATIONS: ReadonlySet<string> = new Set([
   "frontend.mcpServers.remove",
   "frontend.mcpServers.resetErrors",
   "frontend.mcpServers.update",
+  "frontend.namespaces.bulkUpdateToolStatus",
   "frontend.namespaces.create",
   "frontend.namespaces.refreshTools",
   "frontend.namespaces.remove",
@@ -391,11 +398,9 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.mcpServers.get",
   "frontend.mcpServers.listAll",
   "frontend.mcpServers.reconnect",
-  "frontend.namespaces.bulkUpdateToolStatus",
   "frontend.namespaces.delete",
   "frontend.namespaces.getIncludes",
   "frontend.namespaces.listAll",
-  "frontend.namespaces.listWeights",
   "frontend.namespaces.setIncludes",
   "frontend.namespaces.updateServerStatus",
   "frontend.namespaces.updateToolOverrides",
@@ -435,8 +440,9 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
  *    `confirmations` field (ADMIN_PLANE_OPERATOR_CONFIRMATIONS).
  *  - 4: the leaf-only topology removals (`endpoints`, `namespaces` and
  *    `mcpServers` `.removalImpact` and `.remove`) and their confirmations.
+ *  - 5: `namespaces.listWeights` and `namespaces.bulkUpdateToolStatus`.
  */
-export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 4;
+export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 5;
 
 /**
  * The fields beyond `reason` an operator change must carry, by procedure,

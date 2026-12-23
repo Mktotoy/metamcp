@@ -393,7 +393,7 @@ describe("the grant sub-limit", () => {
   // TEST-EDIT (SPEC, R-3): the list gains "namespace.tool_policy", so one write
   // that widens a whole namespace keeps the cap a loosening change had before
   // the topology classes joined the loosen limit.
-  it("names the seven grant actions, and no other", () => {
+  it("names the eight grant actions, and no other", () => {
     expect([...GRANT_ACTIONS].sort()).toEqual([
       "apikey.create",
       "apikey.ip_policy.set",
@@ -402,6 +402,7 @@ describe("the grant sub-limit", () => {
       "group.endpoint.add",
       "group.member.add",
       "namespace.tool_policy",
+      "namespace.tool_status_bulk",
     ]);
   });
 

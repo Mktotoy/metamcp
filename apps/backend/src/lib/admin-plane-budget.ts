@@ -250,6 +250,8 @@ const ACTION_CLASSES: Readonly<
   // Switching a tool on is new access; switching one off takes it away.
   "namespace.tool_status": (detail) =>
     detail.status === "INACTIVE" ? "tighten" : "loosen",
+  "namespace.tool_status_bulk": (detail) =>
+    detail.status === "INACTIVE" ? "tighten" : "loosen",
   // allow_all serves every tool without a row; allowlist serves only listed
   // ones. Switching to allow_all widens what callers reach.
   "namespace.tool_policy": (detail) =>
@@ -311,7 +313,7 @@ export const BUDGETED_ACTIONS: readonly string[] = Object.keys(ACTION_CLASSES);
  * tools of a namespace: a new or re-activated key, a widened IP policy, a group
  * member, an endpoint added to a group, an endpoint un-restricted, a namespace
  * switched to `allow_all` (one write that serves every tool without a row to
- * every caller). A change of one of these actions that is counted `loosen` is a
+ * every caller), many tools switched on at once. A change of one of these actions that is counted `loosen` is a
  * grant, and counts against the grant limit as well as the loosen one; the same
  * change narrowed (an IP policy that admits no new address, an endpoint
  * restricted, a namespace switched to `allowlist`) is not. The count reads the
@@ -326,6 +328,7 @@ export const GRANT_ACTIONS: ReadonlySet<string> = new Set([
   "group.endpoint.add",
   "endpoint.restricted.set",
   "namespace.tool_policy",
+  "namespace.tool_status_bulk",
 ]);
 
 /** Does a change of this action, counted in this class, spend a grant? */

@@ -46,6 +46,12 @@ export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   "status",
   "tool_policy",
   "tool_uuid",
+  // A bulk tool status change: its filters, and how many tools they reached.
+  "matched",
+  "changed",
+  "tools_named",
+  "name_includes",
+  "access",
   "server_uuid",
   "allowed_cidrs",
   "ip_policy_mode",

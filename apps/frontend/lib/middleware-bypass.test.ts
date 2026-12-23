@@ -67,6 +67,8 @@ const TABLE: ReadonlyArray<readonly [string, boolean]> = [
   ["/trpc/frontend/example", true],
   ["/mcp-proxy/server", true],
   ["/metamcp/x/mcp", true],
+  ["/admin-mcp", true],
+  ["/admin-mcp-page", false],
   ["/.well-known/oauth-authorization-server", true],
   ["/m365/enroll", true],
   ["/health", true],
