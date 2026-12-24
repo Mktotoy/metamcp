@@ -1,5 +1,5 @@
 import type { ToolListingMode } from "@repo/zod-types";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import {
@@ -56,6 +56,23 @@ export class EndpointPresentationRepository {
       .where(eq(endpointPresentationTable.endpoint_uuid, endpointUuid))
       .limit(1);
     return row;
+  }
+
+  /** The rows of the endpoints a user can act on: public ones and their own. */
+  async findAccessibleToUser(
+    userId: string,
+  ): Promise<EndpointPresentationRow[]> {
+    const rows = await db
+      .select({ row: endpointPresentationTable })
+      .from(endpointPresentationTable)
+      .innerJoin(
+        endpointsTable,
+        eq(endpointsTable.uuid, endpointPresentationTable.endpoint_uuid),
+      )
+      .where(
+        or(isNull(endpointsTable.user_id), eq(endpointsTable.user_id, userId)),
+      );
+    return rows.map(({ row }) => row);
   }
 
   /**

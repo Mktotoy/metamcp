@@ -277,6 +277,9 @@ const ACTION_CLASSES: Readonly<
   // Turning the gate off opens the endpoint to every caller of its auth mode.
   "endpoint.restricted.set": (detail) =>
     detail.restricted === false ? "loosen" : "tighten",
+  // The texts and how the tools are listed. The namespace decides which tools
+  // are served, so this opens nothing.
+  "endpoint.presentation.set": "change",
   "group.create": "change",
   "group.update": "change",
   "group.delete": "destroy",

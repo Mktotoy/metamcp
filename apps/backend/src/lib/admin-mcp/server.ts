@@ -13,7 +13,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { NamespaceToolAccessEnum, ToolStatusEnum } from "@repo/zod-types";
 import { z } from "zod";
 
-import { registerEndpointTools } from "./endpoint-tools";
+import { presentationReply, registerEndpointTools } from "./endpoint-tools";
 import { type AdminCaller, mountedTools } from "./mounted-tools";
 import { registerNamespaceTools } from "./namespace-tools";
 import { answer, dataOf, Refused } from "./replies";
@@ -129,20 +129,28 @@ export function buildAdminMcpServer(
     "list_endpoints",
     {
       description:
-        "The endpoints clients connect to, the namespace each one serves and how it authenticates.",
+        "The endpoints clients connect to, the namespace each one serves, how it authenticates and what it presents to clients (see set_endpoint_presentation).",
       annotations: READ_ONLY,
     },
     () =>
-      answer(async () => ({
-        endpoints: dataOf(await caller.endpoints.list()).map((e) => ({
-          uuid: e.uuid,
-          name: e.name,
-          description: e.description,
-          namespace: { uuid: e.namespace.uuid, name: e.namespace.name },
-          api_key_auth: e.enable_api_key_auth,
-          oauth: e.enable_oauth,
-        })),
-      })),
+      answer(async () => {
+        const [endpoints, settings] = await Promise.all([
+          caller.endpoints.list().then(dataOf),
+          caller.endpointPresentation.list().then(dataOf),
+        ]);
+        const settingsOf = new Map(settings.map((s) => [s.endpoint_uuid, s]));
+        return {
+          endpoints: endpoints.map((e) => ({
+            uuid: e.uuid,
+            name: e.name,
+            description: e.description,
+            namespace: { uuid: e.namespace.uuid, name: e.namespace.name },
+            api_key_auth: e.enable_api_key_auth,
+            oauth: e.enable_oauth,
+            presentation: presentationReply(settingsOf.get(e.uuid)),
+          })),
+        };
+      }),
   );
 
   server.registerTool(

@@ -271,6 +271,9 @@ export const ADMIN_PLANE_SYNC_PROCEDURES: ReadonlySet<string> = new Set([
  *  - Which namespaces a namespace includes (contract 6):
  *    `namespaces.getIncludes`, a read, and `namespaces.setIncludes`. Adding
  *    one spends a grant: it can mount many servers at once.
+ *  - What an endpoint presents to clients (contract 7): the title, the
+ *    instructions, how it lists its tools. `endpointPresentation.list`, a
+ *    read, and `.update`. The panel's `get` and `set` stay human-only.
  *
  * Every change an operator key makes carries a `reason` (see
  * `changeContextOf`), is counted against the key's change budget and is
@@ -306,6 +309,8 @@ export const ADMIN_PLANE_OPERATOR_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.apiKeys.listAll",
   "frontend.apiKeys.setGlobalIpPolicy",
   "frontend.apiKeys.setIpPolicy",
+  "frontend.endpointPresentation.list",
+  "frontend.endpointPresentation.update",
   "frontend.endpoints.create",
   "frontend.endpoints.removalImpact",
   "frontend.endpoints.remove",
@@ -350,6 +355,7 @@ export const ADMIN_PLANE_OPERATOR_MUTATIONS: ReadonlySet<string> = new Set([
   "frontend.apiKeys.rename",
   "frontend.apiKeys.setGlobalIpPolicy",
   "frontend.apiKeys.setIpPolicy",
+  "frontend.endpointPresentation.update",
   "frontend.endpoints.create",
   "frontend.endpoints.remove",
   "frontend.endpoints.update",
@@ -454,8 +460,9 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
  *    `mcpServers` `.removalImpact` and `.remove`) and their confirmations.
  *  - 5: `namespaces.listWeights` and `namespaces.bulkUpdateToolStatus`.
  *  - 6: `namespaces.getIncludes` and `namespaces.setIncludes`.
+ *  - 7: `endpointPresentation.list` and `endpointPresentation.update`.
  */
-export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 6;
+export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 7;
 
 /**
  * The fields beyond `reason` an operator change must carry, by procedure,

@@ -117,6 +117,9 @@ const EXPECTED_OPERATOR_EXTRA = [
   // TEST-EDIT (admin MCP namespaces, contract 6).
   "frontend.namespaces.getIncludes",
   "frontend.namespaces.setIncludes",
+  // TEST-EDIT (admin MCP presentation, contract 7).
+  "frontend.endpointPresentation.list",
+  "frontend.endpointPresentation.update",
 ];
 
 const EXPECTED_OPERATOR = [...EXPECTED_SYNC, ...EXPECTED_OPERATOR_EXTRA];
@@ -302,6 +305,12 @@ const VALID_INPUTS: Record<string, unknown> = {
     namespaceUuid: UUID_A,
     includedNamespaceUuids: [UUID_B],
   },
+  "frontend.endpointPresentation.list": undefined,
+  "frontend.endpointPresentation.update": {
+    reason: "unit test",
+    endpoint_uuid: UUID_A,
+    tool_listing: "lean",
+  },
   "frontend.oauthClients.list": undefined,
   "frontend.tools.getByMcpServerUuid": { mcpServerUuid: UUID_C },
   "frontend.users.list": undefined,
@@ -370,6 +379,7 @@ const appRouter = createAppRouter({
     config: stubRouter(),
     logs: stubRouter(),
     accessGroups: stubRouter(),
+    endpointPresentation: stubRouter(),
     // TEST-EDIT (verification reads): the new audit router's stub, so the
     // operator's audit.list read reaches it like every other allowed call.
     audit: stubRouter(),
@@ -436,11 +446,11 @@ describe("the two procedure sets", () => {
 
   // TEST-EDIT (key powers): 28 to 34 more, 38 to 44 in all.
   // TEST-EDIT (SPEC, topology removal): 34 to 40 more, 44 to 50 in all.
-  it("pins the operator set to exactly those 10 plus 40 more, 50 in all", () => {
+  it("pins the operator set to exactly those 10 plus 46 more, 56 in all", () => {
     expect([...ADMIN_PLANE_OPERATOR_PROCEDURES].sort()).toEqual(
       [...EXPECTED_OPERATOR].sort(),
     );
-    expect(ADMIN_PLANE_OPERATOR_PROCEDURES.size).toBe(54);
+    expect(ADMIN_PLANE_OPERATOR_PROCEDURES.size).toBe(56);
   });
 
   it("gives the operator the access-group and tool-policy procedures and the sync set none of them", () => {

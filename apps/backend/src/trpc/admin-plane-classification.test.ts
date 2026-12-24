@@ -153,7 +153,9 @@ describe("classification", () => {
     // (human-only), 112 to 113.
     // TEST-EDIT (skills endpoint): endpointSkills.get and set (human-only),
     // 113 to 115.
-    expect(ALL).toHaveLength(115);
+    // TEST-EDIT (admin MCP presentation): endpointPresentation.list and
+    // setListing (operator), 115 to 117.
+    expect(ALL).toHaveLength(117);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {
@@ -165,7 +167,8 @@ describe("classification", () => {
     // TEST-EDIT (SPEC, topology removal): three removals added, 25 to 28.
     // TEST-EDIT (admin MCP): namespaces.bulkUpdateToolStatus, 28 to 29.
     // TEST-EDIT (admin MCP namespaces): namespaces.setIncludes, 29 to 30.
-    expect(fromRouter).toHaveLength(30);
+    // TEST-EDIT (admin MCP presentation): endpointPresentation.update, 31.
+    expect(fromRouter).toHaveLength(31);
   });
 
   it.each([...ADMIN_PLANE_OPERATOR_MUTATIONS])(
@@ -324,6 +327,7 @@ describe("budget classes", () => {
     "frontend.mcpServers.resetErrors": ["mcpserver.errors.reset"],
     "frontend.apiKeys.setGlobalIpPolicy": ["config.api_key_ip_policy.set"],
     "frontend.apiKeys.setIpPolicy": ["apikey.ip_policy.set"],
+    "frontend.endpointPresentation.update": ["endpoint.presentation.set"],
     "frontend.endpoints.create": ["endpoint.create"],
     "frontend.endpoints.update": ["endpoint.update"],
     "frontend.mcpServers.create": ["mcpserver.create"],
@@ -491,6 +495,7 @@ describe("budget classes", () => {
     expect(routers).toEqual([
       "accessGroups",
       "apiKeys",
+      "endpointPresentation",
       "endpoints",
       "mcpServers",
       "namespaces",

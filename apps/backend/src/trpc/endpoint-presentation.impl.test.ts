@@ -510,3 +510,47 @@ describe("set", () => {
     expect(logged).not.toContain("Secret instructions");
   });
 });
+
+describe("update", () => {
+  it("changes only what is sent", async () => {
+    const stored = {
+      title: "Desk",
+      instructions: "Be brief.",
+      omit_output_schemas: true,
+      pinned_tools: ["srv__a"],
+    };
+    findRowMock.mockResolvedValue(storedRow(stored));
+
+    const reply = await impl.update(
+      { endpoint_uuid: ENDPOINT_UUID, title: "", tool_listing: "lean" },
+      ADMIN,
+      ACTOR,
+    );
+
+    const next = {
+      endpoint_uuid: ENDPOINT_UUID,
+      ...stored,
+      title: null,
+      tool_listing: "lean",
+      favorite_count: 0,
+    };
+    expect(upsertMock).toHaveBeenCalledWith(next);
+    expect(reply.data).toMatchObject(next);
+  });
+
+  it("refuses an endpoint of someone else, and a text the panel would refuse", async () => {
+    const invalid = await impl.update(
+      { endpoint_uuid: ENDPOINT_UUID, title: "a\nb" },
+      ADMIN,
+      ACTOR,
+    );
+    findEndpointMock.mockResolvedValue({ ...ENDPOINT, user_id: "other" });
+    const foreign = await impl.update(
+      { endpoint_uuid: ENDPOINT_UUID, tool_listing: "lean" },
+      ADMIN,
+      ACTOR,
+    );
+    expect([invalid.success, foreign.success]).toEqual([false, false]);
+    expect(upsertMock).not.toHaveBeenCalled();
+  });
+});

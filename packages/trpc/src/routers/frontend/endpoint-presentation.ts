@@ -1,8 +1,10 @@
 import {
   GetEndpointPresentationRequestSchema,
   GetEndpointPresentationResponseSchema,
+  ListEndpointPresentationsResponseSchema,
   SetEndpointPresentationRequestSchema,
   SetEndpointPresentationResponseSchema,
+  UpdateEndpointPresentationRequestSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
 
@@ -18,18 +20,14 @@ import {
  * instructions a client receives at connection, the output-schema trim, and the
  * tool listing mode.
  *
- * DELIBERATELY IN NEITHER ADMIN-PLANE PROCEDURE SET
- * (`ADMIN_PLANE_SYNC_PROCEDURES`, `ADMIN_PLANE_OPERATOR_PROCEDURES`). Text that
- * reaches models is a human administrator's act, the same posture as
- * `namespaces.updateToolOverrides`: an admin-plane key of either scope is
- * refused by the scope middleware before any of this runs, and a browser
- * session whose user is not an administrator is refused by `adminProcedure`.
- * Reads are admin-only too, because the settings are as sensitive as the
- * authorship: they say what every client of the endpoint is told.
- *
- * Adding either name to a set would widen what a CI credential can do and needs
- * the review, and the matching change in the consumer repository's pinned copy
- * of those lists, that any other change to those sets needs.
+ * `get` and `set` serve the panel and stay a human administrator's: an
+ * admin-plane key of either scope is refused by the scope middleware before any
+ * of this runs. `list` and `update` are in the operator set, for
+ * `/admin-mcp`: an update carries a reason, spends the change budget and is
+ * audited with the text, because the text reaches models. The `sync` scope has
+ * none of the four. A browser session whose user is not an administrator is
+ * refused by `adminProcedure`, reads included: the settings say what every
+ * client of the endpoint is told.
  */
 export const createEndpointPresentationRouter = (implementations: {
   get: (
@@ -38,6 +36,14 @@ export const createEndpointPresentationRouter = (implementations: {
   ) => Promise<z.infer<typeof GetEndpointPresentationResponseSchema>>;
   set: (
     input: z.infer<typeof SetEndpointPresentationRequestSchema>,
+    userId: string,
+    actor: AuditActor,
+  ) => Promise<z.infer<typeof SetEndpointPresentationResponseSchema>>;
+  list: (
+    userId: string,
+  ) => Promise<z.infer<typeof ListEndpointPresentationsResponseSchema>>;
+  update: (
+    input: z.infer<typeof UpdateEndpointPresentationRequestSchema>,
     userId: string,
     actor: AuditActor,
   ) => Promise<z.infer<typeof SetEndpointPresentationResponseSchema>>;
@@ -56,5 +62,16 @@ export const createEndpointPresentationRouter = (implementations: {
       .mutation(async ({ input, ctx }) => {
         return implementations.set(input, ctx.user.id, auditActor(ctx));
       }),
+
+    list: adminProcedure
+      .output(ListEndpointPresentationsResponseSchema)
+      .query(async ({ ctx }) => implementations.list(ctx.user.id)),
+
+    update: adminProcedure
+      .input(UpdateEndpointPresentationRequestSchema)
+      .output(SetEndpointPresentationResponseSchema)
+      .mutation(async ({ input, ctx }) =>
+        implementations.update(input, ctx.user.id, auditActor(ctx)),
+      ),
   });
 };

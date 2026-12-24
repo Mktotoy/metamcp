@@ -185,6 +185,7 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
       ["update_namespace", false],
       ["set_namespace_includes", false],
       ["create_endpoint", false],
+      ["set_endpoint_presentation", false],
     ]);
 
     const replies = await Promise.all([
@@ -433,6 +434,94 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
         included_namespace_uuids: [],
       });
       expect((await listed(parent.uuid)).includes).toEqual([]);
+    });
+
+    it("sets what an endpoint presents, leaves the rest alone and audits it", async () => {
+      const ns = await ok("create_namespace", { name: label("lean") });
+      const { uuid } = await ok("create_endpoint", {
+        name: label("lean"),
+        namespace_uuid: ns.uuid,
+      });
+      const tool = "set_endpoint_presentation";
+      const args = { endpoint_uuid: uuid };
+      const set = (change: Record<string, unknown>) =>
+        ok(tool, { ...args, ...change });
+      const shown = async () =>
+        (await ok("list_endpoints", {})).endpoints.find(
+          (e: { uuid: string }) => e.uuid === uuid,
+        ).presentation;
+      const none = {
+        title: null,
+        instructions: null,
+        tool_listing: "full",
+        pinned_tools: [],
+        most_used_count: 0,
+      };
+      expect(await shown()).toEqual(none);
+
+      const texts = { title: "Desk", instructions: "Be brief." };
+      expect(await set(texts)).toEqual({ uuid, ...none, ...texts });
+      await set({ tool_listing: "lean", include_most_used: true });
+      const lean = {
+        ...texts,
+        tool_listing: "lean",
+        pinned_tools: ["srv__a"],
+        most_used_count: 10,
+      };
+      expect(await set({ pinned_tools: ["srv__a", "srv__a"] })).toEqual({
+        uuid,
+        ...lean,
+      });
+      expect(await shown()).toEqual(lean);
+
+      for (const [change, message] of [
+        [{}, "Nothing to change"],
+        [{ title: "two\nlines" }, "title: Must be a single line"],
+        [{ instructions: "x".repeat(1501) }, "1500 characters or fewer"],
+        [{ pinned_tools: ["no separator"] }, "server__tool"],
+        [{ tool_listing: "full", reason: undefined }, "reason"],
+        [
+          { pinned_tools: Array.from({ length: 11 }, (_, i) => `srv__${i}`) },
+          "pinned_tools",
+        ],
+        [
+          {
+            endpoint_uuid: "11111111-1111-4111-8111-111111111111",
+            tool_listing: "full",
+          },
+          "Endpoint not found",
+        ],
+      ] as const) {
+        expect(await refusal(tool, { ...args, ...change })).toContain(message);
+      }
+      process.env.ADMIN_PLANE_BUDGET_OPERATOR_TOTAL = "1";
+      try {
+        expect(
+          await refusal(tool, { ...args, tool_listing: "full" }),
+        ).toContain("change budget");
+      } finally {
+        delete process.env.ADMIN_PLANE_BUDGET_OPERATOR_TOTAL;
+      }
+      expect(await shown()).toEqual(lean);
+
+      await set({
+        title: "",
+        instructions: "",
+        tool_listing: "full",
+        pinned_tools: [],
+        include_most_used: false,
+      });
+      expect(await shown()).toEqual(none);
+      const rows = await fx.auditNow(
+        `action = 'endpoint.presentation.set' AND target_id = $1`,
+        [uuid],
+      );
+      expect(rows).toHaveLength(4);
+      expect(rows[0]).toMatchObject({
+        actor_type: "api_key",
+        actor_id: fx.operator.uuid,
+        detail: { reason, budget_class: "change", ...texts },
+      });
     });
 
     it("says why it refuses, and writes nothing", async () => {
