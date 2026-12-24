@@ -46,6 +46,10 @@ export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   "type",
   "status",
   "tool_policy",
+  // How an endpoint lists its tools.
+  "tool_listing",
+  "favorite_count",
+  "pinned_tools",
   "tool_uuid",
   // A bulk tool status change: its filters, and how many tools they reached.
   "matched",

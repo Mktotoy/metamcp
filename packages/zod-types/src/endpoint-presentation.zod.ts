@@ -5,10 +5,10 @@ import { z } from "zod";
  * instructions paragraph a client receives at `initialize`, an output-schema
  * trim for `tools/list`, and a tool listing mode.
  *
- * WHO WRITES THIS. Only a human administrator, through a browser session:
- * the text reaches models, which is the same class of act as a tool override,
- * so no admin-plane key of either scope can call these procedures (they are in
- * neither procedure set in `packages/trpc/src/trpc.ts`).
+ * WHO WRITES THIS. An administrator: in the panel (`get`, `set`), or through an
+ * operator-scope admin-plane credential, `/admin-mcp` included (`list`,
+ * `update`). The texts reach models, so whoever writes them is audited with the
+ * text, and the `sync` scope can neither read nor write them.
  */
 
 /**
@@ -160,6 +160,11 @@ export const PinnedToolNameSchema = z
   .string()
   .max(256)
   .regex(/^[^\s]+__[^\s]+$/, "A tool name looks like server__tool.");
+const FavoriteCountSchema = z.number().int().min(0).max(FAVORITE_COUNT_MAX);
+export const PinnedToolsSchema = z
+  .array(PinnedToolNameSchema)
+  .max(PINNED_TOOLS_MAX, `Pin ${PINNED_TOOLS_MAX} tools or fewer.`)
+  .transform((names) => [...new Set(names)]);
 
 export const EndpointPresentationSchema = z.object({
   endpoint_uuid: z.string(),
@@ -194,12 +199,26 @@ export const SetEndpointPresentationRequestSchema = z.object({
   instructions: EndpointInstructionsSchema,
   tool_listing: ToolListingModeSchema,
   omit_output_schemas: z.boolean(),
-  favorite_count: z.number().int().min(0).max(FAVORITE_COUNT_MAX).default(0),
-  pinned_tools: z
-    .array(PinnedToolNameSchema)
-    .max(PINNED_TOOLS_MAX, `Pin ${PINNED_TOOLS_MAX} tools or fewer.`)
-    .transform((names) => [...new Set(names)])
-    .default([]),
+  favorite_count: FavoriteCountSchema.default(0),
+  pinned_tools: PinnedToolsSchema.default([]),
+});
+
+/** The same settings as a patch: a field that is not sent stays as it is. */
+export const UpdateEndpointPresentationRequestSchema = z.object({
+  endpoint_uuid: z.string().uuid(),
+  title: EndpointTitleSchema.optional(),
+  instructions: EndpointInstructionsSchema.optional(),
+  tool_listing: ToolListingModeSchema.optional(),
+  omit_output_schemas: z.boolean().optional(),
+  favorite_count: FavoriteCountSchema.optional(),
+  pinned_tools: PinnedToolsSchema.optional(),
+});
+
+/** Only the endpoints that have settings: any other one is at the defaults. */
+export const ListEndpointPresentationsResponseSchema = z.object({
+  success: z.boolean(),
+  data: z.array(EndpointPresentationSchema).optional(),
+  message: z.string().optional(),
 });
 
 /**

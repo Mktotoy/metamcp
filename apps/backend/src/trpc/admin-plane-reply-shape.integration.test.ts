@@ -2479,7 +2479,7 @@ describeIfDb("admin-plane reply shape and rails (real Postgres)", () => {
 
   // ---------------------------------------------------------------------------
   describe("the capabilities", () => {
-    it("reports the two markers, contract 6, and the procedure sets", async () => {
+    it("reports the two markers, contract 7, and the procedure sets", async () => {
       const reply = await read("apiKeys.operatorCapabilities", undefined);
 
       expect(reply.status).toBe(200);
@@ -2491,18 +2491,18 @@ describeIfDb("admin-plane reply shape and rails (real Postgres)", () => {
       };
       // TEST-EDIT (SPEC, topology removal): contract 4; the operator set
       // grows to 50 procedures (28 mutations); the markers are unchanged.
-      expect(caps.contract_version).toBe(6);
+      expect(caps.contract_version).toBe(7);
       expect(caps.markers).toEqual([
         "server-reads-redacted-v1",
         "server-update-metadata-only-v1",
       ]);
-      expect(caps.procedures).toHaveLength(54);
-      expect(caps.mutations).toHaveLength(30);
+      expect(caps.procedures).toHaveLength(56);
+      expect(caps.mutations).toHaveLength(31);
       expect(caps.procedures).toContain("frontend.mcpServers.create");
       expect(caps.procedures).toContain("frontend.mcpServers.update");
     });
 
-    it("reports the grant limit in each scope's budget, beside total, loosen and destroy, at contract 6", async () => {
+    it("reports the grant limit in each scope's budget, beside total, loosen and destroy, at contract 7", async () => {
       process.env.ADMIN_PLANE_BUDGET_OPERATOR_GRANT = "7";
       process.env.ADMIN_PLANE_BUDGET_SYNC_GRANT = "2";
       try {
@@ -2517,7 +2517,7 @@ describeIfDb("admin-plane reply shape and rails (real Postgres)", () => {
           };
         };
         // TEST-EDIT (SPEC, topology removal): contract 4.
-        expect(caps.contract_version).toBe(6);
+        expect(caps.contract_version).toBe(7);
         expect(Object.keys(caps.budget.operator).sort()).toEqual([
           "destroy",
           "grant",
