@@ -4,7 +4,6 @@ import type {
   GetEndpointPresentationResponse,
   PresentationTextProblem,
   SetEndpointPresentationRequest,
-  ToolListingMode,
 } from "@repo/zod-types";
 import { ENDPOINT_INSTRUCTIONS_MAX, ENDPOINT_TITLE_MAX } from "@repo/zod-types";
 import { useCallback, useEffect, useState } from "react";
@@ -271,9 +270,13 @@ export function ReadyForm({
         </label>
         <Select
           value={form.toolListing}
-          onValueChange={(value) =>
-            setForm({ ...form, toolListing: value as ToolListingMode })
-          }
+          onValueChange={(value) => {
+            // Inside a <form>, Radix's hidden native select reports "" when
+            // the stored mode arrives before its options are registered.
+            // Taking it would blank the choice and hide the lean settings.
+            if (value !== "full" && value !== "lean") return;
+            setForm({ ...form, toolListing: value });
+          }}
           disabled={saving}
         >
           <SelectTrigger id="endpoint-presentation-listing">

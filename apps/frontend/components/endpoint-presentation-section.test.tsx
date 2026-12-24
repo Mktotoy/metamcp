@@ -502,6 +502,16 @@ describe("the tool list choice", () => {
     pinnedTools: [],
   };
 
+  it("ignores the empty value the select reports while it mounts", () => {
+    const { listingSelect, setForm } = fields({
+      stored: stored({ tool_listing: "lean" }),
+    });
+
+    listingSelect().onValueChange("");
+
+    expect(setForm).not.toHaveBeenCalled();
+  });
+
   it("shows the stored mode in the select and changes only the mode when another is picked", () => {
     const { listingSelect, setForm } = fields();
     expect(listingSelect().value).toBe("full");
