@@ -13,6 +13,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { clientSafeMessage } from "@/lib/client-safe-error";
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
 
@@ -107,7 +108,7 @@ export const usersImplementations = {
       logger.error("Error fetching users:", describeDbError(error));
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch users",
+        message: clientSafeMessage(error, "Failed to fetch users"),
       });
     }
   },
@@ -132,7 +133,7 @@ export const usersImplementations = {
       );
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to preview delete impact",
+        message: clientSafeMessage(error, "Failed to preview delete impact"),
       });
     }
   },
@@ -241,7 +242,7 @@ export const usersImplementations = {
       );
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to update account state",
+        message: clientSafeMessage(error, "Failed to update account state"),
       });
     }
   },
@@ -347,7 +348,7 @@ export const usersImplementations = {
       logger.error("Error revoking user access:", describeDbError(error));
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to revoke user access",
+        message: clientSafeMessage(error, "Failed to revoke user access"),
       });
     }
   },
@@ -466,7 +467,10 @@ export const usersImplementations = {
       // masks for INTERNAL_SERVER_ERROR. That mask does not apply to a
       // SUCCESSFUL response carrying a failure message, so it has to be
       // applied here. The detail is in the server log, where it belongs.
-      return { success: false, message: "Failed to delete user" };
+      return {
+        success: false,
+        message: clientSafeMessage(error, "Failed to delete user"),
+      };
     }
   },
 };

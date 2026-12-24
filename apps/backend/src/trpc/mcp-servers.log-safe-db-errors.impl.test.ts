@@ -313,7 +313,7 @@ describe("mcpServers.reconnect member error responses", () => {
 
       expect(result).toEqual({
         success: false,
-        message: "Failed to reconnect MCP server",
+        message: "One of the values is too long.",
       });
       expectLogIsFree(JSON.stringify(result), statement);
       expectLogIsFree(loggedText(), statement);

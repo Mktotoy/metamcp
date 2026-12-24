@@ -164,7 +164,7 @@ export const oauthClientsImplementations = {
       logger.error("Error creating OAuth client:", describeDbError(error));
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to create OAuth client",
+        message: clientSafeMessage(error, "Failed to create OAuth client"),
       });
     }
 
@@ -324,7 +324,7 @@ export const oauthClientsImplementations = {
       logger.error("Error fetching OAuth clients:", describeDbError(error));
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch OAuth clients",
+        message: clientSafeMessage(error, "Failed to fetch OAuth clients"),
       });
     }
   },

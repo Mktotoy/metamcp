@@ -21,6 +21,7 @@ import {
 import { endpointsRepository } from "../db/repositories/endpoints.repo";
 import { emitAdminEvent } from "../lib/audit/admin-event";
 import { clampAuditText } from "../lib/audit/audit-emitter";
+import { clientSafeMessage } from "../lib/client-safe-error";
 import { describeDbError } from "../lib/db-error-summary";
 import {
   leanListingEnabled,
@@ -121,7 +122,10 @@ export const endpointPresentationImplementations = {
       );
       return {
         success: false as const,
-        message: "Failed to read endpoint presentation",
+        message: clientSafeMessage(
+          error,
+          "Failed to read endpoint presentation",
+        ),
       };
     }
   },
@@ -249,7 +253,10 @@ export const endpointPresentationImplementations = {
       );
       return {
         success: false as const,
-        message: "Failed to save endpoint presentation",
+        message: clientSafeMessage(
+          error,
+          "Failed to save endpoint presentation",
+        ),
       };
     }
   },

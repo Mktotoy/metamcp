@@ -64,7 +64,7 @@ export const oauthImplementations = {
       logger.error("Error fetching OAuth session:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch OAuth session",
+        message: clientSafeMessage(error, "Failed to fetch OAuth session"),
       };
     }
   },

@@ -40,6 +40,8 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { clientSafeMessage } from "@/lib/client-safe-error";
+import { dbErrorMessage } from "@/lib/db-error-message";
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
 
@@ -679,6 +681,8 @@ export const apiKeysImplementations = {
         });
       }
       logger.error("Error creating API key:", describeDbError(error));
+      const known = dbErrorMessage(error);
+      if (known) throw new TRPCError({ code: "BAD_REQUEST", message: known });
       throw new Error(
         error instanceof Error ? error.message : "Internal server error",
       );
@@ -827,6 +831,8 @@ export const apiKeysImplementations = {
       return ApiKeysSerializer.serializeApiKey(result);
     } catch (error) {
       logger.error("Error updating API key:", describeDbError(error));
+      const known = dbErrorMessage(error);
+      if (known) throw new TRPCError({ code: "BAD_REQUEST", message: known });
       throw new Error(
         error instanceof Error ? error.message : "Internal server error",
       );
@@ -873,7 +879,7 @@ export const apiKeysImplementations = {
       // database error's query and bound values here.
       return {
         success: false,
-        message: "Failed to delete API key",
+        message: clientSafeMessage(error, "Failed to delete API key"),
       };
     }
   },

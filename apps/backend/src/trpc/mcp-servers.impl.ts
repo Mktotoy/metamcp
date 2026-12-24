@@ -452,7 +452,7 @@ export const mcpServersImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch MCP servers",
+        message: clientSafeMessage(error, "Failed to fetch MCP servers"),
       };
     }
   },
@@ -486,7 +486,7 @@ export const mcpServersImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch MCP servers",
+        message: clientSafeMessage(error, "Failed to fetch MCP servers"),
       };
     }
   },
@@ -652,7 +652,7 @@ export const mcpServersImplementations = {
       logger.error("Error fetching MCP server:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch MCP server",
+        message: clientSafeMessage(error, "Failed to fetch MCP server"),
       };
     }
   },
@@ -1179,7 +1179,7 @@ export const mcpServersImplementations = {
       // The same try reaches repositories as well as the connection pool.
       return {
         success: false as const,
-        message: "Failed to reconnect MCP server",
+        message: clientSafeMessage(error, "Failed to reconnect MCP server"),
       };
     }
   },

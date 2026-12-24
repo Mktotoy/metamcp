@@ -417,7 +417,7 @@ export const endpointsImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch endpoints",
+        message: clientSafeMessage(error, "Failed to fetch endpoints"),
       };
     }
   },
@@ -438,7 +438,7 @@ export const endpointsImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch endpoints",
+        message: clientSafeMessage(error, "Failed to fetch endpoints"),
       };
     }
   },
@@ -479,7 +479,7 @@ export const endpointsImplementations = {
       logger.error("Error fetching endpoint:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch endpoint",
+        message: clientSafeMessage(error, "Failed to fetch endpoint"),
       };
     }
   },
