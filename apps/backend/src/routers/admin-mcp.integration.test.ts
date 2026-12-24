@@ -462,6 +462,9 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
         }),
       ).toContain("already exists");
       expect(
+        await refusal("create_namespace", { name: "Union Indépendants" }),
+      ).toContain("unaccented letters");
+      expect(
         await refusal("update_namespace", { namespace_uuid: mine.uuid }),
       ).toContain("Nothing to change");
       expect(
