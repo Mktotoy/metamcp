@@ -60,6 +60,8 @@ function defaultsFor(endpointUuid: string): EndpointPresentation {
     instructions: null,
     tool_listing: "full",
     omit_output_schemas: false,
+    favorite_count: 0,
+    pinned_tools: [],
     updated_at: null,
   };
 }
@@ -75,6 +77,8 @@ function toWire(
     instructions: row.instructions,
     tool_listing: row.tool_listing,
     omit_output_schemas: row.omit_output_schemas,
+    favorite_count: row.favorite_count,
+    pinned_tools: row.pinned_tools,
     updated_at: row.updated_at.toISOString(),
   };
 }
@@ -161,7 +165,9 @@ export const endpointPresentationImplementations = {
         next.title === null &&
         next.instructions === null &&
         next.tool_listing === "full" &&
-        !next.omit_output_schemas;
+        !next.omit_output_schemas &&
+        next.favorite_count === 0 &&
+        next.pinned_tools.length === 0;
 
       let saved: EndpointPresentationRow | undefined;
       if (allDefault) {
@@ -175,6 +181,8 @@ export const endpointPresentationImplementations = {
           instructions: next.instructions,
           tool_listing: next.tool_listing,
           omit_output_schemas: next.omit_output_schemas,
+          favorite_count: next.favorite_count,
+          pinned_tools: next.pinned_tools,
         });
       }
 
@@ -190,6 +198,8 @@ export const endpointPresentationImplementations = {
           name: clampAuditText(endpoint.name, 100),
           tool_listing: next.tool_listing,
           omit_output_schemas: next.omit_output_schemas,
+          favorite_count: next.favorite_count,
+          pinned_tools: next.pinned_tools,
           title:
             next.title === null
               ? null
@@ -209,6 +219,8 @@ export const endpointPresentationImplementations = {
           previous: {
             tool_listing: previous?.tool_listing ?? "full",
             omit_output_schemas: previous?.omit_output_schemas ?? false,
+            favorite_count: previous?.favorite_count ?? 0,
+            pinned_tools: previous?.pinned_tools ?? [],
             title:
               previous?.title == null
                 ? null

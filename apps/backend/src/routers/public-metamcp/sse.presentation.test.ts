@@ -178,6 +178,8 @@ describe("GET /sse", () => {
       instructions: "Be brief.",
       tool_listing: "full",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
     });
 
     expect(await openStream()).toBe(200);
@@ -204,6 +206,8 @@ describe("GET /sse", () => {
       instructions: null,
       tool_listing: "lean",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
     });
 
     expect(await openStream()).toBe(200);
@@ -243,6 +247,8 @@ describe("GET /sse", () => {
       instructions: null,
       tool_listing: "full",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
     });
 
     expect(await openStream()).toBe(200);

@@ -13,14 +13,18 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findMock, loggerMock } = vi.hoisted(() => ({
+const { findMock, usedMock, loggerMock } = vi.hoisted(() => ({
   findMock: vi.fn(),
+  usedMock: vi.fn(),
   loggerMock: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
 vi.mock("@/utils/logger", () => ({ default: loggerMock }));
 vi.mock("../../db/repositories/endpoint-presentation.repo", () => ({
-  endpointPresentationRepository: { findByEndpointUuid: findMock },
+  endpointPresentationRepository: {
+    findByEndpointUuid: findMock,
+    mostUsedTools: usedMock,
+  },
 }));
 
 import { resolveSessionPresentation } from "./endpoint-presentation-resolver";
@@ -32,6 +36,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   instructions: null,
   tool_listing: "full",
   omit_output_schemas: false,
+  favorite_count: 0,
+  pinned_tools: [],
   updated_at: new Date(0),
   ...over,
 });
@@ -93,5 +99,33 @@ describe("resolveSessionPresentation", () => {
     expect(String(loggerMock.warn.mock.calls[0][0])).toBe(
       "Endpoint presentation could not be read; serving this session with the default presentation.",
     );
+  });
+
+  it("gives a lean session its favorites, and a full one none", async () => {
+    const stored = { favorite_count: 5, pinned_tools: ["d__a"] };
+    usedMock.mockResolvedValue(["d__b"]);
+    findMock.mockResolvedValue(row({ ...stored, tool_listing: "lean" }));
+    expect((await resolveSessionPresentation("uuid-1"))?.favorites).toEqual({
+      pinned: ["d__a"],
+      ranked: ["d__b"],
+      count: 5,
+    });
+    usedMock.mockClear();
+    findMock.mockResolvedValue(row(stored));
+    expect(await resolveSessionPresentation("uuid-1")).toBeUndefined();
+    expect(usedMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the pinned tools when the usage cannot be read", async () => {
+    usedMock.mockRejectedValue(new Error("connection refused"));
+    findMock.mockResolvedValue(
+      row({ tool_listing: "lean", favorite_count: 5, pinned_tools: ["d__a"] }),
+    );
+    expect((await resolveSessionPresentation("uuid-1"))?.favorites).toEqual({
+      pinned: ["d__a"],
+      ranked: [],
+      count: 5,
+    });
+    expect(loggerMock.warn).toHaveBeenCalledTimes(1);
   });
 });

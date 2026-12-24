@@ -2,6 +2,8 @@ import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolListingMode } from "@repo/zod-types";
 import { z } from "zod";
 
+import type { LeanFavorites } from "./lean-favorites";
+
 /**
  * Per-endpoint presentation (migration 0044), the pure half: what a session is
  * shown at `initialize` and in `tools/list`, how that is decided, and how the
@@ -32,6 +34,8 @@ export interface SessionPresentation {
   readonly toolListing: ToolListingMode;
   /** Leave `outputSchema` out of `tools/list` results. */
   readonly omitOutputSchemas: boolean;
+  /** The tools a lean session lists beside its meta tools. */
+  readonly favorites?: LeanFavorites;
 }
 
 /**
@@ -91,6 +95,10 @@ export function leanListingEnabled(
 export const LEAN_INSTRUCTIONS =
   "This endpoint lists its tools on demand. Use search_tools with a few words describing the task to find tool names, describe_tool to read a tool's input schema, description, safety hints (read-only or destructive) and which tool runs it, then call_tool for a tool marked read-only or call_write_tool for any other tool, passing the full tool name and its arguments. A tool can also be called directly by its full name.";
 
+/** Added after it when the session also lists favorites. */
+export const LEAN_FAVORITES_NOTE =
+  "The other tools listed here are the usual ones: call them directly.";
+
 /**
  * The presentation a session is actually served, or `undefined` for "none".
  *
@@ -126,6 +134,9 @@ export function effectivePresentation(
     ...(instructions !== undefined ? { instructions } : {}),
     toolListing,
     omitOutputSchemas: input.omitOutputSchemas,
+    ...(toolListing === "lean" && input.favorites
+      ? { favorites: input.favorites }
+      : {}),
   };
 }
 
@@ -154,11 +165,14 @@ export function buildServerMetadata(
   // administrator's text after a blank line. Only a lean session served by this
   // process gets the paragraph: `presentation` has been through
   // `effectivePresentation`, which turns `lean` into `full` when it is off.
+  const workflow = presentation?.favorites
+    ? `${LEAN_INSTRUCTIONS} ${LEAN_FAVORITES_NOTE}`
+    : LEAN_INSTRUCTIONS;
   const instructions =
     presentation?.toolListing === "lean"
       ? presentation.instructions !== undefined
-        ? `${LEAN_INSTRUCTIONS}\n\n${presentation.instructions}`
-        : LEAN_INSTRUCTIONS
+        ? `${workflow}\n\n${presentation.instructions}`
+        : workflow
       : presentation?.instructions;
   return {
     serverInfo: {
@@ -199,6 +213,9 @@ export function presentationToInitParams(
       v: 1,
       lean: presentation.toolListing === "lean",
       omit: presentation.omitOutputSchemas,
+      // Only when set: a build that predates favorites does not read a pin
+      // that has them, and recovers the session with the full listing.
+      ...(presentation.favorites ? { favorites: presentation.favorites } : {}),
     },
   };
 }
@@ -209,6 +226,13 @@ const PresentationPinSchema = z.strictObject({
   v: z.literal(1),
   lean: z.boolean(),
   omit: z.boolean(),
+  favorites: z
+    .strictObject({
+      pinned: z.array(z.string()),
+      ranked: z.array(z.string()),
+      count: z.number(),
+    })
+    .optional(),
 });
 
 /**
@@ -243,6 +267,7 @@ export function presentationFromInitParams(
     {
       toolListing: pin.data.lean ? "lean" : "full",
       omitOutputSchemas: pin.data.omit,
+      ...(pin.data.favorites ? { favorites: pin.data.favorites } : {}),
     },
     env,
   );

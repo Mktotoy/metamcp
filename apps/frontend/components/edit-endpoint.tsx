@@ -682,7 +682,10 @@ export function EditEndpoint({
                 clients receive, and the output-schema trim. Same shape as the
                 Access panel above: its own read and write, admins only. */}
             {endpoint && (
-              <EndpointPresentationSection endpointUuid={endpoint.uuid} />
+              <EndpointPresentationSection
+                endpointUuid={endpoint.uuid}
+                namespaceUuid={endpoint.namespace.uuid}
+              />
             )}
 
             {/* Skills (migration 0052): off by default, admins only. */}

@@ -27,11 +27,15 @@ const EMPTY: PresentationFormState = {
   instructions: "",
   toolListing: "full",
   omitOutputSchemas: false,
+  favoriteCount: 0,
+  pinnedTools: [],
 };
 const STORED: StoredPresentation = {
   title: "Desk",
   instructions: "Be brief.",
   omit_output_schemas: true,
+  favorite_count: 0,
+  pinned_tools: [],
   tool_listing: "full",
 };
 
@@ -43,6 +47,8 @@ describe("toFormState", () => {
         title: null,
         instructions: null,
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         tool_listing: "full",
       }),
     ).toEqual(EMPTY);
@@ -54,6 +60,8 @@ describe("toFormState", () => {
       instructions: "Be brief.",
       toolListing: "full",
       omitOutputSchemas: true,
+      favoriteCount: 0,
+      pinnedTools: [],
     });
   });
 
@@ -63,6 +71,8 @@ describe("toFormState", () => {
         title: null,
         instructions: null,
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         tool_listing: "lean",
       }).toolListing,
     ).toBe("lean");
@@ -141,6 +151,8 @@ describe("isDirty", () => {
       title: null,
       instructions: null,
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
       tool_listing: "full",
     };
     expect(isDirty(EMPTY, nothing)).toBe(false);
@@ -155,6 +167,8 @@ describe("isDirty", () => {
           instructions: "Be brief.\r\n",
           toolListing: "full",
           omitOutputSchemas: true,
+          favoriteCount: 0,
+          pinnedTools: [],
         },
         STORED,
       ),
@@ -181,6 +195,8 @@ describe("isDirty", () => {
       title: null,
       instructions: null,
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
       tool_listing: "lean",
     };
     expect(isDirty(toFormState(lean), lean)).toBe(false);
@@ -199,6 +215,8 @@ describe("toRequest", () => {
         instructions: "one\r\ntwo\r\n",
         toolListing: "full",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       }),
     ).toEqual({
       endpoint_uuid: UUID,
@@ -206,6 +224,8 @@ describe("toRequest", () => {
       instructions: "one\ntwo",
       tool_listing: "full",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -215,6 +235,8 @@ describe("toRequest", () => {
         ...EMPTY,
         toolListing: "lean",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       }),
     ).toEqual({
       endpoint_uuid: UUID,
@@ -222,6 +244,8 @@ describe("toRequest", () => {
       instructions: null,
       tool_listing: "lean",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -232,6 +256,8 @@ describe("toRequest", () => {
       instructions: null,
       tool_listing: "full",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 });

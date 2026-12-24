@@ -10,6 +10,10 @@ import { ENDPOINT_INSTRUCTIONS_MAX, ENDPOINT_TITLE_MAX } from "@repo/zod-types";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  LeanFavoritesFields,
+  listedToolName,
+} from "@/components/lean-favorites-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -67,9 +71,12 @@ export function EndpointPresentationForm({
   stored,
   saving,
   onSave,
+  toolNames = [],
 }: {
   endpointUuid: string;
   t: Translate;
+  /** Suggested when pinning a tool. */
+  toolNames?: string[];
   /** `loading` and `error` never offer Save: the stored state is unknown. */
   status: "loading" | "error" | "ready";
   errorMessage?: string;
@@ -85,7 +92,7 @@ export function EndpointPresentationForm({
   // or a save that came back. `updated_at` is null until a row exists, so the
   // other fields are part of the key too.
   const storedKey = stored
-    ? `${stored.updated_at ?? ""}|${stored.title ?? ""}|${stored.instructions ?? ""}|${stored.omit_output_schemas}|${stored.tool_listing}`
+    ? `${stored.updated_at ?? ""}|${stored.title ?? ""}|${stored.instructions ?? ""}|${stored.omit_output_schemas}|${stored.tool_listing}|${stored.favorite_count}|${stored.pinned_tools.join(",")}`
     : "";
   useEffect(() => {
     setForm(toFormState(stored));
@@ -123,6 +130,7 @@ export function EndpointPresentationForm({
           onSave={onSave}
           form={form}
           setForm={setForm}
+          toolNames={toolNames}
         />
       )}
     </div>
@@ -143,6 +151,7 @@ export function ReadyForm({
   onSave,
   form,
   setForm,
+  toolNames = [],
 }: {
   endpointUuid: string;
   t: Translate;
@@ -151,6 +160,7 @@ export function ReadyForm({
   onSave: (request: SetEndpointPresentationRequest) => void;
   form: PresentationFormState;
   setForm: (next: PresentationFormState) => void;
+  toolNames?: string[];
 }) {
   const problems = validate(form);
   const dirty = isDirty(form, stored);
@@ -295,6 +305,19 @@ export function ReadyForm({
         )}
       </div>
 
+      {form.toolListing === "lean" && (
+        <LeanFavoritesFields
+          t={t}
+          count={form.favoriteCount}
+          pinned={form.pinnedTools}
+          toolNames={toolNames}
+          disabled={saving}
+          onChange={(count, pinned) =>
+            setForm({ ...form, favoriteCount: count, pinnedTools: pinned })
+          }
+        />
+      )}
+
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
           <label className="text-sm font-medium">
@@ -362,8 +385,10 @@ export function ReadyForm({
  */
 export function EndpointPresentationSection({
   endpointUuid,
+  namespaceUuid,
 }: {
   endpointUuid: string;
+  namespaceUuid?: string;
 }) {
   const { t } = useTranslations();
   const utils = trpc.useUtils();
@@ -392,6 +417,15 @@ export function EndpointPresentationSection({
     { endpoint_uuid: endpointUuid },
     { enabled: isAdmin && Boolean(endpointUuid) },
   );
+
+  const toolsQuery = trpc.frontend.namespaces.getTools.useQuery(
+    { namespaceUuid: namespaceUuid ?? "" },
+    { enabled: isAdmin && Boolean(namespaceUuid) },
+  );
+  const toolNames = (toolsQuery.data?.data ?? [])
+    .filter((tool) => tool.status === "ACTIVE")
+    .map((tool) => listedToolName(tool.serverName, tool.name))
+    .sort();
 
   const saveMutation = trpc.frontend.endpointPresentation.set.useMutation({
     onSuccess: (data) => {
@@ -437,6 +471,7 @@ export function EndpointPresentationSection({
       status={status}
       errorMessage={errorMessage}
       stored={stored}
+      toolNames={toolNames}
       saving={saveMutation.isPending}
       onSave={(request) => saveMutation.mutate(request)}
     />

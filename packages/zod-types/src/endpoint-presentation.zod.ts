@@ -148,12 +148,27 @@ export const EndpointInstructionsSchema = presentationText(
   false,
 );
 
+/**
+ * Favorites of a lean endpoint (migration 0053): tools listed directly beside
+ * the four meta tools. `pinned_tools` are chosen by the administrator;
+ * `favorite_count` adds that many of the most used ones.
+ */
+export const FAVORITE_COUNT_MAX = 10;
+export const PINNED_TOOLS_MAX = 10;
+/** `<server>__<tool>`, as the endpoint lists it. */
+export const PinnedToolNameSchema = z
+  .string()
+  .max(256)
+  .regex(/^[^\s]+__[^\s]+$/, "A tool name looks like server__tool.");
+
 export const EndpointPresentationSchema = z.object({
   endpoint_uuid: z.string(),
   title: z.string().nullable(),
   instructions: z.string().nullable(),
   tool_listing: ToolListingModeSchema,
   omit_output_schemas: z.boolean(),
+  favorite_count: z.number(),
+  pinned_tools: z.array(z.string()),
   // Null when no row exists (every setting at its default).
   updated_at: z.string().nullable(),
 });
@@ -179,6 +194,12 @@ export const SetEndpointPresentationRequestSchema = z.object({
   instructions: EndpointInstructionsSchema,
   tool_listing: ToolListingModeSchema,
   omit_output_schemas: z.boolean(),
+  favorite_count: z.number().int().min(0).max(FAVORITE_COUNT_MAX).default(0),
+  pinned_tools: z
+    .array(PinnedToolNameSchema)
+    .max(PINNED_TOOLS_MAX, `Pin ${PINNED_TOOLS_MAX} tools or fewer.`)
+    .transform((names) => [...new Set(names)])
+    .default([]),
 });
 
 /**

@@ -1,11 +1,44 @@
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
 
+import type { EndpointPresentationRow } from "../../db/repositories/endpoint-presentation.repo";
 import {
   effectivePresentation,
+  leanListingEnabled,
   presentationEnabled,
   type SessionPresentation,
 } from "./endpoint-presentation";
+import { type LeanFavorites, RANKED_CANDIDATES } from "./lean-favorites";
+
+/**
+ * The favorites a new lean session lists, or `undefined` for none. A usage read
+ * that fails leaves the pinned tools.
+ */
+async function favoritesOf(
+  row: EndpointPresentationRow,
+): Promise<LeanFavorites | undefined> {
+  const pinned = row.pinned_tools;
+  let ranked: string[] = [];
+  if (row.favorite_count > 0) {
+    try {
+      const { endpointPresentationRepository } = await import(
+        "../../db/repositories/endpoint-presentation.repo"
+      );
+      ranked = await endpointPresentationRepository.mostUsedTools(
+        row.endpoint_uuid,
+        RANKED_CANDIDATES,
+      );
+    } catch (error) {
+      logger.warn(
+        "Tool usage could not be read; this session lists its pinned tools only.",
+        describeDbError(error),
+      );
+    }
+  }
+  return pinned.length + ranked.length > 0
+    ? { pinned, ranked, count: row.favorite_count }
+    : undefined;
+}
 
 /**
  * The presentation a NEW session on this endpoint is served, read once at
@@ -38,7 +71,12 @@ export async function resolveSessionPresentation(
     const row =
       await endpointPresentationRepository.findByEndpointUuid(endpointUuid);
     if (!row) return undefined;
+    const favorites =
+      row.tool_listing === "lean" && leanListingEnabled()
+        ? await favoritesOf(row)
+        : undefined;
     return effectivePresentation({
+      ...(favorites ? { favorites } : {}),
       ...(row.title !== null ? { title: row.title } : {}),
       ...(row.instructions !== null ? { instructions: row.instructions } : {}),
       toolListing: row.tool_listing,
