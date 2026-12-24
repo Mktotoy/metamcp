@@ -289,6 +289,17 @@ describeIfDb("migration 0044 against a REAL postgres", () => {
           is_nullable: "NO",
           column_default: "now()",
         },
+        // Migration 0053.
+        {
+          column_name: "favorite_count",
+          is_nullable: "NO",
+          column_default: "0",
+        },
+        {
+          column_name: "pinned_tools",
+          is_nullable: "NO",
+          column_default: "'{}'::text[]",
+        },
       ]);
 
       await migrate(migrator, { migrationsFolder: MIGRATIONS_FOLDER });
@@ -314,6 +325,7 @@ describeIfDb("migration 0044 against a REAL postgres", () => {
       const before = await constraints();
       expect(before.map((row) => row.conname)).toEqual([
         "endpoint_presentation_endpoint_uuid_fk",
+        "endpoint_presentation_favorites_check",
         "endpoint_presentation_instructions_check",
         "endpoint_presentation_pkey",
         "endpoint_presentation_title_check",

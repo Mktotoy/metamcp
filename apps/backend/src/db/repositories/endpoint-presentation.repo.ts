@@ -1,8 +1,12 @@
 import type { ToolListingMode } from "@repo/zod-types";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../index";
-import { endpointPresentationTable } from "../schema";
+import {
+  endpointPresentationTable,
+  endpointsTable,
+  toolCallAuditTable,
+} from "../schema";
 import type { DbExecutor } from "./db-executor";
 
 /**
@@ -27,6 +31,8 @@ export interface EndpointPresentationRow {
   instructions: string | null;
   tool_listing: ToolListingMode;
   omit_output_schemas: boolean;
+  favorite_count: number;
+  pinned_tools: string[];
   updated_at: Date;
 }
 
@@ -36,6 +42,8 @@ export interface UpsertEndpointPresentationInput {
   instructions: string | null;
   tool_listing: ToolListingMode;
   omit_output_schemas: boolean;
+  favorite_count: number;
+  pinned_tools: string[];
 }
 
 export class EndpointPresentationRepository {
@@ -67,6 +75,8 @@ export class EndpointPresentationRepository {
         instructions: input.instructions,
         tool_listing: input.tool_listing,
         omit_output_schemas: input.omit_output_schemas,
+        favorite_count: input.favorite_count,
+        pinned_tools: input.pinned_tools,
       })
       .onConflictDoUpdate({
         target: endpointPresentationTable.endpoint_uuid,
@@ -75,11 +85,51 @@ export class EndpointPresentationRepository {
           instructions: input.instructions,
           tool_listing: input.tool_listing,
           omit_output_schemas: input.omit_output_schemas,
+          favorite_count: input.favorite_count,
+          pinned_tools: input.pinned_tools,
           updated_at: sql`now()`,
         },
       })
       .returning();
     return row;
+  }
+
+  /**
+   * The most used tools of the endpoint's namespace, best first, as
+   * `<server>__<tool>`. A successful call counts 1 and halves every 14 days.
+   * Only calls made before today (UTC) count, so the order holds for a whole
+   * day and sessions started that day list the same tools.
+   */
+  async mostUsedTools(endpointUuid: string, limit: number): Promise<string[]> {
+    const today = sql`date_trunc('day', now(), 'UTC')`;
+    const age = sql`extract(epoch FROM ${today} - ${toolCallAuditTable.called_at})`;
+    const rows = await db
+      .select({
+        server: toolCallAuditTable.server_name,
+        tool: toolCallAuditTable.tool_name,
+      })
+      .from(toolCallAuditTable)
+      .innerJoin(
+        endpointsTable,
+        // The audit column is text.
+        sql`${endpointsTable.namespace_uuid}::text = ${toolCallAuditTable.namespace_uuid}`,
+      )
+      .where(
+        and(
+          eq(endpointsTable.uuid, endpointUuid),
+          eq(toolCallAuditTable.success, true),
+          sql`${toolCallAuditTable.called_at} >= ${today} - interval '60 days'`,
+          sql`${toolCallAuditTable.called_at} < ${today}`,
+        ),
+      )
+      .groupBy(toolCallAuditTable.server_name, toolCallAuditTable.tool_name)
+      .orderBy(
+        sql`sum(power(0.5, ${age} / (14 * 86400))) DESC`,
+        toolCallAuditTable.server_name,
+        toolCallAuditTable.tool_name,
+      )
+      .limit(limit);
+    return rows.map((row) => `${row.server}__${row.tool}`);
   }
 
   /** Whether a row existed. Deleting an absent row is not an error. */

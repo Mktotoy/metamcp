@@ -159,6 +159,8 @@ const storedRow = (over: Record<string, unknown> = {}) => ({
   instructions: null,
   tool_listing: "full",
   omit_output_schemas: false,
+  favorite_count: 0,
+  pinned_tools: [],
   ...over,
 });
 
@@ -302,6 +304,8 @@ describe("a new session", () => {
         title: TITLE,
         instructions: INSTRUCTIONS,
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
     );
 
@@ -399,6 +403,8 @@ describe("a new session", () => {
         tool_listing: "lean",
         title: TITLE,
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
     );
 

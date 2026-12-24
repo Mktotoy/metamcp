@@ -224,6 +224,8 @@ describeIfDb(
           instructions: null,
           tool_listing: "full",
           omit_output_schemas: false,
+          favorite_count: 0,
+          pinned_tools: [],
           updated_at: null,
           effective: { presentation_enabled: true, lean_enabled: true },
         });

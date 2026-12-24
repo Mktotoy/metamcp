@@ -22,6 +22,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildServerMetadata,
   effectivePresentation,
+  LEAN_FAVORITES_NOTE,
   LEAN_INSTRUCTIONS,
   leanListingEnabled,
   presentationEnabled,
@@ -317,7 +318,9 @@ describe("buildServerMetadata", () => {
 
   it("keeps the workflow paragraph and the longest administrator text under the 2048 characters some clients keep of instructions", () => {
     expect(
-      LEAN_INSTRUCTIONS.length + 2 + ENDPOINT_INSTRUCTIONS_MAX,
+      `${LEAN_INSTRUCTIONS} ${LEAN_FAVORITES_NOTE}`.length +
+        2 +
+        ENDPOINT_INSTRUCTIONS_MAX,
     ).toBeLessThanOrEqual(2048);
     expect(LEAN_INSTRUCTIONS).not.toContain("\u2014");
     for (const name of [
@@ -328,6 +331,20 @@ describe("buildServerMetadata", () => {
     ]) {
       expect(LEAN_INSTRUCTIONS).toContain(name);
     }
+  });
+
+  it("tells a session with favorites to call them directly, and restores them on recovery", () => {
+    const presentation = {
+      toolListing: "lean" as const,
+      omitOutputSchemas: false,
+      favorites: { pinned: ["d__a"], ranked: ["d__b"], count: 1 },
+    };
+    expect(buildServerMetadata("ns-1", presentation).instructions).toBe(
+      `${LEAN_INSTRUCTIONS} ${LEAN_FAVORITES_NOTE}`,
+    );
+    expect(
+      presentationFromInitParams(presentationToInitParams(presentation), {}),
+    ).toEqual(presentation);
   });
 
   it("never lets the title change the server name", () => {

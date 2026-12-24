@@ -1413,6 +1413,12 @@ export const endpointPresentationTable = pgTable(
     omit_output_schemas: boolean("omit_output_schemas")
       .notNull()
       .default(false),
+    // Migration 0053.
+    favorite_count: integer("favorite_count").notNull().default(0),
+    pinned_tools: text("pinned_tools")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     updated_at: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1425,6 +1431,10 @@ export const endpointPresentationTable = pgTable(
     check(
       "endpoint_presentation_tool_listing_check",
       sql`${table.tool_listing} IN ('full', 'lean')`,
+    ),
+    check(
+      "endpoint_presentation_favorites_check",
+      sql`${table.favorite_count} BETWEEN 0 AND 10 AND cardinality(${table.pinned_tools}) <= 10`,
     ),
     check(
       "endpoint_presentation_title_check",

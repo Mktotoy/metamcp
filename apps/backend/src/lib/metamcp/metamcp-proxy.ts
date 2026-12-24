@@ -63,6 +63,7 @@ import {
   LeanCatalog,
   leanMetaTools,
 } from "./lean-listing";
+import { favoriteTools } from "./lean-favorites";
 import { createLeanPrelude } from "./lean-prelude";
 import {
   RecoverySessionPool,
@@ -1910,10 +1911,24 @@ export const createServer = async (
 
   // Set up the handlers with middleware
   server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-    // Static: no backend, no database, and no state touched. A lean
-    // `tools/list` must not bump the schema generation or clear the audit
-    // registry, because no real listing was exposed to the client.
-    if (lean) return { tools: [...leanMetaTools()] };
+    // Without favorites this is static: no backend, no database, and no state
+    // touched. Favorites are read through the catalog, like a search, and a
+    // catalog that cannot be read leaves the four meta tools.
+    if (lean) {
+      const tools = [...leanMetaTools()];
+      const favorites = presentation?.favorites;
+      if (!favorites || !leanCatalog) return { tools };
+      try {
+        const listing = await leanCatalog.get();
+        tools.push(
+          ...favoriteTools(listing, favorites).map(withoutOutputSchema),
+        );
+      } catch (error) {
+        if (!(error instanceof McpError)) throw error;
+        leanLog("warn", "lean listing: favorites could not read the catalog");
+      }
+      return { tools };
+    }
     const result = await listForClient(request);
     // The trim applies to what the client receives only. The audit snapshot
     // was taken from the untrimmed result inside `listForClient`, and

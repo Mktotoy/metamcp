@@ -581,6 +581,31 @@ describe("tools/list", () => {
     expect(listed.tools.every((t) => t.outputSchema === undefined)).toBe(true);
   });
 
+  it("lists the favorites the policy allows after the four, and calls one directly", async () => {
+    const lean = await connectConsumer("s-favorites", {
+      ...LEAN,
+      favorites: { pinned: ["desk__read"], ranked: ["desk__gone"], count: 5 },
+    });
+    const { tools } = await lean.client.listTools();
+    expect(tools.map((t) => t.name)).toEqual([...NAMES_OF_LEAN, "desk__read"]);
+    expect(tools.every((t) => t.outputSchema === undefined)).toBe(true);
+    const called = await lean.client.callTool({
+      name: "desk__read",
+      arguments: {},
+    });
+    expect(called.isError).not.toBe(true);
+  });
+
+  it("lists the four alone when the favorites' servers cannot be reached", async () => {
+    sessionsByServer.set(DESK.uuid, undefined);
+    const lean = await connectConsumer("s-favorites-down", {
+      ...LEAN,
+      favorites: { pinned: ["desk__read"], ranked: [], count: 0 },
+    });
+    const { tools } = await lean.client.listTools();
+    expect(tools.map((t) => t.name)).toEqual(NAMES_OF_LEAN);
+  });
+
   it("annotates call_tool read-only and call_write_tool with the MCP defaults, as listed to the client", async () => {
     const lean = await connectConsumer("s-annotations", LEAN);
     const byName = Object.fromEntries(

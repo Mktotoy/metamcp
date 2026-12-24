@@ -79,6 +79,8 @@ const request = (over: Record<string, unknown> = {}) => ({
   instructions: null,
   tool_listing: "full" as const,
   omit_output_schemas: false,
+  favorite_count: 0,
+  pinned_tools: [],
   ...over,
 });
 
@@ -88,6 +90,8 @@ const storedRow = (over: Record<string, unknown> = {}) => ({
   instructions: null,
   tool_listing: "full",
   omit_output_schemas: false,
+  favorite_count: 0,
+  pinned_tools: [],
   updated_at: new Date("2026-11-12T10:00:00.000Z"),
   ...over,
 });
@@ -128,6 +132,8 @@ describe("get", () => {
         instructions: null,
         tool_listing: "full",
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         updated_at: null,
         effective: { presentation_enabled: true, lean_enabled: true },
       },
@@ -140,6 +146,8 @@ describe("get", () => {
         title: "Desk",
         instructions: "Be brief.",
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
     );
 
@@ -149,6 +157,8 @@ describe("get", () => {
       title: "Desk",
       instructions: "Be brief.",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
       updated_at: "2026-11-12T10:00:00.000Z",
     });
   });
@@ -240,6 +250,8 @@ describe("set", () => {
       instructions: "step one\nstep two",
       tool_listing: "full",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -258,6 +270,8 @@ describe("set", () => {
         instructions: null,
         tool_listing: "full",
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
         updated_at: "2026-11-12T10:00:00.000Z",
       },
     });
@@ -278,6 +292,8 @@ describe("set", () => {
         instructions: null,
         tool_listing: "full",
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         updated_at: null,
       },
     });
@@ -307,6 +323,8 @@ describe("set", () => {
         title: "Old title",
         instructions: "Old instructions",
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
     );
     const instructions = "Prefer read-only tools.";
@@ -316,6 +334,8 @@ describe("set", () => {
         title: "New title",
         instructions,
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
       ADMIN,
       ACTOR,
@@ -333,6 +353,8 @@ describe("set", () => {
       name: "desk",
       tool_listing: "full",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
       title: "New title",
       instructions,
       instructions_length: instructions.length,
@@ -344,6 +366,8 @@ describe("set", () => {
       previous: {
         tool_listing: "full",
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         title: "Old title",
         instructions: "Old instructions",
       },
@@ -356,6 +380,8 @@ describe("set", () => {
     expect(audit[0].detail?.previous).toEqual({
       tool_listing: "full",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
       title: null,
       instructions: null,
     });

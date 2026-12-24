@@ -605,6 +605,8 @@ How it relates to the rest of the gateway:
 - **List changes.** A lean session's advertised list never changes, so it is never sent `notifications/tools/list_changed` (it still advertises that capability, so the capability hash that gates session recovery does not move). The next search sees the change instead. A degraded listing arms no re-notify watch for a lean session.
 - **Not affected:** the OpenAPI view of an endpoint and the admin Inspector.
 
+**Favorites.** A lean endpoint can also list a few real tools beside the four, so the usual ones are called directly, without a search. In the endpoint's Presentation panel an administrator pins up to 10 tools and says how many of the most used to add (0 to 10, 0 by default). The ranking counts the successful calls recorded for the namespace over the last 60 days; a call counts half as much every 14 days. Only calls made before today (UTC) count, so the ranking changes at most once a day. A session keeps the names it started with. A favorite is listed only while the namespace policy allows it and its server answers, and calling it is an ordinary direct call.
+
 Properties and costs to weigh before turning it on:
 
 - **Per-tool client controls do not see the real tool.** Approval prompts, deny rules and hooks in a client that are keyed on real tool names see only `call_tool` or `call_write_tool`. The per-tool hints are available through `describe_tool` and the search results only.

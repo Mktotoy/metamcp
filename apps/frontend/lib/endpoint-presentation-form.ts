@@ -24,12 +24,19 @@ export interface PresentationFormState {
   instructions: string;
   toolListing: ToolListingMode;
   omitOutputSchemas: boolean;
+  favoriteCount: number;
+  pinnedTools: string[];
 }
 
 /** The part of a stored presentation the form needs. */
 export type StoredPresentation = Pick<
   EndpointPresentation,
-  "title" | "instructions" | "omit_output_schemas" | "tool_listing"
+  | "title"
+  | "instructions"
+  | "omit_output_schemas"
+  | "tool_listing"
+  | "favorite_count"
+  | "pinned_tools"
 >;
 
 export function toFormState(
@@ -40,6 +47,8 @@ export function toFormState(
     instructions: stored?.instructions ?? "",
     toolListing: stored?.tool_listing ?? "full",
     omitOutputSchemas: stored?.omit_output_schemas ?? false,
+    favoriteCount: stored?.favorite_count ?? 0,
+    pinnedTools: stored?.pinned_tools ?? [],
   };
 }
 
@@ -58,7 +67,9 @@ export function isDirty(
     normalizePresentationText(form.instructions) !==
       (stored?.instructions ?? null) ||
     form.toolListing !== (stored?.tool_listing ?? "full") ||
-    form.omitOutputSchemas !== (stored?.omit_output_schemas ?? false)
+    form.omitOutputSchemas !== (stored?.omit_output_schemas ?? false) ||
+    form.favoriteCount !== (stored?.favorite_count ?? 0) ||
+    form.pinnedTools.join("\n") !== (stored?.pinned_tools ?? []).join("\n")
   );
 }
 
@@ -111,6 +122,8 @@ export function toRequest(
     instructions: normalizePresentationText(form.instructions),
     tool_listing: form.toolListing,
     omit_output_schemas: form.omitOutputSchemas,
+    favorite_count: form.favoriteCount,
+    pinned_tools: form.pinnedTools,
   };
 }
 

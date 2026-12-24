@@ -16,6 +16,7 @@ vi.mock("@/lib/trpc", () => ({
       frontend: { endpointPresentation: { get: { invalidate: vi.fn() } } },
     }),
     frontend: {
+      namespaces: { getTools: { useQuery: () => ({ data: undefined }) } },
       endpointPresentation: {
         get: { useQuery: queryMock },
         set: { useMutation: () => ({ isPending: false, mutate: vi.fn() }) },
@@ -66,6 +67,8 @@ const stored = (over: Record<string, unknown> = {}): Stored =>
     instructions: "Be brief.",
     tool_listing: "full",
     omit_output_schemas: true,
+    favorite_count: 0,
+    pinned_tools: [],
     updated_at: "2026-11-12T10:00:00.000Z",
     effective: { presentation_enabled: true, lean_enabled: true },
     ...over,
@@ -123,6 +126,8 @@ function fields(over: Partial<React.ComponentProps<typeof ReadyForm>> = {}) {
       instructions: "Be brief.",
       toolListing: "full",
       omitOutputSchemas: true,
+      favoriteCount: 0,
+      pinnedTools: [],
     },
     setForm,
     ...over,
@@ -288,12 +293,16 @@ describe("the fields", () => {
         title: null,
         instructions: null,
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
       form: {
         title: "  New title ",
         instructions: "one\r\ntwo",
         toolListing: "full",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
 
@@ -305,6 +314,8 @@ describe("the fields", () => {
       instructions: "one\ntwo",
       tool_listing: "full",
       omit_output_schemas: true,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -314,12 +325,16 @@ describe("the fields", () => {
         title: null,
         instructions: null,
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
       form: {
         title: "",
         instructions: "",
         toolListing: "lean",
         omitOutputSchemas: false,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
 
@@ -332,6 +347,8 @@ describe("the fields", () => {
       instructions: null,
       tool_listing: "lean",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -341,6 +358,8 @@ describe("the fields", () => {
         title: null,
         instructions: null,
         omit_output_schemas: false,
+        favorite_count: 0,
+        pinned_tools: [],
         tool_listing: "lean",
       }),
       form: {
@@ -348,6 +367,8 @@ describe("the fields", () => {
         instructions: "",
         toolListing: "full",
         omitOutputSchemas: false,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
 
@@ -360,6 +381,8 @@ describe("the fields", () => {
       instructions: null,
       tool_listing: "full",
       omit_output_schemas: false,
+      favorite_count: 0,
+      pinned_tools: [],
     });
   });
 
@@ -374,6 +397,8 @@ describe("the fields", () => {
         instructions: "Be brief.",
         toolListing: "full",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
     expect(saving.button("Saving...").disabled).toBe(true);
@@ -384,6 +409,8 @@ describe("the fields", () => {
         instructions: "",
         toolListing: "full",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
     expect(invalid.button("Save").disabled).toBe(true);
@@ -396,6 +423,8 @@ describe("the fields", () => {
         instructions: "Be brief.",
         toolListing: "full",
         omitOutputSchemas: true,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
     expect(changed.button("Save").disabled).toBe(false);
@@ -414,6 +443,8 @@ describe("the fields", () => {
           instructions: "",
           toolListing: "full",
           omitOutputSchemas: true,
+          favoriteCount: 0,
+          pinnedTools: [],
         },
         setForm: vi.fn(),
       }),
@@ -428,6 +459,8 @@ describe("the fields", () => {
         instructions: "Edited",
         toolListing: "full",
         omitOutputSchemas: false,
+        favoriteCount: 0,
+        pinnedTools: [],
       },
     });
 
@@ -438,6 +471,8 @@ describe("the fields", () => {
       instructions: "Be brief.",
       toolListing: "full",
       omitOutputSchemas: true,
+      favoriteCount: 0,
+      pinnedTools: [],
     });
   });
 
@@ -451,6 +486,8 @@ describe("the fields", () => {
       instructions: "Be brief.",
       toolListing: "full",
       omitOutputSchemas: false,
+      favoriteCount: 0,
+      pinnedTools: [],
     });
   });
 });
@@ -461,6 +498,8 @@ describe("the tool list choice", () => {
     instructions: "Be brief.",
     toolListing: "lean" as const,
     omitOutputSchemas: true,
+    favoriteCount: 0,
+    pinnedTools: [],
   };
 
   it("shows the stored mode in the select and changes only the mode when another is picked", () => {
@@ -474,6 +513,8 @@ describe("the tool list choice", () => {
       instructions: "Be brief.",
       toolListing: "lean",
       omitOutputSchemas: true,
+      favoriteCount: 0,
+      pinnedTools: [],
     });
     expect(
       fields({
@@ -512,6 +553,8 @@ describe("the tool list choice", () => {
       expect.objectContaining({
         tool_listing: "lean",
         omit_output_schemas: true,
+        favorite_count: 0,
+        pinned_tools: [],
       }),
     );
 
