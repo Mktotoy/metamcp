@@ -250,8 +250,7 @@ export const createNamespacesRouter = (
         );
       }),
 
-    // Admin only: updateToolStatus for many tools at once. Human-only
-    // (ADMIN_PLANE_HUMAN_ONLY_PROCEDURES), like setIncludes.
+    // Admin only: updateToolStatus for many tools at once.
     bulkUpdateToolStatus: adminProcedure
       .input(BulkUpdateNamespaceToolStatusRequestSchema)
       .output(BulkUpdateNamespaceToolStatusResponseSchema)
@@ -286,8 +285,8 @@ export const createNamespacesRouter = (
       }),
 
     // Admin only: set which namespaces this one includes. Curation, like the
-    // server list. Human-only (ADMIN_PLANE_HUMAN_ONLY_PROCEDURES):
-    // one include can mount many servers at once.
+    // server list. One include can mount many servers at once, so adding one
+    // spends a grant of an operator key's budget.
     setIncludes: adminProcedure
       .input(SetNamespaceIncludesRequestSchema)
       .output(SetNamespaceIncludesResponseSchema)

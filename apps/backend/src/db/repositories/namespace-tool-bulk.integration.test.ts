@@ -161,11 +161,14 @@ describe.skipIf(!TEST_DATABASE_URL)("bulk tool status (real DB)", () => {
       user_id: null,
       callerUserId: "nobody",
     });
-    await repos.namespaceIncludesRepository.setIncludes({
-      namespaceUuid: parent,
-      childUuids: [child.namespaceUuid],
-      callerUserId: "nobody",
-    });
+    await repos.namespaceIncludesRepository.setIncludes(
+      {
+        namespaceUuid: parent,
+        childUuids: [child.namespaceUuid],
+        callerUserId: "nobody",
+      },
+      "person",
+    );
     // Already served: nothing changes, but it is now this namespace's choice.
     await setStatus({
       namespaceUuid: parent,

@@ -5,6 +5,7 @@ import type {
   SetNamespaceIncludesRequestSchema,
   SetNamespaceIncludesResponseSchema,
 } from "@repo/zod-types";
+import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
 
 import { clientSafeMessage } from "@/lib/client-safe-error";
@@ -16,7 +17,8 @@ import {
   namespacesRepository,
 } from "../db/repositories";
 import { OwnershipRefusal } from "../db/repositories/ownership-invariant";
-import { emitAdminEvent } from "../lib/audit/admin-event";
+import { writeCallerOf } from "../db/repositories/write-caller";
+import { withAdminAudit } from "../lib/audit/admin-write";
 import {
   includedInDetail,
   refreshAffectedNamespaces,
@@ -61,28 +63,43 @@ export const namespaceIncludesImplementations = {
     actor?: AuditActor,
   ): Promise<z.infer<typeof SetNamespaceIncludesResponseSchema>> => {
     try {
-      const written = await namespaceIncludesRepository.setIncludes({
-        namespaceUuid: input.namespaceUuid,
-        childUuids: input.includedNamespaceUuids,
-        callerUserId: userId,
-      });
+      // One transaction with its audit row for an admin-plane key, best-effort
+      // for a person.
+      const written = await withAdminAudit(
+        actor,
+        (...tx) =>
+          namespaceIncludesRepository.setIncludes(
+            {
+              namespaceUuid: input.namespaceUuid,
+              childUuids: input.includedNamespaceUuids,
+              callerUserId: userId,
+            },
+            writeCallerOf(actor),
+            ...tx,
+          ),
+        ({ name, previous, current, affected }) => ({
+          action: "namespace.includes",
+          target_type: "namespace",
+          target_id: input.namespaceUuid,
+          detail: {
+            name,
+            // What the change budget classes the write by.
+            includes_added: current.filter((uuid) => !previous.includes(uuid))
+              .length,
+            previous_includes: previous,
+            includes: current,
+            ...includedInDetail(affected, input.namespaceUuid),
+          },
+        }),
+      );
       refreshAffectedNamespaces(written.affected);
-      emitAdminEvent(actor, {
-        action: "namespace.includes",
-        target_type: "namespace",
-        target_id: input.namespaceUuid,
-        detail: {
-          name: written.name,
-          previous_includes: written.previous,
-          includes: written.current,
-          ...includedInDetail(written.affected, input.namespaceUuid),
-        },
-      });
       return {
         success: true as const,
         message: "Included namespaces updated successfully",
       };
     } catch (error) {
+      // A coded refusal (the change budget) reaches the caller as itself.
+      if (error instanceof TRPCError) throw error;
       if (error instanceof OwnershipRefusal) {
         logRefusal(error, "a namespace includes change");
       } else {

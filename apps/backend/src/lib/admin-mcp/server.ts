@@ -1,6 +1,7 @@
 /**
- * The administration MCP server: what the gateway holds, and switching the
- * tools of a namespace on or off in bulk. Built per request by
+ * The administration MCP server: what the gateway holds, arranging servers
+ * into namespaces (./namespace-tools), serving one (./endpoint-tools), and
+ * switching the tools of a namespace on or off in bulk. Built per request by
  * routers/admin-mcp.
  *
  * Every tool goes through the tRPC router as the calling admin-plane key, so
@@ -10,14 +11,12 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { NamespaceToolAccessEnum, ToolStatusEnum } from "@repo/zod-types";
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import { describeDbError } from "@/lib/db-error-summary";
-import logger from "@/utils/logger";
-
+import { registerEndpointTools } from "./endpoint-tools";
 import { type AdminCaller, mountedTools } from "./mounted-tools";
-import { dataOf, Refused } from "./replies";
+import { registerNamespaceTools } from "./namespace-tools";
+import { answer, dataOf, Refused } from "./replies";
 import { effectiveAnnotations, selectTools } from "./select-tools";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
@@ -41,28 +40,16 @@ const selection = {
   ),
 };
 
-async function answer(run: () => Promise<Record<string, unknown>>) {
-  try {
-    const text = JSON.stringify(await run());
-    return { content: [{ type: "text" as const, text }] };
-  } catch (error) {
-    const readable =
-      error instanceof Refused ||
-      (error instanceof TRPCError && error.code !== "INTERNAL_SERVER_ERROR");
-    if (!readable) {
-      logger.error("Admin MCP tool failed:", describeDbError(error));
-    }
-    const text = readable ? error.message : "Internal error";
-    return { content: [{ type: "text" as const, text }], isError: true };
-  }
-}
-
-export function buildAdminMcpServer(caller: AdminCaller): McpServer {
+/** `ownerId` is the administrator the request acts as. */
+export function buildAdminMcpServer(
+  caller: AdminCaller,
+  ownerId: string,
+): McpServer {
   const server = new McpServer(
     { name: "relay-admin", version: "1.0.0" },
     {
       instructions:
-        "Administration of this MCP gateway. A namespace groups servers; an endpoint serves one namespace to clients. Every served tool costs context in each client: list_namespaces gives the weight in characters (about 4 per token). Before set_tools_status, call list_tools with the same filters to see what will change.",
+        "Administration of this MCP gateway. A namespace groups servers and can include other namespaces, whose servers it then serves too; an endpoint serves one namespace to clients. Every served tool costs context in each client: list_namespaces gives the weight in characters (about 4 per token). Before set_tools_status, call list_tools with the same filters to see what will change.",
     },
   );
 
@@ -79,6 +66,7 @@ export function buildAdminMcpServer(caller: AdminCaller): McpServer {
           name: s.name,
           description: s.description,
           type: s.type,
+          visibility: s.user_id === null ? "public" : "private",
           error_status: s.error_status,
           last_connect_failure_at: s.last_connect_failure?.at,
         })),
@@ -89,7 +77,7 @@ export function buildAdminMcpServer(caller: AdminCaller): McpServer {
     "list_namespaces",
     {
       description:
-        "The namespaces, with the number of tools each one serves and their weight in characters, in total and per server.",
+        "The namespaces, the ones each includes, the number of tools each serves and their weight in characters, in total and per server. inherited: true marks a server that comes only from an included namespace.",
       annotations: READ_ONLY,
     },
     () =>
@@ -99,13 +87,26 @@ export function buildAdminMcpServer(caller: AdminCaller): McpServer {
           caller.namespaces.listWeights().then(dataOf),
         ]);
         const weightOf = new Map(weights.map((w) => [w.namespaceUuid, w]));
+        const links = await Promise.all(
+          namespaces.map((n) =>
+            caller.namespaces
+              .getIncludes({ namespaceUuid: n.uuid })
+              .then(dataOf),
+          ),
+        );
         return {
-          namespaces: namespaces.map((n) => {
+          namespaces: namespaces.map((n, index) => {
             const weight = weightOf.get(n.uuid);
+            const { includes, inheritedServers } = links[index];
+            const inherited = new Set(
+              inheritedServers.map((server) => server.serverUuid),
+            );
             return {
               uuid: n.uuid,
               name: n.name,
               description: n.description,
+              visibility: n.user_id === null ? "public" : "private",
+              includes,
               tool_policy: n.tool_policy,
               tools: weight?.tools,
               served_tools: weight?.servedTools,
@@ -113,6 +114,7 @@ export function buildAdminMcpServer(caller: AdminCaller): McpServer {
               servers: weight?.servers.map((s) => ({
                 uuid: s.serverUuid,
                 name: s.serverName,
+                inherited: inherited.has(s.serverUuid) || undefined,
                 tools: s.tools,
                 served_tools: s.servedTools,
                 served_chars: s.servedChars,
@@ -242,5 +244,7 @@ export function buildAdminMcpServer(caller: AdminCaller): McpServer {
       }),
   );
 
+  registerNamespaceTools(server, caller, ownerId);
+  registerEndpointTools(server, caller);
   return server;
 }
