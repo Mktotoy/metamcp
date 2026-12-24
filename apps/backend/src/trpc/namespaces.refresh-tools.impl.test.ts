@@ -361,7 +361,7 @@ describe("namespaces.refreshTools member error responses", () => {
 
       expect(result).toEqual({
         success: false,
-        message: "Failed to refresh namespace tools",
+        message: "One of the values is too long.",
       });
       const logged = vi
         .mocked(logger.error)

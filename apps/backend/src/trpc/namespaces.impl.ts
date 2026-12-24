@@ -227,7 +227,7 @@ export const namespacesImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch namespaces",
+        message: clientSafeMessage(error, "Failed to fetch namespaces"),
       };
     }
   },
@@ -246,7 +246,7 @@ export const namespacesImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to measure namespaces",
+        message: clientSafeMessage(error, "Failed to measure namespaces"),
       };
     }
   },
@@ -267,7 +267,7 @@ export const namespacesImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch namespaces",
+        message: clientSafeMessage(error, "Failed to fetch namespaces"),
       };
     }
   },
@@ -318,7 +318,7 @@ export const namespacesImplementations = {
       logger.error("Error fetching namespace:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch namespace",
+        message: clientSafeMessage(error, "Failed to fetch namespace"),
       };
     }
   },
@@ -365,7 +365,7 @@ export const namespacesImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch namespace tools",
+        message: clientSafeMessage(error, "Failed to fetch namespace tools"),
       };
     }
   },

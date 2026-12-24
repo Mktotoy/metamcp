@@ -69,7 +69,7 @@ export const toolsImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to fetch tools",
+        message: clientSafeMessage(error, "Failed to fetch tools"),
       };
     }
   },

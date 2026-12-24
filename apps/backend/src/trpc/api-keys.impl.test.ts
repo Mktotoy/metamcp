@@ -141,7 +141,8 @@ describe("apiKeys.delete member error response", () => {
     );
     expect(result).toEqual({
       success: false,
-      message: "Failed to delete API key",
+      message:
+        "This refers to an item that no longer exists, or is still used by another one. Reload the page and try again.",
     });
     const logged = vi
       .mocked(logger.error)

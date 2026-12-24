@@ -109,7 +109,7 @@ export const accessGroupsImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to list access groups",
+        message: clientSafeMessage(error, "Failed to list access groups"),
       };
     }
   },
@@ -140,7 +140,7 @@ export const accessGroupsImplementations = {
       logger.error("Error fetching access group:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch access group",
+        message: clientSafeMessage(error, "Failed to fetch access group"),
       };
     }
   },
@@ -180,7 +180,7 @@ export const accessGroupsImplementations = {
       return {
         success: false as const,
         data: [],
-        message: "Failed to list endpoints",
+        message: clientSafeMessage(error, "Failed to list endpoints"),
       };
     }
   },
@@ -219,7 +219,7 @@ export const accessGroupsImplementations = {
       logger.error("Error fetching endpoint access:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to fetch endpoint access",
+        message: clientSafeMessage(error, "Failed to fetch endpoint access"),
       };
     }
   },

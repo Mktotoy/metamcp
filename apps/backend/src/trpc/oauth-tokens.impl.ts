@@ -2,6 +2,7 @@ import { ListActiveOAuthTokensResponseSchema } from "@repo/zod-types";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { clientSafeMessage } from "@/lib/client-safe-error";
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
 
@@ -39,7 +40,10 @@ export const oauthTokensImplementations = {
       );
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch active OAuth tokens",
+        message: clientSafeMessage(
+          error,
+          "Failed to fetch active OAuth tokens",
+        ),
       });
     }
   },

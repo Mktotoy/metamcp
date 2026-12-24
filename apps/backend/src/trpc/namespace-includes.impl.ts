@@ -52,7 +52,10 @@ export const namespaceIncludesImplementations = {
       logger.error("Error reading namespace includes:", describeDbError(error));
       return {
         success: false as const,
-        message: "Failed to read the included namespaces",
+        message: clientSafeMessage(
+          error,
+          "Failed to read the included namespaces",
+        ),
       };
     }
   },

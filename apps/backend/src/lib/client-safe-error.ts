@@ -1,3 +1,5 @@
+import { dbErrorMessage } from "./db-error-message";
+
 /**
  * Errors whose message is written by this gateway, never by a driver, and so
  * may be put in a reply.
@@ -26,12 +28,14 @@ export class ClientSafeError extends Error {
 export const INTERNAL_ERROR_MESSAGE = "Internal server error";
 
 /**
- * The message of `error` when it is a `ClientSafeError`, otherwise `fallback`.
- * Never reads the message of any other error.
+ * The message of `error` when it is a `ClientSafeError`, the fixed sentence for
+ * a known database failure (`dbErrorMessage`), otherwise `fallback`. Never reads
+ * the message of any other error.
  */
 export function clientSafeMessage(
   error: unknown,
   fallback: string = INTERNAL_ERROR_MESSAGE,
 ): string {
-  return error instanceof ClientSafeError ? error.message : fallback;
+  if (error instanceof ClientSafeError) return error.message;
+  return dbErrorMessage(error) ?? fallback;
 }
