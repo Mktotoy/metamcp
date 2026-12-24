@@ -18,8 +18,14 @@ export const NamespaceToolPolicyEnum = z.enum(NAMESPACE_TOOL_POLICIES);
 export type NamespaceToolPolicy = z.infer<typeof NamespaceToolPolicyEnum>;
 
 // Namespace schema definitions
+// The characters the namespaces_name_regex_check constraint accepts.
+export const NamespaceNameSchema = z
+  .string()
+  .min(1, "validation:namespaceName.required")
+  .regex(/^[a-zA-Z0-9_-]+$/, "validation:namespaceName.invalidCharacters");
+
 export const createNamespaceFormSchema = z.object({
-  name: z.string().min(1, "validation:namespaceName.required"),
+  name: NamespaceNameSchema,
   description: z.string().optional(),
   mcpServerUuids: z.array(z.string()).optional(),
   user_id: z.string().nullable().optional(),
@@ -28,7 +34,7 @@ export const createNamespaceFormSchema = z.object({
 export type CreateNamespaceFormData = z.infer<typeof createNamespaceFormSchema>;
 
 export const editNamespaceFormSchema = z.object({
-  name: z.string().min(1, "validation:namespaceName.required"),
+  name: NamespaceNameSchema,
   description: z.string().optional(),
   mcpServerUuids: z.array(z.string()).optional(),
   user_id: z.string().nullable().optional(),
@@ -37,7 +43,7 @@ export const editNamespaceFormSchema = z.object({
 export type EditNamespaceFormData = z.infer<typeof editNamespaceFormSchema>;
 
 export const CreateNamespaceRequestSchema = z.object({
-  name: z.string().min(1, "validation:namespaceName.required"),
+  name: NamespaceNameSchema,
   description: z.string().optional(),
   mcpServerUuids: z.array(z.string().uuid()).optional(),
   user_id: z.string().nullable().optional(),
@@ -108,7 +114,7 @@ export const GetNamespaceToolsResponseSchema = z.object({
 
 export const UpdateNamespaceRequestSchema = z.object({
   uuid: z.string().uuid(),
-  name: z.string().min(1, "validation:namespaceName.required"),
+  name: NamespaceNameSchema,
   description: z.string().optional(),
   mcpServerUuids: z.array(z.string().uuid()).optional(),
   user_id: z.string().nullable().optional(),

@@ -9,7 +9,14 @@ import { z } from "zod";
 import type { AdminCaller } from "./mounted-tools";
 import { answer, dataOf, Refused } from "./replies";
 
-const name = z.string().trim().min(1).max(200);
+const name = z
+  .string()
+  .max(200)
+  .regex(
+    /^[a-zA-Z0-9_-]+$/,
+    "A namespace name takes unaccented letters, digits, - and _ only",
+  )
+  .describe("Unaccented letters, digits, - and _ only");
 const description = z.string().trim().max(2000);
 const uuids = z.array(z.string().uuid()).max(100);
 const reason = z.string().min(1).max(500).describe("Why, for the audit log");
