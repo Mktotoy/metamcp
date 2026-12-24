@@ -25,7 +25,11 @@ vi.mock("../lib/metamcp/mcp-server-pool", () => ({
   mcpServerPool: { getLastConnectFailures: () => ({}) },
 }));
 vi.mock("../lib/metamcp/metamcp-server-pool", () => ({
-  metaMcpServerPool: {},
+  metaMcpServerPool: {
+    ensureIdleServerForNewNamespace: async () => {},
+    invalidateIdleServer: async () => {},
+    invalidateOpenApiSessions: async () => {},
+  },
 }));
 
 describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
@@ -80,6 +84,12 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
 
   afterAll(async () => {
     delete process.env.ADMIN_MCP_HOSTS;
+    if (fx) {
+      const mine = [`adminmcp-%-${fx.run}`];
+      await one(`DELETE FROM endpoints WHERE name LIKE $1`, mine);
+      await one(`DELETE FROM namespaces WHERE name LIKE $1`, mine);
+      await one(`DELETE FROM mcp_servers WHERE name LIKE $1`, mine);
+    }
     if (serverUuid) {
       await one(`DELETE FROM mcp_servers WHERE uuid = $1`, [serverUuid]);
     }
@@ -161,7 +171,7 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
     expect((await post(bearer(fx.operator.key))).status).toBe(200);
   });
 
-  it("offers reads and one write, and no reply carries connection detail", async () => {
+  it("offers reads, writes without a delete, and no reply carries connection detail", async () => {
     const { tools } = await withClient((client) => client.listTools());
     expect(
       tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint]),
@@ -171,6 +181,10 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
       ["list_endpoints", true],
       ["list_tools", true],
       ["set_tools_status", false],
+      ["create_namespace", false],
+      ["update_namespace", false],
+      ["set_namespace_includes", false],
+      ["create_endpoint", false],
     ]);
 
     const replies = await Promise.all([
@@ -296,5 +310,197 @@ describe.skipIf(!TEST_DATABASE_URL)("/admin-mcp (real Postgres)", () => {
       delete process.env.ADMIN_PLANE_BUDGET_OPERATOR_GRANT;
     }
     expect(await statuses()).toEqual(before);
+  });
+
+  describe("arranging servers into namespaces", () => {
+    const reason = "sorting servers";
+    const ok = async (name: string, args: Record<string, unknown>) => {
+      const reply = await callTool(name, { reason, ...args });
+      expect(reply.text).not.toMatch(/^Internal/);
+      expect(reply.isError, reply.text).toBe(false);
+      return JSON.parse(reply.text);
+    };
+    const refusal = async (name: string, args: Record<string, unknown>) => {
+      const reply = await callTool(name, { reason, ...args });
+      expect(reply.isError).toBe(true);
+      return reply.text;
+    };
+    const label = (name: string) => `adminmcp-${name}-${fx.run}`;
+    const privateServer = async (name: string) =>
+      (
+        await one(
+          `INSERT INTO mcp_servers (name, type, url, user_id)
+           VALUES ($1, 'STREAMABLE_HTTP', 'https://upstream.test/x', $2)
+           RETURNING uuid`,
+          [label(name), fx.ownerId],
+        )
+      )[0].uuid as string;
+    const listed = async (uuid: string) =>
+      (await ok("list_namespaces", {})).namespaces.find(
+        (n: { uuid: string }) => n.uuid === uuid,
+      );
+
+    it("builds a group, a sub-group and an endpoint, each audited with the reason", async () => {
+      const [a, b] = [await privateServer("a"), await privateServer("b")];
+      const child = await ok("create_namespace", {
+        name: label("child"),
+        server_uuids: [a],
+      });
+      const parent = await ok("create_namespace", { name: label("parent") });
+      expect(
+        await ok("set_namespace_includes", {
+          namespace_uuid: parent.uuid,
+          included_namespace_uuids: [child.uuid],
+        }),
+      ).toEqual({
+        includes: [{ uuid: child.uuid, name: label("child") }],
+        servers: [label("a")],
+      });
+
+      // A change to the parent's own servers leaves the inherited one alone.
+      const update = { namespace_uuid: parent.uuid, description: "All" };
+      expect(
+        (await ok("update_namespace", { ...update, add_server_uuids: [b] }))
+          .servers,
+      ).toEqual([label("a"), label("b")]);
+      expect(
+        await one(
+          `SELECT mcp_server_uuid AS uuid FROM namespace_server_mappings
+            WHERE namespace_uuid = $1 AND inherited`,
+          [parent.uuid],
+        ),
+      ).toEqual([{ uuid: a }]);
+      expect(
+        await refusal("update_namespace", {
+          namespace_uuid: parent.uuid,
+          remove_server_uuids: [a],
+        }),
+      ).toContain("comes from an included namespace");
+      expect(
+        (
+          await ok("update_namespace", {
+            namespace_uuid: parent.uuid,
+            remove_server_uuids: [b],
+          })
+        ).servers,
+      ).toEqual([label("a")]);
+      expect(await listed(parent.uuid)).toMatchObject({
+        name: label("parent"),
+        description: "All",
+        visibility: "private",
+        includes: [{ uuid: child.uuid }],
+      });
+
+      const endpoint = await ok("create_endpoint", {
+        name: label("ep"),
+        namespace_uuid: child.uuid,
+        api_key_auth: false,
+      });
+      expect(endpoint.url).toMatch(new RegExp(`/metamcp/${label("ep")}/mcp$`));
+      expect(
+        await one(
+          `SELECT user_id, enable_oauth, enable_api_key_auth
+             FROM endpoints WHERE uuid = $1`,
+          [endpoint.uuid],
+        ),
+      ).toEqual([
+        { user_id: fx.ownerId, enable_oauth: true, enable_api_key_auth: false },
+      ]);
+
+      const audited = async (action: string, target: string) =>
+        (
+          await fx.auditNow(`action = $2 AND target_id = $1`, [target, action])
+        ).map((row) => {
+          const detail = row.detail as Record<string, unknown>;
+          return [detail.reason, detail.budget_class];
+        });
+      expect(await audited("namespace.create", parent.uuid)).toEqual([
+        [reason, "loosen"],
+      ]);
+      expect(await audited("namespace.includes", parent.uuid)).toEqual([
+        [reason, "loosen"],
+      ]);
+      expect(await audited("namespace.update", parent.uuid)).toEqual([
+        [reason, "loosen"],
+        [reason, "change"],
+      ]);
+      expect(await audited("endpoint.create", endpoint.uuid)).toEqual([
+        [reason, "loosen"],
+      ]);
+
+      await ok("set_namespace_includes", {
+        namespace_uuid: parent.uuid,
+        included_namespace_uuids: [],
+      });
+      expect((await listed(parent.uuid)).includes).toEqual([]);
+    });
+
+    it("says why it refuses, and writes nothing", async () => {
+      const secret = await privateServer("private");
+      const open = await ok("create_namespace", {
+        name: label("public"),
+        visibility: "public",
+      });
+      const mine = await ok("create_namespace", { name: label("mine") });
+      expect(
+        await refusal("update_namespace", {
+          namespace_uuid: open.uuid,
+          add_server_uuids: [secret],
+        }),
+      ).toContain(
+        `Public namespaces can only contain public MCP servers. Server "${label("private")}" is private`,
+      );
+      expect(
+        await refusal("set_namespace_includes", {
+          namespace_uuid: open.uuid,
+          included_namespace_uuids: [mine.uuid],
+        }),
+      ).toContain("can only include public namespaces");
+      expect(
+        await refusal("create_namespace", {
+          name: label("MINE").toLowerCase(),
+        }),
+      ).toContain("already exists");
+      expect(
+        await refusal("update_namespace", { namespace_uuid: mine.uuid }),
+      ).toContain("Nothing to change");
+      expect(
+        await refusal("create_endpoint", {
+          name: label("noauth"),
+          namespace_uuid: mine.uuid,
+          oauth: false,
+          api_key_auth: false,
+        }),
+      ).not.toContain("Internal");
+      await refusal("create_namespace", {
+        name: label("noreason"),
+        reason: undefined,
+      });
+      expect(
+        await one(
+          `SELECT 1 FROM namespace_server_mappings WHERE namespace_uuid = $1`,
+          [open.uuid],
+        ),
+      ).toEqual([]);
+    });
+
+    it("rolls an include back when the grant budget is spent", async () => {
+      const [p, c] = [
+        await ok("create_namespace", { name: label("p") }),
+        await ok("create_namespace", { name: label("c") }),
+      ];
+      process.env.ADMIN_PLANE_BUDGET_OPERATOR_GRANT = "0";
+      try {
+        expect(
+          await refusal("set_namespace_includes", {
+            namespace_uuid: p.uuid,
+            included_namespace_uuids: [c.uuid],
+          }),
+        ).toContain("grant limit");
+      } finally {
+        delete process.env.ADMIN_PLANE_BUDGET_OPERATOR_GRANT;
+      }
+      expect((await listed(p.uuid)).includes).toEqual([]);
+    });
   });
 });

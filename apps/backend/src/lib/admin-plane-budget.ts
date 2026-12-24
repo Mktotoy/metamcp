@@ -243,6 +243,10 @@ const ACTION_CLASSES: Readonly<
   // tools through the namespace; a rename or an unmount does not.
   "namespace.update": (detail) =>
     countIn(detail, "mounts_added") === 0 ? "change" : "loosen",
+  // Including a namespace serves its tools through this one as well; taking
+  // one out does not.
+  "namespace.includes": (detail) =>
+    countIn(detail, "includes_added") === 0 ? "change" : "loosen",
   // A refresh that inserted an ACTIVE row gave a tool a row it did not have;
   // one that wrote none, or only INACTIVE ones, changed nothing served.
   "namespace.refresh_tools": (detail) =>
@@ -313,8 +317,9 @@ export const BUDGETED_ACTIONS: readonly string[] = Object.keys(ACTION_CLASSES);
  * tools of a namespace: a new or re-activated key, a widened IP policy, a group
  * member, an endpoint added to a group, an endpoint un-restricted, a namespace
  * switched to `allow_all` (one write that serves every tool without a row to
- * every caller), many tools switched on at once. A change of one of these actions that is counted `loosen` is a
- * grant, and counts against the grant limit as well as the loosen one; the same
+ * every caller), many tools switched on at once, a namespace included in
+ * another (every server it mounts). A change of one of these actions that is
+ * counted `loosen` is a grant, and counts against the grant limit as well as the loosen one; the same
  * change narrowed (an IP policy that admits no new address, an endpoint
  * restricted, a namespace switched to `allowlist`) is not. The count reads the
  * key's own audit rows by action and class, so a row written before the grant
@@ -329,6 +334,7 @@ export const GRANT_ACTIONS: ReadonlySet<string> = new Set([
   "endpoint.restricted.set",
   "namespace.tool_policy",
   "namespace.tool_status_bulk",
+  "namespace.includes",
 ]);
 
 /** Does a change of this action, counted in this class, spend a grant? */

@@ -77,8 +77,9 @@ export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // refresh wrote.
   "mounts_added",
   "active_rows_written",
-  // A namespace includes change (uuids before and after), and the namespaces
-  // any write to an included one reached.
+  // A namespace includes change (how many it added, uuids before and after),
+  // and the namespaces any write to an included one reached.
+  "includes_added",
   "previous_includes",
   "includes",
   "propagated_to",

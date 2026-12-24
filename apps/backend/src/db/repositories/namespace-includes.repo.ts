@@ -17,7 +17,7 @@ import {
   namespaceToolMappingsTable,
   toolsTable,
 } from "../schema";
-import type { DbTransaction } from "./db-executor";
+import type { DbExecutor, DbTransaction } from "./db-executor";
 import { reconcileInheritedTools } from "./namespace-tool-inheritance";
 import { lockMountableServers, OwnershipRefusal } from "./ownership-invariant";
 import type { WriteCaller } from "./write-caller";
@@ -412,11 +412,15 @@ export class NamespaceIncludesRepository {
    * Make the namespaces `namespaceUuid` includes exactly `childUuids`, judged
    * on the locked rows for `callerUserId`. A refusal writes nothing.
    */
-  async setIncludes(input: {
-    namespaceUuid: string;
-    childUuids: readonly string[];
-    callerUserId: string;
-  }): Promise<{
+  async setIncludes(
+    input: {
+      namespaceUuid: string;
+      childUuids: readonly string[];
+      callerUserId: string;
+    },
+    caller: WriteCaller,
+    executor?: DbExecutor,
+  ): Promise<{
     name: string;
     previous: string[];
     current: string[];
@@ -426,7 +430,7 @@ export class NamespaceIncludesRepository {
     const wanted = [
       ...new Set(input.childUuids.map((uuid) => uuid.toLowerCase())),
     ].sort();
-    return await db.transaction(async (tx) => {
+    return await (executor ?? db).transaction(async (tx) => {
       const { edges, ancestors } = await lockIncludeFamily(tx, parent, [
         parent,
         ...wanted,
@@ -500,7 +504,7 @@ export class NamespaceIncludesRepository {
           ...wanted.map((child) => ({ parent, child })),
         ],
         [parent, ...ancestors],
-        "person",
+        caller,
       );
       return { name: target.name, previous, current: wanted, affected };
     });

@@ -123,11 +123,10 @@ async function namespace(
 }
 
 const include = (parent: string, ...children: string[]) =>
-  repos.namespaceIncludesRepository.setIncludes({
-    namespaceUuid: parent,
-    childUuids: children,
-    callerUserId: OWNER_A,
-  });
+  repos.namespaceIncludesRepository.setIncludes(
+    { namespaceUuid: parent, childUuids: children, callerUserId: OWNER_A },
+    "person",
+  );
 
 const setServers = (uuid: string, name: string, mcpServerUuids: string[]) =>
   repos.namespacesRepository.updateReportingPrevious(

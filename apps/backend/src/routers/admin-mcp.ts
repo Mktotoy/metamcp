@@ -81,7 +81,10 @@ router.post("/", async (req, res) => {
     if (ctx.authOrigin.scope !== "operator" || ctx.user?.role !== "admin") {
       return rpcError(res, 403, "Forbidden");
     }
-    const server = buildAdminMcpServer(appRouter.createCaller(ctx).frontend);
+    const server = buildAdminMcpServer(
+      appRouter.createCaller(ctx).frontend,
+      ctx.user.id,
+    );
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

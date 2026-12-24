@@ -268,6 +268,9 @@ export const ADMIN_PLANE_SYNC_PROCEDURES: ReadonlySet<string> = new Set([
  *    (contract 5): `namespaces.listWeights`, a read, and
  *    `namespaces.bulkUpdateToolStatus`, `updateToolStatus` over many tools in
  *    one audited change. Switching on in bulk spends a grant.
+ *  - Which namespaces a namespace includes (contract 6):
+ *    `namespaces.getIncludes`, a read, and `namespaces.setIncludes`. Adding
+ *    one spends a grant: it can mount many servers at once.
  *
  * Every change an operator key makes carries a `reason` (see
  * `changeContextOf`), is counted against the key's change budget and is
@@ -311,10 +314,12 @@ export const ADMIN_PLANE_OPERATOR_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.mcpServers.remove",
   "frontend.namespaces.bulkUpdateToolStatus",
   "frontend.namespaces.create",
+  "frontend.namespaces.getIncludes",
   "frontend.namespaces.listWeights",
   "frontend.namespaces.refreshTools",
   "frontend.namespaces.removalImpact",
   "frontend.namespaces.remove",
+  "frontend.namespaces.setIncludes",
   "frontend.namespaces.setToolPolicy",
   "frontend.namespaces.update",
   "frontend.namespaces.updateToolStatus",
@@ -356,6 +361,7 @@ export const ADMIN_PLANE_OPERATOR_MUTATIONS: ReadonlySet<string> = new Set([
   "frontend.namespaces.create",
   "frontend.namespaces.refreshTools",
   "frontend.namespaces.remove",
+  "frontend.namespaces.setIncludes",
   "frontend.namespaces.setToolPolicy",
   "frontend.namespaces.update",
   "frontend.namespaces.updateToolStatus",
@@ -407,9 +413,7 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.mcpServers.listAll",
   "frontend.mcpServers.reconnect",
   "frontend.namespaces.delete",
-  "frontend.namespaces.getIncludes",
   "frontend.namespaces.listAll",
-  "frontend.namespaces.setIncludes",
   "frontend.namespaces.updateServerStatus",
   "frontend.namespaces.updateToolOverrides",
   "frontend.oauth.get",
@@ -449,8 +453,9 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
  *  - 4: the leaf-only topology removals (`endpoints`, `namespaces` and
  *    `mcpServers` `.removalImpact` and `.remove`) and their confirmations.
  *  - 5: `namespaces.listWeights` and `namespaces.bulkUpdateToolStatus`.
+ *  - 6: `namespaces.getIncludes` and `namespaces.setIncludes`.
  */
-export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 5;
+export const ADMIN_PLANE_OPERATOR_CONTRACT_VERSION = 6;
 
 /**
  * The fields beyond `reason` an operator change must carry, by procedure,

@@ -1762,10 +1762,10 @@ describeIfDb("admin-plane rails (real Postgres)", () => {
       // TEST-EDIT (key powers): the key powers raise the contract to 3 and the
       // operator set from 38 procedures (21 mutations) to 44 (25).
       // TEST-EDIT (SPEC, topology removal): contract 4, 50 procedures (28).
-      expect(caps.contract_version).toBe(5);
+      expect(caps.contract_version).toBe(6);
       expect(caps.caller_scope).toBe("operator");
-      expect(caps.procedures).toHaveLength(52);
-      expect(caps.mutations).toHaveLength(29);
+      expect(caps.procedures).toHaveLength(54);
+      expect(caps.mutations).toHaveLength(30);
       expect(caps.reason.required_for_operator_scope).toBe(true);
       expect(
         (

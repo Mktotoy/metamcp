@@ -164,7 +164,8 @@ describe("classification", () => {
     // TEST-EDIT (key powers): four operator mutations added, 21 to 25.
     // TEST-EDIT (SPEC, topology removal): three removals added, 25 to 28.
     // TEST-EDIT (admin MCP): namespaces.bulkUpdateToolStatus, 28 to 29.
-    expect(fromRouter).toHaveLength(29);
+    // TEST-EDIT (admin MCP namespaces): namespaces.setIncludes, 29 to 30.
+    expect(fromRouter).toHaveLength(30);
   });
 
   it.each([...ADMIN_PLANE_OPERATOR_MUTATIONS])(
@@ -330,6 +331,7 @@ describe("budget classes", () => {
     "frontend.namespaces.create": ["namespace.create"],
     "frontend.namespaces.refreshTools": ["namespace.refresh_tools"],
     "frontend.namespaces.setToolPolicy": ["namespace.tool_policy"],
+    "frontend.namespaces.setIncludes": ["namespace.includes"],
     "frontend.namespaces.update": ["namespace.update"],
     "frontend.namespaces.updateToolStatus": ["namespace.tool_status"],
     "frontend.namespaces.bulkUpdateToolStatus": ["namespace.tool_status_bulk"],
@@ -351,7 +353,6 @@ describe("budget classes", () => {
   // apiKeys.delete and apiKeys.remove.
   const WRITTEN_BY_HUMAN_ONLY_PROCEDURES: readonly string[] = [
     "mcpserver.bulk_import",
-    "namespace.includes",
     "namespace.server_status",
     "namespace.tool_overrides",
   ];
@@ -365,7 +366,7 @@ describe("budget classes", () => {
   const SHARED_IMPLEMENTATION_FILES = [
     "../lib/metamcp/reset-server-errors.ts",
     "./topology-removal.impl.ts",
-    // Part of the namespaces router, in its own file (human-only).
+    // Part of the namespaces router, in its own file.
     "./namespace-includes.impl.ts",
   ];
 
@@ -432,6 +433,14 @@ describe("budget classes", () => {
     expect(budgetClassOf("namespace.tool_status", { status: "INACTIVE" })).toBe(
       "tighten",
     );
+    for (const [detail, budgetClass, grant] of [
+      [{ includes_added: 1 }, "loosen", true],
+      [{ includes_added: 0 }, "change", false],
+      [{}, "loosen", true],
+    ] as const) {
+      expect(budgetClassOf("namespace.includes", detail)).toBe(budgetClass);
+      expect(isGrantChange("namespace.includes", budgetClass)).toBe(grant);
+    }
     for (const [status, budgetClass, grant] of [
       ["ACTIVE", "loosen", true],
       ["INACTIVE", "tighten", false],
