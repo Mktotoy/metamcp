@@ -243,6 +243,16 @@ function LoginForm() {
   );
 }
 
+/**
+ * /oauth/authorize sends its visitor here on APP_URL, which may be another
+ * hostname than the admin UI's: that is the right address, not a mistake.
+ */
+function LoginDomainWarning() {
+  const callbackUrl = toSafeInternalPath(useSearchParams().get("callbackUrl"));
+  if (callbackUrl.startsWith("/oauth/authorize")) return null;
+  return <DomainWarningBanner />;
+}
+
 export default function LoginPage() {
   // Brand the sign-in surface like the rest of the app (logo + org name over a
   // card), instead of the bare centered text it used to be. getBranding() is
@@ -256,7 +266,9 @@ export default function LoginPage() {
         <LanguageSwitcher />
       </div>
       <div className="w-full max-w-sm mx-auto flex flex-col justify-center space-y-6">
-        <DomainWarningBanner />
+        <Suspense>
+          <LoginDomainWarning />
+        </Suspense>
         <div className="flex flex-col items-center gap-3">
           <Image
             src={logoPath}
