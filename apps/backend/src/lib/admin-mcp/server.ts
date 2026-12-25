@@ -77,7 +77,7 @@ export function buildAdminMcpServer(
     "list_namespaces",
     {
       description:
-        "The namespaces, the ones each includes, the number of tools each serves and their weight in characters, in total and per server. inherited: true marks a server that comes only from an included namespace.",
+        "The namespaces, the ones each includes, the number of tools each serves and their weight in characters, in total and per server. endpoints: what a client loads when it connects, less than served_chars when the endpoint lists its tools lean. inherited: true marks a server that comes only from an included namespace.",
       annotations: READ_ONLY,
     },
     () =>
@@ -111,6 +111,12 @@ export function buildAdminMcpServer(
               tools: weight?.tools,
               served_tools: weight?.servedTools,
               served_chars: weight?.servedChars,
+              endpoints: weight?.endpoints.map((e) => ({
+                name: e.endpointName,
+                tool_listing: e.lean ? "lean" : "full",
+                listed_tools: e.listedTools,
+                listed_chars: e.listedChars,
+              })),
               servers: weight?.servers.map((s) => ({
                 uuid: s.serverUuid,
                 name: s.serverName,

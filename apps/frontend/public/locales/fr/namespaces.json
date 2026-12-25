@@ -271,6 +271,12 @@
     "column": "Poids des outils",
     "tokens": "≈ {{count}} tokens",
     "served": "{{served}} outils servis sur {{total}}",
-    "help": "Ce qu'un client IA charge en se connectant à cet espace, avant toute question. Valeur approchée (4 caractères par token), sans les schémas de sortie. Un point d'accès en liste allégée ne charge que quatre outils."
+    "listed": "{{listed}} outils affichés, {{served}} accessibles",
+    "fullListing": "{{tokens}} en liste complète",
+    "perEndpoint": "Chargé à la connexion",
+    "lean": "liste allégée",
+    "full": "liste complète",
+    "perServer": "Détail par serveur, en liste complète",
+    "help": "Ce qu'un client IA charge en se connectant, avant toute question. Valeur approchée (4 caractères par token), sans les schémas de sortie. En liste allégée, il charge quatre outils de recherche et les favoris ; les autres outils restent accessibles."
   }
 }
