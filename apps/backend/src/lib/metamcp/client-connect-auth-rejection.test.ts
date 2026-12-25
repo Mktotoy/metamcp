@@ -47,6 +47,7 @@ import logger from "@/utils/logger";
 
 import { connectMetaMcpClient } from "./client";
 import { metamcpLogStore } from "./log-store";
+import { refusedCredentials } from "./refused-credentials";
 import { serverErrorTracker } from "./server-error-tracker";
 
 const params = {
@@ -224,6 +225,7 @@ describe("a 401/403 answer to one POST over a live connection", () => {
 
       expect(onTransportDrop).not.toHaveBeenCalled();
       expect(hook).not.toHaveBeenCalled();
+      expect(refusedCredentials.has("srv-1")).toBe(false);
       const announced = events().filter((e) =>
         e.message.includes(`answered with HTTP ${status}`),
       );
@@ -271,6 +273,9 @@ describe("a 401/403 answer to one POST over a live connection", () => {
           ),
         );
         expect(drop).toHaveBeenCalledWith("error", expect.any(Error));
+        // The servers page then asks to reconnect it.
+        expect(refusedCredentials.has("srv-1")).toBe(true);
+        refusedCredentials.clear("srv-1");
       },
     );
 

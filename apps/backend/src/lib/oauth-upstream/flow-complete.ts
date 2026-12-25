@@ -9,6 +9,7 @@ import { exchangeAuthorization } from "@modelcontextprotocol/sdk/client/auth.js"
 import { ClientSafeError } from "@/lib/client-safe-error";
 
 import { oauthSessionsRepository } from "../../db/repositories";
+import { refusedCredentials } from "../metamcp/refused-credentials";
 import {
   PENDING_TTL_MS,
   type StoredClientInformation,
@@ -95,5 +96,6 @@ export async function completeUpstreamAuthorization(
     } as never,
   });
   forgetCachedToken(session.mcp_server_uuid);
+  refusedCredentials.clear(session.mcp_server_uuid);
   return { mcpServerUuid: session.mcp_server_uuid };
 }

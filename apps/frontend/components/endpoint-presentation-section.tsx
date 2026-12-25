@@ -433,6 +433,7 @@ export function EndpointPresentationSection({
   const saveMutation = trpc.frontend.endpointPresentation.set.useMutation({
     onSuccess: (data) => {
       if (data.success) {
+        utils.frontend.namespaces.listWeights.invalidate();
         utils.frontend.endpointPresentation.get.invalidate({
           endpoint_uuid: endpointUuid,
         });
