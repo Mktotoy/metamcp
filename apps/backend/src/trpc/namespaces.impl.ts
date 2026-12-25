@@ -35,7 +35,6 @@ import {
   namespaceMappingsRepository,
   namespacesRepository,
   namespaceToolBulkRepository,
-  namespaceWeightsRepository,
   toolsRepository,
 } from "../db/repositories";
 import { OwnershipRefusal } from "../db/repositories/ownership-invariant";
@@ -237,9 +236,12 @@ export const namespacesImplementations = {
     userId: string,
   ): Promise<z.infer<typeof ListNamespaceWeightsResponseSchema>> => {
     try {
+      // Loaded here, not at the top: it reaches the database, which the suites
+      // that import this file mock away.
+      const { weighNamespaces } = await import("../lib/namespace-weights");
       return {
         success: true as const,
-        data: await namespaceWeightsRepository.listAccessibleToUser(userId),
+        data: await weighNamespaces(userId),
       };
     } catch (error) {
       logger.error("Error measuring namespaces:", describeDbError(error));
