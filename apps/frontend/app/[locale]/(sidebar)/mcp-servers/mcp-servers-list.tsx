@@ -26,12 +26,14 @@ import {
   Server,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { EditMcpServer } from "@/components/edit-mcp-server";
 import { LastConnectFailedBadge } from "@/components/last-connect-failed-badge";
+import { ServerHealthFilterBar } from "@/components/server-health-filter";
 import { McpServersListSkeleton } from "@/components/skeletons/mcp-servers-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useTranslations } from "@/hooks/useTranslations";
+import { serverHealth, type ServerHealthFilter } from "@/lib/server-health";
 import { trpc } from "@/lib/trpc";
 
 interface McpServersListProps {
@@ -75,6 +78,7 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
     },
   ]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const [healthFilter, setHealthFilter] = useState<ServerHealthFilter>("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [serverToDelete, setServerToDelete] = useState<McpServer | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -98,7 +102,10 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
     undefined,
     { retry: false, refetchOnWindowFocus: true },
   );
-  const needsReauth = new Set(reauthData?.mcp_server_uuids ?? []);
+  const needsReauth = useMemo(
+    () => new Set(reauthData?.mcp_server_uuids ?? []),
+    [reauthData],
+  );
 
   // tRPC mutation for deleting server
   const deleteServerMutation = trpc.frontend.mcpServers.delete.useMutation({
@@ -130,7 +137,21 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
     },
   });
 
-  const servers = serversResponse?.success ? serversResponse.data : [];
+  const servers = useMemo(
+    () => (serversResponse?.success ? serversResponse.data : []),
+    [serversResponse],
+  );
+  const states = useMemo(
+    () => servers.map((server) => serverHealth(server, needsReauth)),
+    [servers, needsReauth],
+  );
+  const shownServers = useMemo(
+    () =>
+      healthFilter === "all"
+        ? servers
+        : servers.filter((_, index) => states[index] === healthFilter),
+    [servers, states, healthFilter],
+  );
 
   // Handle delete server
   const handleDeleteServer = async (server: McpServer) => {
@@ -219,20 +240,28 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
         const errorStatus = row.getValue("error_status") as string;
         const hasError = errorStatus === McpServerErrorStatusEnum.enum.ERROR;
         const lastConnectFailure = row.original.last_connect_failure;
+        const health = serverHealth(row.original, needsReauth);
         return (
           <div className="flex flex-wrap items-center gap-1 px-3 py-2">
-            <Badge variant={hasError ? "destructive" : "success"}>
-              {hasError
-                ? t("mcp-servers:list.error")
-                : t("mcp-servers:list.noError")}
-            </Badge>
-            {lastConnectFailure && (
-              <LastConnectFailedBadge failure={lastConnectFailure} t={t} />
-            )}
-            {needsReauth.has(row.original.uuid) && (
-              <Badge variant="warning">
-                {t("mcp-servers:upstreamOauth.needsReauthBadge")}
+            {(hasError || health === "ok") && (
+              <Badge variant={hasError ? "destructive" : "success"}>
+                {hasError
+                  ? t("mcp-servers:list.error")
+                  : t("mcp-servers:list.noError")}
               </Badge>
+            )}
+            {health === "reconnect" && (
+              <Badge asChild variant="warning">
+                <Link
+                  href={`/mcp-servers/${row.original.uuid}`}
+                  title={t("mcp-servers:health.reconnectHint")}
+                >
+                  {t("mcp-servers:health.reconnect")}
+                </Link>
+              </Badge>
+            )}
+            {lastConnectFailure && health === "error" && (
+              <LastConnectFailedBadge failure={lastConnectFailure} t={t} />
             )}
           </div>
         );
@@ -446,7 +475,7 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
   ];
 
   const table = useReactTable({
-    data: servers,
+    data: shownServers,
     columns,
     onSortingChange: setSorting,
     onGlobalFilterChange: (value) => setGlobalFilter(value || ""),
@@ -559,18 +588,8 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
       </Dialog>
 
       <div className="space-y-4">
-        {needsReauth.size > 0 && (
-          <div
-            role="status"
-            className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
-          >
-            {t("mcp-servers:upstreamOauth.bannerCount", {
-              count: needsReauth.size,
-            })}
-          </div>
-        )}
-        <div className="flex items-center space-x-2">
-          <div className="relative flex-1 max-w-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-sm">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t("mcp-servers:list.searchPlaceholder")}
@@ -579,6 +598,11 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
               className="pl-8"
             />
           </div>
+          <ServerHealthFilterBar
+            value={healthFilter}
+            onChange={setHealthFilter}
+            states={states}
+          />
         </div>
         <div className="rounded-md border">
           <Table>

@@ -1,0 +1,58 @@
+# Journal des versions de MKT Relay
+
+Tout ce que ce fork ajoute depuis sa création, le 21 décembre 2026. Il part de la version 2.4.22 de MetaMCP telle que maintenue par Umbrella IT Group, dont les propres changements sont dans [UMBRELLA_FORK.md](UMBRELLA_FORK.md).
+
+Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans `apps/frontend/lib/version.ts` et doit être celui de la dernière entrée ci-dessous.
+
+## 3.0.0 (2026-12-25)
+
+Première version numérotée du fork. Elle réunit tout ce qui a été livré depuis le 21 décembre.
+
+### Connexion aux serveurs MCP
+
+- Connexion OAuth gérée par le relais, avec renouvellement automatique des jetons et jetons chiffrés ([#1](https://github.com/Mktotoy/metamcp/pull/1)).
+- Autorisation depuis un téléphone : le relais ne bascule plus sans raison vers une adresse locale ([#10](https://github.com/Mktotoy/metamcp/pull/10)).
+- Une autorisation refaite réutilise l'inscription existante, et une limite de débit est expliquée ([#14](https://github.com/Mktotoy/metamcp/pull/14)).
+- Repérage des serveurs dont l'autorisation a expiré ([#15](https://github.com/Mktotoy/metamcp/pull/15)).
+- La page d'un serveur ne s'y connecte qu'au clic ([#12](https://github.com/Mktotoy/metamcp/pull/12)).
+- Filtres rapides sur la page des serveurs : OK, à reconnecter, en erreur ([#30](https://github.com/Mktotoy/metamcp/pull/30)).
+
+### Ajout de serveurs
+
+- Création d'un serveur MCP à partir d'un document OpenAPI ou Swagger ([#3](https://github.com/Mktotoy/metamcp/pull/3)), avec taille bornée, identifiants protégés et modification possible ([#6](https://github.com/Mktotoy/metamcp/pull/6)).
+- Catalogue de serveurs du registre MCP officiel, qui préremplit le formulaire d'ajout ([#5](https://github.com/Mktotoy/metamcp/pull/5)).
+
+### Espaces de noms et outils
+
+- Un espace peut en inclure d'autres et suit leurs changements ([#11](https://github.com/Mktotoy/metamcp/pull/11)).
+- Espaces privés par défaut et sélection groupée des serveurs ([#13](https://github.com/Mktotoy/metamcp/pull/13)).
+- Poids de chaque espace en tokens, accès en lecture ou en écriture et dernière apparition de chaque outil ([#16](https://github.com/Mktotoy/metamcp/pull/16)).
+- Filtres et actions groupées sur les outils, avec réglages hérités des espaces inclus ([#17](https://github.com/Mktotoy/metamcp/pull/17)).
+- Les caractères permis dans un nom sont indiqués avant l'enregistrement ([#23](https://github.com/Mktotoy/metamcp/pull/23)).
+
+### Liste allégée
+
+- Outils épinglés et outils les plus utilisés affichés directement, à côté des quatre outils de recherche et d'appel ([#24](https://github.com/Mktotoy/metamcp/pull/24)).
+- Le choix de la liste allégée reste affiché à l'ouverture du panneau ([#26](https://github.com/Mktotoy/metamcp/pull/26)).
+- La page des espaces montre le poids réellement chargé à la connexion ([#28](https://github.com/Mktotoy/metamcp/pull/28)).
+- Un serveur qui coupe ne fait plus refuser les outils des autres ([#29](https://github.com/Mktotoy/metamcp/pull/29)).
+
+### Skills
+
+- Un endpoint peut servir un dossier de skills à l'adresse `/metamcp/<nom>/skills` ([#19](https://github.com/Mktotoy/metamcp/pull/19)).
+
+### Administration depuis un client MCP
+
+- `/admin-mcp` : lecture des serveurs, des espaces et des outils, activation et désactivation des outils ([#18](https://github.com/Mktotoy/metamcp/pull/18)).
+- Connexion par OAuth, réservée aux administrateurs ([#20](https://github.com/Mktotoy/metamcp/pull/20)).
+- Création et rangement des espaces et des endpoints ([#22](https://github.com/Mktotoy/metamcp/pull/22)).
+- Réglage de la présentation d'un endpoint : titre, consignes, liste allégée, favoris ([#27](https://github.com/Mktotoy/metamcp/pull/27)).
+
+### Interface
+
+- Interface en français ([#4](https://github.com/Mktotoy/metamcp/pull/4)).
+- Application installable sur téléphone et ordinateur, qui signale les nouvelles versions ([#8](https://github.com/Mktotoy/metamcp/pull/8)).
+- Icônes et logo MKT Relay ([#9](https://github.com/Mktotoy/metamcp/pull/9)).
+- La connexion par fournisseur d'identité utilise celui qui est configuré ([#2](https://github.com/Mktotoy/metamcp/pull/2)).
+- La connexion fonctionne aussi depuis l'adresse publique du relais ([#21](https://github.com/Mktotoy/metamcp/pull/21)).
+- Les erreurs de base de données donnent leur raison ([#25](https://github.com/Mktotoy/metamcp/pull/25)).

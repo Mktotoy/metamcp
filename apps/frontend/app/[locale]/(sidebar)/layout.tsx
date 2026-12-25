@@ -40,6 +40,7 @@ import { useTranslations } from "@/hooks/useTranslations";
 import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
 import { getLocalizedPath, SupportedLocale } from "@/lib/i18n";
+import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
 
 // Menu items function - now takes locale parameter
 const getMenuItems = (t: (key: string) => string, locale: SupportedLocale) => [
@@ -188,7 +189,14 @@ function UserInfoFooter() {
             <LanguageSwitcher />
             <ThemeToggle />
           </div>
-          <p className="text-xs text-muted-foreground">v2.4.22</p>
+          <a
+            href={CHANGELOG_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-muted-foreground hover:underline"
+          >
+            v{APP_VERSION}
+          </a>
         </div>
         <Separator />
         {user && (

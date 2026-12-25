@@ -58,12 +58,12 @@ import {
   type NamespaceListingServers,
 } from "./fetch-metamcp";
 import { GATEWAY_CAPABILITIES } from "./gateway-capabilities";
+import { favoriteTools } from "./lean-favorites";
 import {
   LEAN_CATALOG_TTL_MS,
   LeanCatalog,
   leanMetaTools,
 } from "./lean-listing";
-import { favoriteTools } from "./lean-favorites";
 import { createLeanPrelude } from "./lean-prelude";
 import {
   RecoverySessionPool,
@@ -106,6 +106,7 @@ import {
   reportToolsListTruncation,
   type ToolsListStop,
 } from "./paginate-tools-list";
+import { refusedCredentials } from "./refused-credentials";
 import {
   isRecoverableBackendError,
   isToolCallReplaySafeError,
@@ -878,6 +879,7 @@ export const createServer = async (
                 },
               });
           const allServerTools = fetched.tools;
+          refusedCredentials.clear(mcpServerUuid);
           // A truncated listing is served (the tools gathered are real) but
           // never written to the catalog, below. The audit listing is this
           // proxy's own background pass and reports nothing to anyone.

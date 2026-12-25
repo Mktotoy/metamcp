@@ -69,6 +69,7 @@ export function buildAdminMcpServer(
           visibility: s.user_id === null ? "public" : "private",
           error_status: s.error_status,
           last_connect_failure_at: s.last_connect_failure?.at,
+          credentials_refused: s.credentials_refused,
         })),
       })),
   );
