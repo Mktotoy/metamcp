@@ -151,10 +151,11 @@ export function createLeanPrelude(options: {
           classifiedTarget === undefined
             ? undefined
             : listing.serverUuids?.get(classifiedTarget);
+        const { isCurrent } = listing;
         if (
           classifiedTarget === undefined ||
           classifiedServerUuid === undefined ||
-          listing.isCurrent === undefined
+          isCurrent === undefined
         ) {
           options.log(
             "warn",
@@ -178,24 +179,28 @@ export function createLeanPrelude(options: {
           // propagates rather than passing for one.
           const fresh = await readCatalog();
           if (fresh === undefined) return { kind: "unavailable" };
+          const freshIsCurrent = fresh.isCurrent;
           if (
             listedTargetOf(fresh, requestedName) !== classifiedTarget ||
             fresh.serverUuids?.get(classifiedTarget) !== classifiedServerUuid ||
             !classifyCallTarget(fresh, requestedName).readOnly ||
-            fresh.isCurrent === undefined ||
-            !fresh.isCurrent()
+            freshIsCurrent === undefined ||
+            !freshIsCurrent(classifiedServerUuid)
           ) {
             return { kind: "changed" };
           }
           // That listing's OWN validity check, captured before it loaded. One
           // taken now would bless hints a late or invalidated load carries.
-          return { kind: "current", isCurrent: fresh.isCurrent };
+          return {
+            kind: "current",
+            isCurrent: () => freshIsCurrent(classifiedServerUuid),
+          };
         };
         return {
           request: route.request,
           classifiedTarget,
           classifiedServerUuid,
-          classifiedTargetIsCurrent: listing.isCurrent,
+          classifiedTargetIsCurrent: () => isCurrent(classifiedServerUuid),
           reverifyClassifiedTarget,
         };
       }

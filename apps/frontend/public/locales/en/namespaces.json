@@ -271,6 +271,12 @@
     "column": "Tool weight",
     "tokens": "≈ {{count}} tokens",
     "served": "{{served}} of {{total}} tools served",
-    "help": "What an AI client loads when it connects to this namespace, before any question. Approximate (4 characters per token), without output schemas. An endpoint in lean listing loads four tools instead."
+    "listed": "{{listed}} tools listed, {{served}} available",
+    "fullListing": "{{tokens}} in full listing",
+    "perEndpoint": "Loaded on connection",
+    "lean": "lean listing",
+    "full": "full listing",
+    "perServer": "Per server, in full listing",
+    "help": "What an AI client loads when it connects, before any question. Approximate (4 characters per token), without output schemas. In lean listing it loads four search tools and the favorites; every other tool stays available."
   }
 }

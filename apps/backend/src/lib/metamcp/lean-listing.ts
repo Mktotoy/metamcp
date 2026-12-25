@@ -243,11 +243,13 @@ export interface LeanListing {
   /** Backend UUID by original full name, captured by this listing, never a route read later. */
   readonly serverUuids?: ReadonlyMap<string, string>;
   /**
-   * False after an invalidation, including for an old load still returning to
-   * its waiters. A re-verification (`createLeanPrelude`) accepts a listing only
-   * while this is defined and true, and hands it on as the call's new proof.
+   * False for a backend UUID once an invalidation touched that backend, or the
+   * whole catalog, including for an old load still returning to its waiters.
+   * Another backend's invalidation leaves it true. A re-verification
+   * (`createLeanPrelude`) accepts a listing only while this is defined and true
+   * for the tool's backend, and hands it on as the call's new proof.
    */
-  readonly isCurrent?: () => boolean;
+  readonly isCurrent?: (serverUuid: string) => boolean;
 }
 
 /**
@@ -1021,11 +1023,22 @@ export function runDescribe(
  * starts fresh; those waiting callers hold a listing that may predate the
  * change. `captureValidity()` lets their calls reject revoked hints, even for
  * the same target, immediately before backend dispatch. The clock is injected so the tests need no real time.
+ *
+ * An event that names its backend revokes that backend's hints only. A backend
+ * that connects and then drops on every listing (one that accepts `initialize`
+ * without credentials and refuses `tools/list`) invalidates the catalog during
+ * every load, the re-verification's included; revoking everything then refused
+ * every `call_tool` of the namespace, whatever its backend.
  */
 export class LeanCatalog {
   private snapshot: { value: LeanListing; at: number } | undefined;
   private inflight: Promise<LeanListing> | undefined;
+  /** Counts every invalidation, of one backend or of all. */
   private epoch = 0;
+  /** The epoch of the last invalidation of the whole catalog. */
+  private revokedAllAt = 0;
+  /** The epoch of the last invalidation of each backend, by UUID. */
+  private readonly revokedAt = new Map<string, number>();
 
   constructor(
     private readonly options: {
@@ -1048,9 +1061,11 @@ export class LeanCatalog {
    * the load ran. An old load still returns its listing to its original
    * waiters, with its own closure already false.
    */
-  captureValidity(): () => boolean {
+  captureValidity(): (serverUuid: string) => boolean {
     const epoch = this.epoch;
-    return () => epoch === this.epoch;
+    return (serverUuid) =>
+      this.revokedAllAt <= epoch &&
+      (this.revokedAt.get(serverUuid) ?? 0) <= epoch;
   }
 
   get(): Promise<LeanListing> {
@@ -1076,8 +1091,14 @@ export class LeanCatalog {
     return load;
   }
 
-  invalidate(): void {
+  /**
+   * Drops the snapshot, and revokes the hints of `serverUuid`, or of every
+   * backend when the event does not name one.
+   */
+  invalidate(serverUuid?: string): void {
     this.epoch += 1;
+    if (serverUuid === undefined) this.revokedAllAt = this.epoch;
+    else this.revokedAt.set(serverUuid, this.epoch);
     this.snapshot = undefined;
     this.inflight = undefined;
   }

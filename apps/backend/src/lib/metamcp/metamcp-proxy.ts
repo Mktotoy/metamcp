@@ -297,7 +297,7 @@ export const createServer = async (
     toolSchemaGeneration += 1;
     toolArgSchemas.replace([]);
     // The next search must see the change, not a snapshot taken before it.
-    leanCatalog?.invalidate();
+    leanCatalog?.invalidate(mcpServerUuid);
     // A lean session's advertised tool list cannot change: it is always the
     // same four meta tools, so a re-list would return the same four and the
     // notification would only cost the client a round trip. What changed is
