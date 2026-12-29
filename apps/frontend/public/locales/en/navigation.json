@@ -5,6 +5,7 @@
   "mcpInspector": "MCP Inspector",
   "apiKeys": "API Keys",
   "oauthClients": "OAuth Clients",
+  "allowedRedirects": "Allowed Redirects",
   "access": "Access",
   "accessGroups": "Access Groups",
   "settings": "Settings",

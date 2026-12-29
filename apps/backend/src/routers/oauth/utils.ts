@@ -4,6 +4,8 @@ import express from "express";
 import { resolveClientIp } from "@/lib/client-ip";
 import logger from "@/utils/logger";
 
+import { getSavedRedirects, matchesRedirectTarget } from "./redirect-targets";
+
 // OAuth 2.0 Authorization Parameters interface
 export interface OAuthParams {
   client_id: string;
@@ -302,6 +304,12 @@ export type RedirectUriCheck =
  * be exercised by more than one test in a file.
  */
 export function resolveDcrAllowedHosts(): string[] {
+  // The list saved in the admin UI wins over the environment entirely, so what
+  // the page shows is what is enforced. Its entries can be URLs, not only
+  // hosts; see redirect-targets.ts.
+  const saved = getSavedRedirects();
+  if (saved) return saved.map((entry) => entry.target);
+
   const raw = process.env[DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV];
 
   // `undefined` means "not configured" → default. An empty or whitespace-only
@@ -341,7 +349,8 @@ export function resolveDcrAllowedHosts(): string[] {
  *  4. No fragment (RFC 6749 §3.1.2 forbids one on a redirection endpoint).
  *  5. Loopback is an EXACT hostname match, any port except the gateway's own
  *     internal listener.
- *  6. Non-loopback hosts must match the allowlist exactly. Exact, not suffix:
+ *  6. Non-loopback callbacks must match an allowlist entry: a host exactly, or
+ *     a URL (redirect-targets.ts). Hosts match exactly. Exact, not suffix:
  *     a suffix rule is what makes `your-gateway.example.com.evil.com` look
  *     legitimate, and it would also hand every `*.claude.ai` subdomain — user
  *     content included — a valid callback.
@@ -405,11 +414,9 @@ export function isAllowedRedirectUri(
     return { ok: false, reason: "insecure_scheme_non_loopback" };
   }
 
-  const allowedHosts = (options?.allowedHosts ?? resolveDcrAllowedHosts()).map(
-    (host) => host.trim().toLowerCase(),
-  );
+  const allowed = options?.allowedHosts ?? resolveDcrAllowedHosts();
 
-  if (!allowedHosts.includes(hostname)) {
+  if (!allowed.some((target) => matchesRedirectTarget(parsed, target))) {
     return { ok: false, reason: "host_not_allowed" };
   }
 

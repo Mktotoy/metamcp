@@ -26,9 +26,8 @@ import {
  *
  * That sharing also means the redirect_uri host allowlist covers the admin UI's
  * create-client dialog, not just anonymous DCR. Deliberate: an admin who needs
- * a callback host outside `DCR_REDIRECT_URI_ALLOWED_HOSTS` changes that env
- * var, which leaves a deployment-visible record of the decision, rather than
- * quietly minting through the UI a client the anonymous path would refuse.
+ * another callback adds it on the Allowed Redirects page, an audited decision
+ * of its own, rather than quietly minting a client the shared rule refuses.
  *
  * Deliberately free of express and of the database — it takes an untrusted
  * object and returns either a row ready to persist or an RFC 7591 error pair.

@@ -10,6 +10,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Undo2,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -135,6 +136,14 @@ function AdminMenuItems() {
           <Link href={getLocalizedPath("/access-groups", locale)}>
             <Users />
             <span>{t("navigation:accessGroups")}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton asChild>
+          <Link href={getLocalizedPath("/allowed-redirects", locale)}>
+            <Undo2 />
+            <span>{t("navigation:allowedRedirects")}</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

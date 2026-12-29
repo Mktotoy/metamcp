@@ -4,6 +4,10 @@ Tout ce que ce fork ajoute depuis sa création, le 21 décembre 2026. Il part de
 
 Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans `apps/frontend/lib/version.ts` et doit être celui de la dernière entrée ci-dessous.
 
+## 3.1.0 (2026-12-29)
+
+- Page d'administration « URI autorisées » : les adresses de retour que les applications en ligne peuvent utiliser se voient et se modifient dans l'interface, avec celles de Claude, ChatGPT et Codex, Mistral et Gemini en un clic ([#31](https://github.com/Mktotoy/metamcp/pull/31)).
+
 ## 3.0.0 (2026-12-25)
 
 Première version numérotée du fork. Elle réunit tout ce qui a été livré depuis le 21 décembre.

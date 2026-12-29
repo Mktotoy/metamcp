@@ -1,5 +1,7 @@
 import type { AuditActor } from "@repo/trpc";
 import {
+  type AllowedRedirect,
+  AllowedRedirectsResponseSchema,
   CreateOAuthClientRequestSchema,
   CreateOAuthClientResponseSchema,
   DecideOAuthClientRequestSchema,
@@ -8,6 +10,7 @@ import {
   DeleteOAuthClientResponseSchema,
   ListOAuthClientsResponseSchema,
   type OAuthClient,
+  SetAllowedRedirectsRequestSchema,
 } from "@repo/zod-types";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -20,8 +23,18 @@ import { oauthRepository } from "../db/repositories";
 import { OAuthClientsSerializer } from "../db/serializers";
 import { emitAdminEvent } from "../lib/audit/admin-event";
 import { clampAuditText, clampAuditTextList } from "../lib/audit/audit-emitter";
+import { saveRedirectAllowlist } from "../lib/redirect-allowlist";
 import { buildClientRegistration } from "../routers/oauth/client-registration";
-import { isDcrLoopbackRedirectUri } from "../routers/oauth/utils";
+import {
+  getSavedRedirects,
+  normalizeRedirectTarget,
+  REDIRECT_PRESETS,
+} from "../routers/oauth/redirect-targets";
+import {
+  DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV,
+  isDcrLoopbackRedirectUri,
+  resolveDcrAllowedHosts,
+} from "../routers/oauth/utils";
 
 /**
  * The authenticated administrator a decision is attributed to.
@@ -85,6 +98,22 @@ async function refuseLostDecision(clientId: string): Promise<never> {
     message:
       "This client changed while it was being decided. Refresh the list.",
   });
+}
+
+/** The callback list in force, and where it comes from. */
+function allowedRedirects(): z.infer<typeof AllowedRedirectsResponseSchema> {
+  const saved = getSavedRedirects();
+  return {
+    source: saved
+      ? "saved"
+      : process.env[DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV] === undefined
+        ? "default"
+        : "environment",
+    entries: saved
+      ? [...saved]
+      : resolveDcrAllowedHosts().map((target) => ({ label: "", target })),
+    presets: [...REDIRECT_PRESETS],
+  };
 }
 
 function decisionResponse(
@@ -312,6 +341,43 @@ export const oauthClientsImplementations = {
     });
 
     return decisionResponse(rejected);
+  },
+
+  getAllowedRedirects: async () => allowedRedirects(),
+
+  /** Replace the whole callback list. From then on the environment is unused. */
+  setAllowedRedirects: async (
+    input: z.infer<typeof SetAllowedRedirectsRequestSchema>,
+    actor?: AuditActor,
+  ): Promise<z.infer<typeof AllowedRedirectsResponseSchema>> => {
+    const entries = new Map<string, AllowedRedirect>();
+    for (const { label, target } of input.entries) {
+      const normalized = normalizeRedirectTarget(target);
+      if (!normalized) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Not an allowed form: ${clampAuditText(target, 200)}. Use a hostname, an https address, or an https address ending in /*.`,
+        });
+      }
+      if (!entries.has(normalized)) {
+        entries.set(normalized, { label, target: normalized });
+      }
+    }
+
+    const before = allowedRedirects().entries.map((e) => e.target);
+    const after = [...entries.keys()];
+    await saveRedirectAllowlist([...entries.values()]);
+    emitAdminEvent(actor, {
+      action: "config.oauth_allowed_redirects.set",
+      target_type: "config_key",
+      target_id: "OAUTH_ALLOWED_REDIRECTS",
+      detail: {
+        added: after.filter((target) => !before.includes(target)),
+        removed: before.filter((target) => !entries.has(target)),
+        count: after.length,
+      },
+    });
+    return allowedRedirects();
   },
 
   list: async (): Promise<z.infer<typeof ListOAuthClientsResponseSchema>> => {

@@ -57,6 +57,11 @@ pass the shared redirect validator, whose non-loopback hosts are set by
 `DCR_REDIRECT_URI_ALLOWED_HOSTS` (default `claude.ai, claude.com, anthropic.com`); the
 same validator runs again on every authorize request.
 
+The Allowed Redirects page (administrators only) shows that list and edits it. Once saved
+there, the page is the whole list and the variable is ignored. An entry is a hostname, an
+https address, or an https address ending in `/*`. Loopback callbacks are always accepted
+and are not listed.
+
 **Self-registered clients** (`POST /oauth/register`, RFC 7591, anonymous):
 
 - Accept only plain-http loopback callbacks: `http://localhost`, `http://127.0.0.1` or
