@@ -42,7 +42,7 @@ import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
 import { getLocalizedPath } from "@/lib/i18n";
 import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
-import { Link, usePathname } from "@/lib/navigation";
+import { Link, usePathname, withBase } from "@/lib/navigation";
 import { startLogsPolling } from "@/lib/stores/logs-store";
 
 interface NavItem {
@@ -207,7 +207,7 @@ function UserInfoFooter() {
 
   const handleSignOut = async () => {
     await authClient.signOut();
-    window.location.href = "/login";
+    window.location.href = withBase("/login");
   };
 
   return (
