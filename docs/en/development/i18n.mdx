@@ -1,9 +1,9 @@
 ---
 title: "Internationalization (i18n)"
-description: "Add multi-language support to MetaMCP with Next.js locale routing and client-side translations"
+description: "Add multi-language support to MetaMCP with a language in the address and client-side translations"
 ---
 
-MetaMCP uses **Next.js locale-based routing** and **client-side translations** to support multiple languages. This guide explains the i18n system and how to add new languages.
+MetaMCP uses **locale-based routing** and **client-side translations** to support multiple languages. This guide explains the i18n system and how to add new languages.
 
 ## Current Language Support
 
@@ -48,7 +48,7 @@ apps/frontend/
 │   └── useTranslations.ts       # Hook for client-side translations
 ├── components/
 │   └── language-switcher.tsx    # Language switching component
-└── middleware.ts                # Locale detection and routing
+└── src/routes.tsx               # Which address shows which page
 ```
 
 ## How It Works
@@ -60,45 +60,9 @@ MetaMCP uses locale-based routing:
 - **English (default)**: `/mcp-servers`, `/settings`, `/namespaces`
 - **Chinese**: `/zh/mcp-servers`, `/zh/settings`, `/zh/namespaces`
 
-### Middleware
+### Language detection
 
-The `middleware.ts` file handles:
-
-- **Locale detection** from URL, cookies, and Accept-Language header
-- **Automatic redirects** to appropriate locale
-- **Authentication checks**
-
-<CodeGroup>
-```typescript middleware.ts
-import { NextRequest } from 'next/server';
-import { getLocale, getLocalizedPath } from '@/lib/i18n';
-
-export function middleware(request: NextRequest) {
-  // Detect locale from URL, cookie, or headers
-  const locale = getLocale(request);
-  
-  // Redirect if needed
-  if (!request.nextUrl.pathname.startsWith(`/${locale}`)) {
-    const localizedPath = getLocalizedPath(request.nextUrl.pathname, locale);
-    return Response.redirect(new URL(localizedPath, request.url));
-  }
-}
-```
-
-```typescript lib/i18n.ts
-export function getLocalizedPath(path: string, locale: string): string {
-  if (locale === 'en') {
-    return path; // Default locale doesn't need prefix
-  }
-  return `/${locale}${path}`;
-}
-
-export function detectLocale(request: NextRequest): string {
-  // Check URL first, then cookies, then Accept-Language
-  // Return detected locale or fallback to 'en'
-}
-```
-</CodeGroup>
+The gateway redirects a page address without a language to the one in the `preferred-language` cookie, or else to the first supported language in the browser's `Accept-Language`, or else keeps it in English. See `packages/zod-types/src/web-routes.ts` and `apps/backend/src/web/document.ts`.
 
 ## Using Translations
 
@@ -108,14 +72,10 @@ For client-side components, use the `useTranslations` hook:
 
 <CodeGroup>
 ```tsx Basic Usage
-"use client";
-
 import { useTranslations } from "@/hooks/useTranslations";
 
 function ClientComponent() {
-  const { t, isLoading, locale } = useTranslations();
-  
-  if (isLoading) return <div>Loading...</div>;
+  const { t, locale } = useTranslations();
   
   return (
     <div>
@@ -457,8 +417,6 @@ done
 ```
 
 ```typescript Debug Component
-"use client";
-
 import { useTranslations } from "@/hooks/useTranslations";
 
 export function TranslationDebugger() {

@@ -563,12 +563,15 @@ describe.skipIf(!RUN)("front door contract", { timeout: 60_000 }, () => {
 
     itWith(
       ["CONTRACT_OPEN_ENDPOINT"],
-      "lists the tools as OpenAPI and says SSE is gone",
+      "lists the tools as OpenAPI and still streams over SSE",
       async () => {
         const openapi = await send(`/metamcp/${OPEN}/api/openapi.json`);
         expect(openapi.status).toBe(200);
         expect(json(openapi).openapi).toBe("3.1.0");
-        expect((await send(`/metamcp/${OPEN}/sse`)).status).toBe(410);
+        // Umbrella removed this transport; this fork still serves it.
+        const sse = await send(`/metamcp/${OPEN}/sse`, { headOnly: true });
+        expect(sse.status).toBe(200);
+        expect(sse.headers["content-type"]).toMatch(/^text\/event-stream/);
       },
     );
 

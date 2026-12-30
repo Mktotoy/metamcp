@@ -2,9 +2,6 @@
 import type { Request, Response } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/db", () => ({ db: {} }));
-vi.mock("@/utils/logger", () => ({ default: { info: vi.fn() } }));
-
 import { internalBase, internalCallersOnly } from "./internal-address";
 
 afterEach(() => vi.unstubAllEnvs());

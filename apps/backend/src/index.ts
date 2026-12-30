@@ -30,10 +30,8 @@ import { autoNukeStaleSessions } from "./lib/metamcp/session-auto-nuke";
 import { warnIfStdioServersAllowed } from "./lib/metamcp/stdio-policy";
 import { warnIfGatewayBackendSecretUnset } from "./lib/metamcp/url-guard";
 import { assertVerifiedCallerConfig } from "./lib/metamcp/verified-caller";
-import {
-  convergeOpenApiAddresses,
-  internalCallersOnly,
-} from "./lib/openapi-mcp/internal-address";
+import { convergeOpenApiAddresses } from "./lib/openapi-mcp/address-converge";
+import { internalCallersOnly } from "./lib/openapi-mcp/internal-address";
 import { logOriginPolicyBootState } from "./lib/origin-policy";
 import { loadRedirectAllowlist } from "./lib/redirect-allowlist";
 import { initializeIdleServers, initializeOnStartup } from "./lib/startup";

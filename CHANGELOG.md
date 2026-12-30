@@ -4,6 +4,13 @@ Tout ce que ce fork ajoute depuis sa création, le 21 décembre 2026. Il part de
 
 Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans `apps/frontend/lib/version.ts` et doit être celui de la dernière entrée ci-dessous.
 
+## 3.3.0 (2026-12-30)
+
+- Un seul programme au lieu de deux : le relais sert lui-même les pages, l'API et les routes MCP sur le port 12008. Next.js est retiré. Au repos, il occupe environ 140 Mo de mémoire au lieu de 260 ([#33](https://github.com/Mktotoy/metamcp/pull/33)).
+- Une adresse qui n'est pas une page répond « introuvable » au lieu de mener à la connexion.
+- Les textes des quatre langues arrivent avec la page : plus de libellé technique affiché pendant le chargement.
+- L'arrêt du relais est propre et immédiat, et les connexions des clients inactifs sont gardées deux minutes.
+
 ## 3.2.0 (2026-12-30)
 
 - Sur téléphone, les listes de serveurs, d'espaces et de points d'accès s'affichent en cartes, état compris, sans défilement sur le côté ([#32](https://github.com/Mktotoy/metamcp/pull/32)).
