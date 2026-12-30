@@ -20,7 +20,6 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -46,6 +45,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/hooks/useTranslations";
 import { getAppUrl } from "@/lib/env";
+import { useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 interface EndpointsListProps {

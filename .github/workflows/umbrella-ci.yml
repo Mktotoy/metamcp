@@ -87,6 +87,10 @@ jobs:
       - run: pnpm -C apps/backend test
       - run: pnpm -C apps/frontend test
 
+      # The web app the gateway serves. Without this a page change could break
+      # its build unnoticed.
+      - run: pnpm -C apps/frontend build
+
       # Root script — `turbo run check-types` across backend, frontend and
       # @repo/zod-types. `lint` stays out: apps/frontend carries pre-existing
       # eslint warnings that `--max-warnings 0` turns into a hard failure, so
@@ -159,7 +163,7 @@ jobs:
       - run: pnpm --filter @repo/trpc build
 
       # The real migrator, so a migration that does not apply fails here too.
-      - run: pnpm -C apps/backend exec drizzle-kit migrate
+      - run: pnpm -C apps/backend exec tsx src/db/migrate.ts
 
       # The file list lives in apps/backend/package.json (`test:integration`).
       - run: >-

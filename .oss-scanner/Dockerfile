@@ -24,7 +24,6 @@ FROM node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4f
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CI=1 \
-    NEXT_TELEMETRY_DISABLED=1 \
     TURBO_TELEMETRY_DISABLED=1
 
 # postgresql is the server the integration suites and a running gateway need.
@@ -66,7 +65,7 @@ WORKDIR /src
 RUN pnpm install --frozen-lockfile
 
 # The repo's own build: turbo builds @repo/zod-types and @repo/trpc, then the
-# backend (tsup, ESM, unminified, with source maps) and the frontend (Next.js).
+# backend (tsup, ESM, unminified, with source maps) and the frontend (Vite).
 # The workspace packages must be built before the tests: the apps import them
 # through their gitignored dist/.
 RUN pnpm build
@@ -89,11 +88,11 @@ RUN set -eu; \
     pg_ctlcluster "$ver" main start; \
     pg_isready -h 127.0.0.1; \
     export DATABASE_URL="$url" TEST_DATABASE_URL="$url"; \
-    pnpm -C apps/backend exec drizzle-kit migrate; \
+    pnpm -C apps/backend exec tsx src/db/migrate.ts; \
     (pnpm -C apps/backend test:integration || echo "WARNING: backend integration tests reported failures"); \
     dropdb -h 127.0.0.1 -U postgres metamcp_test; \
     createdb -h 127.0.0.1 -U postgres -O itest metamcp_test; \
-    pnpm -C apps/backend exec drizzle-kit migrate; \
+    pnpm -C apps/backend exec tsx src/db/migrate.ts; \
     pg_ctlcluster "$ver" main stop
 
 # Map stack traces in the unminified backend bundle back to the TypeScript source.

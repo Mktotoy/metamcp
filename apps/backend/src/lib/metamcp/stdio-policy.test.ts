@@ -140,7 +140,7 @@ describe("boot wiring", () => {
 
   it("index.ts calls warnIfStdioServersAllowed() before the server listens", () => {
     const warn = INDEX.indexOf("\n  warnIfStdioServersAllowed();");
-    const listen = INDEX.indexOf("app.listen(12009");
+    const listen = INDEX.indexOf("= app.listen(");
 
     expect(INDEX).toContain(
       'import { warnIfStdioServersAllowed } from "./lib/metamcp/stdio-policy";',

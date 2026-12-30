@@ -9,7 +9,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTranslation, loadTranslations } from "@/lib/i18n";
+import { getTranslation, translationsFor } from "@/lib/i18n";
 
 import { LastConnectFailedBadge } from "./last-connect-failed-badge";
 
@@ -24,7 +24,7 @@ async function render(failure: {
   at: string;
   reason: string | null;
 }): Promise<string> {
-  const dictionary = await loadTranslations("en");
+  const dictionary = translationsFor("en");
   return renderToStaticMarkup(
     React.createElement(LastConnectFailedBadge, {
       failure,
@@ -74,7 +74,7 @@ describe("LastConnectFailedBadge", () => {
   it.each(["ko", "zh"] as const)(
     "resolves every key in %s (falls back to the English text)",
     async (locale) => {
-      const dictionary = await loadTranslations(locale);
+      const dictionary = translationsFor(locale);
       for (const key of ["badge", "hint", "failedAt", "reason"]) {
         const full = `mcp-servers:lastConnectFailed.${key}`;
         expect(

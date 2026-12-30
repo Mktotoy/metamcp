@@ -24,16 +24,23 @@ let refreshInterval: NodeJS.Timeout | null = null;
 const REFRESH_INTERVAL = 2000; // 2 seconds
 const AUTO_REFRESH_STORAGE_KEY = "metamcp-auto-refresh-enabled";
 
-// Helper functions for localStorage
+// Every page loads this module, sign-in included, and a browser that refuses
+// storage throws on the first read. The choice then lasts as long as the page.
 const getStoredAutoRefreshState = (): boolean => {
-  if (typeof window === "undefined") return true;
-  const stored = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
-  return stored ? JSON.parse(stored) : true; // Default to true (enabled)
+  try {
+    const stored = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : true; // Default to true (enabled)
+  } catch {
+    return true;
+  }
 };
 
 const setStoredAutoRefreshState = (enabled: boolean): void => {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, JSON.stringify(enabled));
+  try {
+    localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, JSON.stringify(enabled));
+  } catch {
+    // Not kept.
+  }
 };
 
 export const useLogsStore = create<LogsState>()(
@@ -132,9 +139,18 @@ export const useLogsStore = create<LogsState>()(
   })),
 );
 
-// Initialize auto-refresh based on stored preference
-if (typeof window !== "undefined") {
-  // Only start in browser environment and if user previously enabled it
+let started = false;
+
+/**
+ * Start fetching the logs, once per page load. The sidebar layout calls this,
+ * so that importing the store fetches nothing: a build with one bundle loads it
+ * on the sign-in page too, where the refused fetch would turn auto refresh off.
+ */
+export function startLogsPolling(): void {
+  if (started) return;
+  started = true;
+
+  // Only start the interval if the user previously enabled it
   setTimeout(() => {
     const shouldAutoRefresh = getStoredAutoRefreshState();
     if (shouldAutoRefresh) {
@@ -143,10 +159,8 @@ if (typeof window !== "undefined") {
     // Always fetch logs once when the page loads
     useLogsStore.getState().fetchLogs();
   }, 100);
-}
 
-// Cleanup on page unload
-if (typeof window !== "undefined") {
+  // Cleanup on page unload
   window.addEventListener("beforeunload", () => {
     if (refreshInterval) {
       clearInterval(refreshInterval);

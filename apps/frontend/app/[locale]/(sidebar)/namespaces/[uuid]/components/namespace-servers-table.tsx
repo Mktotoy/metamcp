@@ -23,8 +23,6 @@ import {
   Search,
   Server,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import React, { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -40,6 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useTranslations } from "@/hooks/useTranslations";
+import { Link, useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 interface NamespaceServersTableProps {

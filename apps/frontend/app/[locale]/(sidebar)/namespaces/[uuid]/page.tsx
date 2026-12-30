@@ -2,9 +2,7 @@
 
 import { McpServerTypeEnum } from "@repo/zod-types";
 import { ArrowLeft, Calendar, Edit, Hash, Plug, Server } from "lucide-react";
-import Link from "next/link";
-import { notFound, useRouter } from "next/navigation";
-import { use, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { EditNamespace } from "@/components/edit-namespace";
@@ -22,6 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConnection } from "@/hooks/useConnection";
 import { useTranslations } from "@/hooks/useTranslations";
+import { Link, notFound, useParams, useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 import { NamespaceIncludes } from "./components/namespace-includes";
@@ -29,16 +28,8 @@ import { NamespaceServersTable } from "./components/namespace-servers-table";
 import { NamespaceToolManagement } from "./components/namespace-tool-management";
 import { NamespaceToolPolicyRow } from "./components/namespace-tool-policy";
 
-interface NamespaceDetailPageProps {
-  params: Promise<{
-    uuid: string;
-  }>;
-}
-
-export default function NamespaceDetailPage({
-  params,
-}: NamespaceDetailPageProps) {
-  const { uuid } = use(params);
+export default function NamespaceDetailPage() {
+  const { uuid } = useParams<{ uuid: string }>();
   const router = useRouter();
   const { t } = useTranslations();
 

@@ -26,8 +26,8 @@ function askedHost(headers: IncomingHttpHeaders): string | undefined {
  * rather than switching it on keeps it off a public domain that reaches the
  * same process, and refuses a DNS-rebound browser.
  *
- * The frontend's rewrite replaces `X-Forwarded-Host` with the Host it was
- * asked for, so the value is the one the reverse proxy routed on.
+ * lib/front-door replaces `X-Forwarded-Host` with the Host the request came
+ * with, so the value is the one the reverse proxy routed on.
  */
 export function adminMcpServedOn(
   headers: IncomingHttpHeaders,

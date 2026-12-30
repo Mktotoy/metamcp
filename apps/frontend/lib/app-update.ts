@@ -1,6 +1,11 @@
 /** How often a visible page asks the server which build it runs. */
 export const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
+/** The build that sent this page, or null in development. */
+export const getBuildId = () =>
+  document.querySelector<HTMLMetaElement>('meta[name="app-build"]')?.content ??
+  null;
+
 /**
  * Ask the server for its build and return it when it differs from the build
  * this page was rendered by, else null. Every failure is null: a gateway that

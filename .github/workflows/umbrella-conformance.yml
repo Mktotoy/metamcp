@@ -44,6 +44,8 @@ on:
       - umbrella
     paths:
       - "apps/backend/**"
+      # The gateway serves the web app and will not start without its build.
+      - "apps/frontend/**"
       - "packages/**"
       - "pnpm-lock.yaml"
       - ".github/conformance/**"
@@ -106,8 +108,9 @@ jobs:
       - run: pnpm --filter @repo/zod-types build
       - run: pnpm --filter @repo/trpc build
 
-      - run: pnpm -C apps/backend exec drizzle-kit migrate
+      - run: pnpm -C apps/backend exec tsx src/db/migrate.ts
       - run: pnpm -C apps/backend build
+      - run: pnpm -C apps/frontend build
 
       # The production bundle must not contain the harness: its proxy injects a
       # gateway key into every request it forwards. tsup bundles only what

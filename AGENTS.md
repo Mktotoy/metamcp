@@ -1,18 +1,18 @@
-# metamcp (Umbrella IT Group fork)
+# MetaMCP by Mktotoy
 
-Guidance for coding agents working in this repo. Facts here come from [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md); read `UMBRELLA_FORK.md` before changing anything, it holds the branch model, the patch ledger and the deploy path.
+Guidance for coding agents working in this repo. Read [`FORK.md`](FORK.md) before changing anything: it says where the code comes from and records every change of this fork.
 
 ## What this repo is
 
-A maintained downstream fork of [`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp), the MCP gateway Umbrella runs. Upstream's `main` has been frozen since 2026-02-08; upstream revived in June 2026 on a new default branch, `ai-dev` (`UMBRELLA_FORK.md`, Upstream revival). This fork stays on frozen `main` and carries community fixes plus Umbrella's own.
+A fork of [`Umbrella-IT-Group/metamcp`](https://github.com/Umbrella-IT-Group/metamcp), itself a fork of [`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp). Umbrella's own record is [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md); its branch, deploy and image sections describe Umbrella's setup, not this one.
 
-- `umbrella` is the default branch and the deployable line. It is what builds into `ghcr.io/umbrella-it-group/metamcp:latest`. Branch off it and open pull requests against it (squash merge).
-- `main` mirrors upstream `metatool-ai/metamcp:main` and never carries our changes. Never push to it.
-- Merging here does not change the running gateway. A merge that touches a path the build workflow watches publishes a new image, and the deploy happens only when the bump pull request in `Umbrella-IT-Group/Umbrella-MCP-Server` merges (`UMBRELLA_FORK.md`, Build + deploy).
+- `umbrella` is the default branch and the one to run. Branch off it and open pull requests against it (merge commit, no squash).
+- Umbrella's branch is never merged as a whole: it has removed features this fork uses (`FORK.md`, Following Umbrella). Pick its fixes one at a time.
+- GitHub Actions have not run on this fork's pull requests since 2026-12-22, so run the checks below yourself.
 
 ## Build, test, land
 
-Run what CI runs before you push (`CONTRIBUTING.md`, How to contribute):
+Run this before you push (`CONTRIBUTING.md`, How to contribute):
 
 ```bash
 pnpm install --frozen-lockfile
@@ -20,16 +20,14 @@ pnpm --filter @repo/zod-types build
 pnpm --filter @repo/trpc build
 pnpm -C apps/backend test
 pnpm -C apps/frontend test
+pnpm -C apps/frontend build
 pnpm check-types
 ```
 
-`pnpm lint` is advisory, not part of CI. Tests and docs land in the same change as the code. One concern per pull request. Every workflow `uses:` stays pinned to a commit SHA and the Dockerfile base image to a digest; a test guards this. No secrets or internal hostnames in code, comments, tests or commit messages. A change to the fork's behavior gets a row at the bottom of the patch table in `UMBRELLA_FORK.md` (newest last), with its pull request number once it has one. A change that stops an existing install working, or makes it need a setting it did not need before, also gets a row in [`UPGRADING.md`](UPGRADING.md) (newest last), and the variable it names goes in `example.env`; a test fails when a row has no dated fork PR in the patch table or names a variable `example.env` does not document.
+`pnpm lint` is advisory. Tests and docs land in the same change as the code. One concern per pull request. Every workflow `uses:` stays pinned to a commit SHA and the Dockerfile base image to a digest; a test guards this. No secrets or internal hostnames in code, comments, tests or commit messages. A change to the fork's behavior gets a row at the bottom of the table in `FORK.md` (newest last), an entry in `CHANGELOG.md` and a new version (`FORK.md`, Version number). A change that stops an existing install working, or makes it need a setting it did not need before, also gets a row in [`UPGRADING.md`](UPGRADING.md) (newest last), and the variable it names goes in `example.env`; a test fails when a row has no pull request in `FORK.md` or `UMBRELLA_FORK.md` or names a variable `example.env` does not document.
 
 ## Non-goals
 
-Not for this repo (non-goals), from `UMBRELLA_FORK.md` and `CONTRIBUTING.md`:
-- Fork-specific changes on `main`, or any direct push to it. `main` only tracks upstream.
-- Rebasing `umbrella` onto upstream's `ai-dev` branch (upstream's live line since June 2026). Operator decision of 2026-07-21: stay on frozen `main`, and take individual community fixes on their own merits.
-- Keeping a general fix to ourselves. A patch that is not Umbrella-specific is a candidate for upstream: branch it off `main` and open the pull request against `metatool-ai/metamcp` (`UMBRELLA_FORK.md`, Upstreaming our work). Carrying it here meanwhile is fine.
-- Public issues for security vulnerabilities. Follow `SECURITY.md` (private advisory or email).
-- Hand deploys. The gateway changes only through the bump pull request in `Umbrella-MCP-Server`; there is no manual `docker compose up` on the host.
+- Merging Umbrella's branch, or the original's `ai-dev`, as a whole.
+- Public issues or pull requests that describe an unfixed vulnerability. Follow `SECURITY.md`.
+- Deploying. That is the owner's decision.

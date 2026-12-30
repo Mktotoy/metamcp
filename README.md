@@ -1,17 +1,17 @@
-# MetaMCP — Umbrella IT Group fork
+# MetaMCP by Mktotoy
 
-> **A maintained downstream fork of [`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp).**
-> Upstream went effectively unmaintained from **2026-02-08 through mid-June 2026**. During that window we carried the community's open PRs plus our own reliability and security-hardening fixes on top of upstream, on the [`umbrella`](https://github.com/Umbrella-IT-Group/metamcp/tree/umbrella) branch — the default and deployable line of this repo. `main` mirrors upstream. MIT-licensed; upstream copyright preserved. Full change record: [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md).
+One address for all your MCP servers. **MetaMCP by Mktotoy** is a self-hosted gateway: you register your servers once, group them, and give each client a single endpoint, with its own access rules. It is an MCP server itself, so it plugs into any MCP client (Claude, ChatGPT, Codex, Mistral, Cursor, n8n).
 
-<div align="center">
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
-[![GHCR](https://img.shields.io/badge/GHCR-umbrella--it--group%2Fmetamcp-green.svg?style=flat-square&logo=github)](https://github.com/Umbrella-IT-Group/metamcp/pkgs/container/metamcp)
-[![Upstream](https://img.shields.io/badge/upstream-metatool--ai%2Fmetamcp-blue.svg?style=flat-square&logo=github)](https://github.com/metatool-ai/metamcp)
+Based on [MetaMCP](https://github.com/metatool-ai/metamcp) by James Zhang, through the [Umbrella IT Group fork](https://github.com/Umbrella-IT-Group/metamcp). This is an independent fork, not endorsed by either project.
 
-</div>
-
-**MetaMCP** is an MCP proxy that dynamically aggregates multiple MCP servers into a single unified MCP server and applies middleware. Because MetaMCP is itself an MCP server, it plugs into **any** MCP client. This fork keeps that product intact and concentrates on making it hold up as a long-running, self-hosted gateway.
+| To know | Read |
+|---|---|
+| What each version brings (in French) | [`CHANGELOG.md`](CHANGELOG.md) |
+| What to do before upgrading | [`UPGRADING.md`](UPGRADING.md) |
+| Every change of this fork, with its pull request | [`FORK.md`](FORK.md) |
+| Every change of the Umbrella fork | [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) |
 
 ![MetaMCP Diagram](metamcp.svg)
 
@@ -19,58 +19,45 @@
 
 ## Contents
 
-- [Why this fork exists](#why-this-fork-exists)
-- [Stability](#stability)
-- [What we focus on](#what-we-focus-on)
-- [What we added over upstream](#what-we-added-over-upstream)
+- [What this fork adds](#what-this-fork-adds)
+- [What comes from the Umbrella fork](#what-comes-from-the-umbrella-fork)
 - [Security](#security)
-- [Where we diverged from upstream](#where-we-diverged-from-upstream)
-- [Branch model](#branch-model)
-- [Relationship to upstream and attribution](#relationship-to-upstream-and-attribution)
+- [Where it differs from the original](#where-it-differs-from-the-original)
+- [Branches](#branches)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Concepts](#concepts)
 - [Connect a client](#connect-a-client)
 - [Authentication](#authentication)
 - [Architecture](#architecture)
-- [Contributing and upstreaming](#contributing-and-upstreaming)
+- [Contributing](#contributing)
 - [License](#license)
 - [Credits](#credits)
 
-## Why this fork exists
+## What this fork adds
 
-MetaMCP is a genuinely useful piece of infrastructure, and its author was candid about the maintenance slowdown (see upstream's [`recent-updates.md`](recent-updates.md)). For roughly four months there were no merges upstream while real, spec-level bugs sat in open PRs — chief among them an OAuth defect that disconnected Claude.ai custom MCP connectors every 60 minutes.
+**Connecting servers**
 
-When upstream stalled, those fixes needed to live on a line that could actually be built and shipped. So `umbrella` became that line: community PRs upstream hadn't reviewed yet, plus patches for defects that surface in long-running gateway deployments. In June 2026 upstream revived on its `ai-dev` branch and merged a large batch of community work — including several contributions from this fork. We reconciled which deltas converged upstream and made a deliberate decision to keep maintaining a separate line (details in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md)).
+- The gateway signs in to OAuth-protected servers itself and renews the tokens, which are stored encrypted. Servers to reconnect are flagged.
+- A server can be built from an [OpenAPI or Swagger document](#servers-built-from-an-openapi-document), or added from the [official MCP registry](#server-catalog).
 
-## Stability
+**Grouping servers and tools**
 
-Upstream's `ai-dev` README links this repository directly, in its "Latest Update" banner:
+- A namespace can include other namespaces and follows their changes.
+- Each namespace shows how much it weighs in a client's context, and tools are filtered and switched in bulk.
+- A [lean list](#lean-tool-listing) can show the pinned and most used tools directly, beside search.
+- An endpoint can serve a folder of [Agent Skills](#skills).
 
-> There is also a community maintained fork (ty a lot!): https://github.com/Umbrella-IT-Group/metamcp
+**Running it**
 
-Two things to read honestly here. Upstream frames `ai-dev` as its **experimental** line — its own README asks you to *"test before you build the image based on this branch"* because it *"contains ai agent changes"* — and offers this fork as the community-maintained alternative. Upstream does **not** use the word "stable"; that framing is this fork's, not an upstream endorsement.
+- [`/admin-mcp`](#administration-mcp-server) administers the gateway from an MCP client, with OAuth sign-in.
+- The callback addresses hosted clients may use are managed in the admin pages.
+- One process on one port, about 140 MB of memory at rest in a local test.
+- Admin pages in French, English, Chinese and Korean, usable on a phone and installable as an app.
 
-What we can state factually:
+## What comes from the Umbrella fork
 
-- `umbrella` is the maintained, deployable line of this repo: every change lands there first, and the published image is built from it.
-- Every merge to `umbrella` passes type-check, lint, backend `vitest`, and a full production Docker build before it ships.
-- The fixes here are reliability and security-hardening fixes on top of upstream, and each ships with regression tests (the fork carries 300+ backend test cases beyond the upstream baseline).
-
-We make **no guarantee for your environment**. Read [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) for the full per-change record, and test the image before you depend on it — the same advice upstream gives for `ai-dev`.
-
-## What we focus on
-
-One thing: **reliability of a self-hosted gateway that stays connected**. The consumers this fork targets — Claude.ai custom connectors, Claude Code, n8n, and long-running agents — hold long-lived sessions and reconnect poorly when a backend or the gateway restarts under them. Our work concentrates on four properties:
-
-- **Session survival across restarts** — a gateway restart, a backend container swap, or a transport drop should be transparent to connected clients, not a manual `reconnect` ritual.
-- **OAuth longevity** — connectors authenticate once and stay authenticated, instead of dropping on a hardcoded 1-hour token.
-- **Access control (RBAC)** — not every authenticated user should be a full admin.
-- **Observability** — who called which tool, whether a backend is actually reachable, and what the pool is really doing.
-
-## What we added over upstream
-
-Grouped by the property they defend. Every entry maps to one or more fork PRs documented in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md).
+Most of the reliability and security work below is Umbrella IT Group's. A few lines cover additions of this fork. The full records are [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) and [`FORK.md`](FORK.md).
 
 ### Session survival across restarts
 
@@ -182,8 +169,8 @@ across the management and OAuth surfaces:
 ### Separating the runtime credential from the migration credential
 
 By default the gateway connects with `DATABASE_URL`, which on the `postgres:16-alpine` image
-is the cluster bootstrap **superuser**, and that same credential serves both `drizzle-kit
-migrate` and the running application. A superuser bypasses `GRANT`s outright and can disable a
+is the cluster bootstrap **superuser**, and that same credential serves both the
+migrations and the running application. A superuser bypasses `GRANT`s outright and can disable a
 trigger for its own session or drop it, so the append-only triggers on `audit_log` are
 bypassable by the credential the gateway is holding every second it is running. Migrations
 genuinely need that privilege. Serving requests does not.
@@ -228,59 +215,41 @@ table created by a future migration starts out fully writable by the runtime rol
 append-only table must be added to the revoke list in `scripts/ensure-runtime-role.sh`; a test
 asserts that every table a migration protects with an immutability trigger appears there.
 
-See [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) for the per-change record. Report a security weakness through
-[`SECURITY.md`](SECURITY.md), and anything else through [GitHub Issues](https://github.com/Umbrella-IT-Group/metamcp/issues). Several of these items apply to upstream unchanged; we coordinate them privately
-with the upstream maintainers before any public detail.
+See [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) for the per-change record. Report a security weakness as
+[`SECURITY.md`](SECURITY.md) says.
 
-## Where we diverged from upstream
+## Where it differs from the original
 
-These are deliberate, documented differences from `metatool-ai/metamcp`.
+Deliberate differences from `metatool-ai/metamcp`, most of them inherited from Umbrella.
 
 - **Single-tenant posture.** This gateway serves a single organization and connects to each backend MCP server using shared, static, per-server service credentials configured on the gateway. We do not model per-caller identity flowing through to backends (with one scoped exception, below).
 - **We declined the multi-tenant per-server header-forwarding path (upstream [#256](https://github.com/metatool-ai/metamcp/pull/256)).** That PR forwards per-client headers to backends to enable cross-tenant routing. It merged upstream, but it does not fit this fork's model: backends authenticate via shared service credentials, so per-client header forwarding adds attack surface and complexity for a capability the fork deliberately doesn't want. We do not carry it.
-- **Default-public visibility, OAuth-on endpoints.** New namespaces/endpoints/servers default to "Everyone" ownership and new endpoints default OAuth-on — an Umbrella-specific policy stance, not upstream's default.
+- **OAuth-on endpoints, private by default.** In the admin pages, a new endpoint requires OAuth and a new namespace or endpoint belongs to the administrator who creates it. A new server is public unless you choose otherwise.
 - **Per-user Microsoft 365 delegated-token broker** (Umbrella-specific extension). A scoped, opt-in exception to the single-tenant posture: for one designated backend, the gateway mints a per-user delegated Graph token request-scoped via `AsyncLocalStorage`, with encrypted token custody. A token is minted only for a tool call: the handshake, the tool listings, the standing stream and the session teardown go out with no user token, so a user who has not enrolled can still connect and list the tools, and a call from them is answered with an enrollment link. Upstream has no per-user backend-credential concept; this lives entirely in our line.
-- **Branding.** MetaMCP wordmarks are replaced with the Umbrella IT Group brandmark on the sidebar and browser tab. Cosmetic and fork-specific.
+- **Branding.** The name, logo and description shown are this fork's. Each can be replaced with a setting (`BRANDING_*` in `example.env`).
 
-## Branch model
+## Branches
 
-| Branch | Role |
-|---|---|
-| `umbrella` | Our integration line. **Default branch.** All deployable work lives here; built into `ghcr.io/umbrella-it-group/metamcp:latest`. |
-| `main` | Mirror of upstream `metatool-ai/metamcp:main`. We never push our changes here. |
-| `feature/<name>` | Short-lived per-PR branches off `umbrella`, squash-merged and deleted. |
-
-Note: after upstream's June 2026 revival on `ai-dev`, we made a deliberate decision to **stay on frozen `main`** rather than rebase onto `ai-dev`. Several of our patches converged upstream in that revival; we continue to carry them as deltas by choice, because our line has diverged (single-tenant posture, RBAC, M365 broker, zod v4 / MCP SDK 1.29) in ways a blanket rebase would fight. See [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) for the convergence record and the reasoning.
-
-## Relationship to upstream and attribution
-
-This fork exists because of, and on top of, `metatool-ai/metamcp` by James Zhang. Credit and thanks to the upstream author and to every community contributor whose PRs we carry.
-
-Some of our work merged back upstream during the June 2026 `ai-dev` revival — the OAuth/session-lifetime configurability, the session-recovery error detectors, and the 404 re-init fix among them. Where a patch we authored is generic (not Umbrella-specific), we file it upstream; the "Our own patches" table in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) doubles as that backlog.
-
-Upstream community resources (Discord, docs, DeepWiki) live at [`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp) and [docs.metamcp.com](https://docs.metamcp.com).
+`umbrella` is the default branch, and the one to run. The name is inherited from the Umbrella fork. Changes reach it through pull requests, merged with a merge commit.
 
 ## Quick start
 
-**Upgrading an existing install?** Read [`UPGRADING.md`](UPGRADING.md) first. It lists, change by change and with dates, what stopped working and what to set, so you do not have to read the full patch ledger in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md).
+**Upgrading an existing install?** Read [`UPGRADING.md`](UPGRADING.md) first. It lists, change by change and with dates, what stopped working and what to set, so you do not have to read the full records.
 
-### Run the prebuilt image
-
-```bash
-docker pull ghcr.io/umbrella-it-group/metamcp:latest
-```
-
-Wire it into your own `docker-compose.yml` alongside a Postgres instance. The image is amd64, public (no registry login needed), and published when a push to `umbrella` changes a path watched by [the build workflow](.github/workflows/umbrella-build.yml). If the pull is denied, please [open an issue](https://github.com/Umbrella-IT-Group/metamcp/issues) with the exact error text, with secrets and internal hostnames redacted.
-
-### Build from source with Docker Compose
-
-`umbrella` is the default branch, so a plain clone lands you on the deployable line:
+This fork publishes no prebuilt image: build it from source. The `image:` line of `docker-compose.yml` still names Umbrella's image, which does not have this fork's features, so replace it with an override file:
 
 ```bash
-git clone https://github.com/Umbrella-IT-Group/metamcp.git
+git clone https://github.com/Mktotoy/metamcp.git
 cd metamcp
 cp example.env .env   # then edit .env
-docker compose up -d
+cat > docker-compose.override.yml <<'YAML'
+services:
+  app:
+    build: .
+    image: metamcp-by-mktotoy:local
+    pull_policy: build
+YAML
+docker compose up -d --build
 ```
 
 Edit `.env` before that first `docker compose up`. `POSTGRES_PASSWORD` has no default in any of the compose files: leave it unset and compose stops and names it, rather than falling back to a password published in this repository. `example.env` assigns it an obvious placeholder, which is enough to get past that check but is not a password. Replace it. `BETTER_AUTH_SECRET` is required the same way and for a sharper reason: it is the session signing key, so whoever holds it can mint a session cookie for any account without a password, and its old compose default was published here too. Generate one with `openssl rand -hex 32`. Unlike `POSTGRES_PASSWORD` it has no initdb coupling, so an existing deployment can change it at any time; doing so invalidates sessions signed with the old key and signs everyone out once. Upgrading an existing deployment: Postgres reads `POSTGRES_PASSWORD` only when the data volume is first initialized, so a volume created under the old published default keeps that password until you run `ALTER USER metamcp_user WITH PASSWORD '<new>'` in the running database; set `.env` to whatever the volume actually uses, or rotate with `ALTER USER` first, otherwise the app fails Postgres authentication on next start. The other thing to edit is the bootstrap account. This fork ships **registration closed** (`BOOTSTRAP_DISABLE_REGISTRATION_UI=true`, see [Registration controls](#registration-controls)), so nobody can self-register a first administrator through the UI: the account bootstrap creates is the only way in. Out of the box that is `example.env`'s placeholder `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD` pair (`test@user.example` / `REPLACE_ME__generate_a_strong_password`), which is a placeholder rather than credentials you want on a running gateway. The backend warns loudly at boot if that placeholder is still the configured password, and again if `BETTER_AUTH_SECRET` is still `example.env`'s. Set `BOOTSTRAP_USERS` (a JSON array, the recommended form) or those two single-user variables to real values first.
@@ -386,7 +355,7 @@ This does not close DNS rebinding for same-origin GETs: a browser omits `Origin`
 
 `POST /api/auth/sign-in/email` is the only path this covers, and the exclusions are deliberate. SSO entry (`sign-in/social`, `sign-in/oauth2`) and its callbacks carry no credential and are the flows a lockout would break; `get-session` is read on nearly every page render; `sign-out` must never be answered with "try again later"; and dynamic client registration (`/api/auth/register`) already has its own bucket and is what the loopback OAuth pairing depends on.
 
-The key is the edge-supplied client IP (`CF-Connecting-IP`), the same key the failed-auth, registration and `/trpc` limiters use — not `req.ip`, which is one shared in-container address for every caller behind the frontend rewrite and would make the limiter an organisation-wide lockout rather than a bound. **Requests arriving without that header are exempt rather than pooled into one bucket**, for the same reason: a shared bucket would be the lockout. The honest cost is that a caller reaching the origin directly, beside the tunnel, is not bounded by this.
+The key is the edge-supplied client IP (`CF-Connecting-IP`), the same key the failed-auth, registration and `/trpc` limiters use — not `req.ip`, which behind a tunnel or reverse proxy is one shared address for every caller and would make the limiter an organisation-wide lockout rather than a bound. **Requests arriving without that header are exempt rather than pooled into one bucket**, for the same reason: a shared bucket would be the lockout. The honest cost is that a caller reaching the origin directly, beside the tunnel, is not bounded by this.
 
 Better-auth's own rate limiter stays pinned off and should not be enabled instead. Its address resolution reads `x-forwarded-for` only and accepts it solely when it carries exactly one entry, so behind a proxy chain every caller collapses into the literal bucket `no-trusted-ip` — at 3 sign-ins per 10 seconds, shared globally.
 
@@ -689,7 +658,7 @@ Notes: use the API key in an `Authorization: Bearer <API_KEY>` header (the `?api
 - **Better Auth** for frontend and backend (tRPC), with session cookies enforcing secure internal proxy connections.
 - **API-key auth** for external access via `Authorization: Bearer <api-key>`.
 - **MCP OAuth** on exposed endpoints (MCP Spec 2025-06-18), with this fork's refresh-token grant and configurable TTLs.
-- **RBAC** — `admin` vs `member` roles; destructive and config mutations are admin-gated (see [What we added](#what-we-added-over-upstream)).
+- **RBAC** — `admin` vs `member` roles; destructive and config mutations are admin-gated (see [Access control](#access-control)).
 - **OIDC / SSO** — Auth0, Keycloak, Azure AD, Google, Okta, etc., with PKCE and separate UI/SSO registration controls. See [`CONTRIBUTING.md`](CONTRIBUTING.md#openid-connect-oidc-provider-setup).
 
 ### Access groups
@@ -855,8 +824,8 @@ Every write needs a reason. Nothing can be deleted, and servers cannot be create
 
 ## Architecture
 
-- **Frontend**: Next.js
-- **Backend**: Express.js + tRPC, hosting MCPs through the TS SDK and an internal proxy
+- **Frontend**: React, built with Vite into static files that the backend serves
+- **Backend**: Express.js + tRPC, one process on port 12008 for the API, the MCP routes and the admin pages, hosting MCPs through the TS SDK and an internal proxy
 - **Auth**: Better Auth
 - **Structure**: Turborepo monorepo (`apps/backend`, `apps/frontend`, `packages/zod-types`), Drizzle migrations, Docker publishing
 - **Stack notes for this fork**: zod v4, `@modelcontextprotocol/sdk` 1.29
@@ -880,11 +849,9 @@ sequenceDiagram
     MetaMCP ->> MCPClient: Response
 ```
 
-## Contributing and upstreaming
+## Contributing
 
-Contributions welcome. Bugs and feature requests go to [GitHub Issues](https://github.com/Umbrella-IT-Group/metamcp/issues), questions to [Discussions](https://github.com/Umbrella-IT-Group/metamcp/discussions), and security reports through [`SECURITY.md`](SECURITY.md). [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the development setup and the pull request flow: PRs target `umbrella` and are squash-merged after review and gates.
-
-When a patch is generic (a bug fix or config option that isn't Umbrella-specific), branch off `main`, open it against `metatool-ai/metamcp`, and once merged upstream we drop our private carry. [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) tracks the full cherry-pick log, which of our patches converged upstream, and the upstreaming backlog.
+Pull requests target `umbrella`. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the development setup and what to run before opening one. Issues are not open on this repository. A problem that also happens with Umbrella's or the original version is best reported there.
 
 ## License
 
@@ -892,10 +859,11 @@ When a patch is generic (a bug fix or config option that isn't Umbrella-specific
 
 > Copyright 2024 MetaMCP, James Zhang
 
-Our fork-specific changes are marked in commit messages and in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md). If your project uses this code, a back-link is appreciated.
+The changes made since are recorded in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) and [`FORK.md`](FORK.md). If your project uses this code, a back-link is appreciated.
 
 ## Credits
 
-- **[`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp)** by James Zhang — the upstream project this fork is built on.
-- The MetaMCP community, whose PRs this line carries and reconciles.
+- **[`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp)** by James Zhang, the original project.
+- **[`Umbrella-IT-Group/metamcp`](https://github.com/Umbrella-IT-Group/metamcp)**, whose reliability and security work this fork is built on and keeps picking from.
+- The MetaMCP community, whose pull requests both forks carry.
 - Ideas from [MCP Inspector](https://github.com/modelcontextprotocol/inspector), [MCP Proxy Server](https://github.com/adamwattis/mcp-proxy-server), [open-webui/openapi-servers](https://github.com/open-webui/openapi-servers), and [open-webui/mcpo](https://github.com/open-webui/mcpo).

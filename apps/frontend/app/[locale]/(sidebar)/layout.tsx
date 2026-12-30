@@ -14,9 +14,6 @@ import {
   Undo2,
   Users,
 } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -45,6 +42,8 @@ import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
 import { getLocalizedPath } from "@/lib/i18n";
 import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
+import { Link, usePathname } from "@/lib/navigation";
+import { startLogsPolling } from "@/lib/stores/logs-store";
 
 interface NavItem {
   labelKey: string;
@@ -261,6 +260,12 @@ export default function SidebarLayout({
 }) {
   const { orgName, logoPath } = getBranding();
 
+  // Here and not in the indicator: on a small screen the sidebar's content is
+  // not mounted until someone opens it.
+  useEffect(() => {
+    startLogsPolling();
+  }, []);
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -278,12 +283,11 @@ export default function SidebarLayout({
             box is 40x40 either way. */}
         <SidebarHeader className="flex flex-col justify-center items-center px-2 py-4">
           <div className="flex items-center justify-center w-full mb-2 gap-3">
-            <Image
+            <img
               src={logoPath}
               alt={orgName}
               width={256}
               height={256}
-              priority
               className="h-10 w-auto"
             />
             <h2 className="text-xl font-semibold leading-tight">{orgName}</h2>

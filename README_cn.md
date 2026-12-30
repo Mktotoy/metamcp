@@ -319,7 +319,7 @@ MetaMCP 提供**独立控制**不同注册方法的功能，允许管理员为�
 
 ## 🏗️ 架构
 
-- **前端**：Next.js
+- **前端**：React（Vite 构建，由后端直接提供）
 - **后端**：Express.js + tRPC，通过 TS SDK 和内部代理托管 MCP
 - **认证**：Better Auth
 - **结构**：独立 monorepo，支持 Turborepo 和 Docker 发布

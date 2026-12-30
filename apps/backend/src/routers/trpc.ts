@@ -101,9 +101,9 @@ trpcRouter.use(trpcAdminKeyRateLimitMiddleware);
 
 // Better-auth integration now handled in tRPC context
 
-// Mount tRPC handler
+// Mounted at the root of `/trpc`, so a procedure's public address is
+// `/trpc/<procedure>`. tRPC reads its name from the last path segment.
 trpcRouter.use(
-  "/frontend",
   trpcExpress.createExpressMiddleware({
     router: appRouter,
     createContext,

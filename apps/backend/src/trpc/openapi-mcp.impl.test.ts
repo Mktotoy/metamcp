@@ -33,7 +33,7 @@ beforeEach(() => {
     uuid: UUID,
     name: "demo",
     user_id: "owner",
-    url: "http://127.0.0.2:12009/openapi-mcp/x/mcp",
+    url: "http://127.0.0.2:12008/openapi-mcp/x/mcp",
     env: configToEnv({
       id: "fixed-id",
       baseUrl: "https://api.example.com/v1",

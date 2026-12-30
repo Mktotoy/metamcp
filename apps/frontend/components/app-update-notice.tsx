@@ -13,15 +13,16 @@ const TOAST_ID = "app-update";
  * service worker (public/sw.js). It never reloads on its own: the operator may
  * be in the middle of a form. Closing the notice silences it for that build.
  */
-export function AppUpdateNotice({ buildId }: { buildId: string | null }) {
-  const { t, isLoading } = useTranslations();
-  // The build that rendered this page. State, so that a later server render of
-  // the layout cannot replace it while the old scripts are still running.
-  const [pageBuildId] = useState(buildId);
+export function AppUpdateNotice({
+  buildId: pageBuildId,
+}: {
+  buildId: string | null;
+}) {
+  const { t } = useTranslations();
   const [newBuildId, setNewBuildId] = useState<string | null>(null);
 
   useEffect(() => {
-    // No build id means `next dev`, where a worker would only get in the way.
+    // No build id means the development server, where a worker would only get in the way.
     if (!pageBuildId || !("serviceWorker" in navigator)) return;
     // Rejects where the reverse proxy does not publish /sw.js. The app works
     // the same without it.
@@ -51,14 +52,14 @@ export function AppUpdateNotice({ buildId }: { buildId: string | null }) {
   const description = t("common:appUpdate.description");
   const action = t("common:appUpdate.action");
   useEffect(() => {
-    if (!newBuildId || isLoading) return;
+    if (!newBuildId) return;
     toast.info(title, {
       id: TOAST_ID,
       description,
       duration: Infinity,
       action: { label: action, onClick: () => window.location.reload() },
     });
-  }, [newBuildId, isLoading, title, description, action]);
+  }, [newBuildId, title, description, action]);
 
   return null;
 }

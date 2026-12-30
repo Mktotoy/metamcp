@@ -1,8 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { DomainWarningBanner } from "@/components/domain-warning-banner";
@@ -14,6 +11,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useTranslations } from "@/hooks/useTranslations";
 import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
+import { Link, useRouter, useSearchParams } from "@/lib/navigation";
 import { toSafeInternalPath } from "@/lib/safe-redirect";
 import { vanillaTrpcClient } from "@/lib/trpc";
 
@@ -270,12 +268,11 @@ export default function LoginPage() {
           <LoginDomainWarning />
         </Suspense>
         <div className="flex flex-col items-center gap-3">
-          <Image
+          <img
             src={logoPath}
             alt={orgName}
             width={256}
             height={256}
-            priority
             className="h-12 w-auto"
           />
           <span className="text-lg font-semibold">{orgName}</span>
