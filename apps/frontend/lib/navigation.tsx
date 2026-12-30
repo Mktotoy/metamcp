@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /** Routing over the browser history, for the pages, components and hooks. */
 import { classifyPage, localePath, preferredLocale } from "@repo/zod-types";
 import {
@@ -9,6 +10,20 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+
+/**
+ * The folder the app is served from, without its last slash: empty on a
+ * gateway, "/metamcp" for the demo on GitHub Pages. The app's own addresses
+ * leave it out; only the browser's address bar has it.
+ */
+const { BASE_URL = "/" } = import.meta.env ?? {};
+const BASE = BASE_URL.replace(/\/$/, "");
+
+/** The browser's address for one of the app's. */
+export const withBase = (href: string) =>
+  href.startsWith("/") && !href.startsWith("//") ? BASE + href : href;
+
+const herePath = () => window.location.pathname.slice(BASE.length) || "/";
 
 const listeners = new Set<() => void>();
 
@@ -26,7 +41,7 @@ function subscribe(listener: () => void) {
  * page they are on, else the browser's.
  */
 function localeHere() {
-  const page = classifyPage(window.location.pathname);
+  const page = classifyPage(herePath());
   const current = page && "locale" in page ? [page.locale] : [];
   return preferredLocale(
     document.cookie,
@@ -49,12 +64,15 @@ export function navigate(href: string, { replace = false } = {}): void {
       : url.pathname;
 
   if (!page || page.kind === "callback" || /^\/[a-z]+\/consent$/.test(path)) {
-    if (replace) window.location.replace(url.href);
-    else window.location.assign(url.href);
+    const address = page
+      ? url.origin + withBase(url.pathname) + url.search
+      : url.href;
+    if (replace) window.location.replace(address);
+    else window.location.assign(address);
     return;
   }
 
-  const target = path + url.search + url.hash;
+  const target = withBase(path) + url.search + url.hash;
   const { pathname, search, hash } = window.location;
   // Going to the current address adds no history entry, as with a plain link;
   // otherwise the next Back would seem to do nothing.
@@ -77,7 +95,7 @@ export function useRouter() {
 }
 
 export function usePathname(): string {
-  return useSyncExternalStore(subscribe, () => window.location.pathname);
+  return useSyncExternalStore(subscribe, herePath);
 }
 
 export function useSearchParams(): URLSearchParams {
@@ -124,5 +142,5 @@ export function Link({ href, onClick, ...props }: LinkProps) {
     navigate(href);
   };
 
-  return <a {...props} href={href} onClick={handleClick} />;
+  return <a {...props} href={withBase(href)} onClick={handleClick} />;
 }
