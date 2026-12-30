@@ -7,6 +7,7 @@
     "error": "In error",
     "reconnectHint": "This server refuses the gateway's credentials. Open its page to sign in again."
   },
+  "moreActions": "More actions",
   "title": "MCP Servers",
   "description": "Manage your MCP servers and their configurations",
   "descriptionLabel": "Description",

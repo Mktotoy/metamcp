@@ -1,7 +1,5 @@
 "use client";
 
-import { FileCode } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -10,7 +8,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,13 +21,17 @@ import {
 import { useOpenApiBuilder } from "./use-openapi-builder";
 
 /** « Depuis un Swagger » : crée un serveur MCP à partir d'un document OpenAPI. */
-export function OpenApiServerDialog() {
+export function OpenApiServerDialog({
+  open,
+  setOpen,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
   const { t } = useTranslations();
   const {
     previewPending,
     createPending,
-    open,
-    setOpen,
     specUrl,
     setSpecUrl,
     specText,
@@ -49,16 +50,10 @@ export function OpenApiServerDialog() {
     source,
     analyse,
     submit,
-  } = useOpenApiBuilder();
+  } = useOpenApiBuilder(() => setOpen(false));
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <FileCode className="h-4 w-4" />
-          {t("mcp-servers:openapi.button")}
-        </Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("mcp-servers:openapi.title")}</DialogTitle>

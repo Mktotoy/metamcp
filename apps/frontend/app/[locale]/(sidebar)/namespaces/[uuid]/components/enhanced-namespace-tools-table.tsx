@@ -776,8 +776,8 @@ export function EnhancedNamespaceToolsTable({
   return (
     <div className="w-full space-y-4">
       {/* Search Bar */}
-      <div className="flex items-center gap-2 px-2 mt-2">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-2 px-2 mt-2">
+        <div className="relative min-w-40 flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t("namespaces:enhancedToolsTable.searchTools")}

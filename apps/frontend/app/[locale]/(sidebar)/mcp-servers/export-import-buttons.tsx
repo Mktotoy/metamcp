@@ -4,7 +4,6 @@ import {
   BulkImportMcpServersRequest,
   McpServerTypeEnum,
 } from "@repo/zod-types";
-import { Download, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -16,16 +15,26 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
-export function ExportImportButtons() {
+interface ExportImportDialogsProps {
+  exportOpen: boolean;
+  setExportOpen: (open: boolean) => void;
+  importOpen: boolean;
+  setImportOpen: (open: boolean) => void;
+}
+
+/** The two JSON dialogs, opened from the page's "more" menu. */
+export function ExportImportDialogs({
+  exportOpen,
+  setExportOpen,
+  importOpen,
+  setImportOpen,
+}: ExportImportDialogsProps) {
   const { t } = useTranslations();
-  const [importOpen, setImportOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
   const [importJson, setImportJson] = useState("");
   const [importError, setImportError] = useState("");
 
@@ -193,15 +202,9 @@ export function ExportImportButtons() {
   };
 
   return (
-    <div className="flex gap-2">
-      {/* Export Button */}
+    <>
+      {/* Export */}
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" />
-            {t("mcp-servers:export.exportJson")}
-          </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>{t("mcp-servers:export.title")}</DialogTitle>
@@ -237,14 +240,8 @@ export function ExportImportButtons() {
         </DialogContent>
       </Dialog>
 
-      {/* Import Button */}
+      {/* Import */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline">
-            <Upload className="mr-2 h-4 w-4" />
-            {t("mcp-servers:import.importJson")}
-          </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-[700px] max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{t("mcp-servers:import.title")}</DialogTitle>
@@ -332,6 +329,6 @@ export function ExportImportButtons() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

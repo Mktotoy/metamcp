@@ -10,7 +10,10 @@
   "accessGroups": "Groupes d'accès",
   "settings": "Paramètres",
   "liveLogs": "Journaux en direct",
-  "application": "Application",
   "logout": "Déconnexion",
-  "profile": "Profil"
+  "profile": "Profil",
+  "groupGateway": "Passerelle",
+  "groupSecurity": "Sécurité",
+  "groupDiagnostics": "Diagnostic",
+  "groupSystem": "Système"
 }

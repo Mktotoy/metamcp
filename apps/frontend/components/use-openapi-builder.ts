@@ -23,13 +23,12 @@ export const refused = (fallback: string) => (error: unknown) => ({
 });
 
 /** État et actions du générateur « Depuis un Swagger ». */
-export function useOpenApiBuilder() {
+export function useOpenApiBuilder(onCreated: () => void) {
   const { t } = useTranslations();
   const onRefused = refused(t("mcp-servers:openapi.requestRefused"));
   const utils = trpc.useUtils();
   const preview = trpc.frontend.mcpServers.previewOpenApi.useMutation();
   const create = trpc.frontend.mcpServers.createFromOpenApi.useMutation();
-  const [open, setOpen] = useState(false);
   const [specUrl, setSpecUrl] = useState("");
   const [specText, setSpecText] = useState("");
   const [operations, setOperations] = useState<OperationRow[] | null>(null);
@@ -78,7 +77,7 @@ export function useOpenApiBuilder() {
       t("mcp-servers:openapi.created", { name, count: selected.size }),
     );
     utils.frontend.mcpServers.list.invalidate();
-    setOpen(false);
+    onCreated();
     setOperations(null);
     setAuth(NO_AUTH);
   };
@@ -86,8 +85,6 @@ export function useOpenApiBuilder() {
   return {
     previewPending: preview.isPending,
     createPending: create.isPending,
-    open,
-    setOpen,
     specUrl,
     setSpecUrl,
     specText,

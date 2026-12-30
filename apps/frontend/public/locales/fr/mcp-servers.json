@@ -7,6 +7,7 @@
     "error": "En erreur",
     "reconnectHint": "Ce serveur refuse les identifiants du relais. Ouvrez sa fiche pour vous reconnecter."
   },
+  "moreActions": "Plus d'actions",
   "title": "Serveurs MCP",
   "description": "Gérez vos serveurs MCP et leurs configurations",
   "descriptionLabel": "Description",

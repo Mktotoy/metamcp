@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serverHealth } from "./server-health";
+import { healthRank, type ServerHealth, serverHealth } from "./server-health";
 
 const NONE = new Set<string>();
 const failure = { at: "2026-12-25T10:00:00.000Z", reason: null };
@@ -28,5 +28,13 @@ describe("serverHealth", () => {
       ),
     ).toBe("reconnect");
     expect(serverHealth({ uuid: "a" }, new Set(["a"]))).toBe("reconnect");
+  });
+});
+
+describe("healthRank", () => {
+  it("puts what needs attention before the healthy servers", () => {
+    const states: ServerHealth[] = ["ok", "error", "reconnect"];
+    const sorted = states.sort((a, b) => healthRank(a) - healthRank(b));
+    expect(sorted).toEqual(["reconnect", "error", "ok"]);
   });
 });

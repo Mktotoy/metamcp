@@ -6,7 +6,15 @@ import {
   createServerFormSchema,
   McpServerTypeEnum,
 } from "@repo/zod-types";
-import { ChevronDown, Plus, Server } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  FileCode,
+  MoreHorizontal,
+  Plus,
+  Server,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -45,13 +53,16 @@ import { usePrivateOwner } from "@/lib/server-ownership";
 import { trpc } from "@/lib/trpc";
 import { createTranslatedZodResolver } from "@/lib/zod-resolver";
 
-import { ExportImportButtons } from "./export-import-buttons";
+import { ExportImportDialogs } from "./export-import-buttons";
 import { McpServersList } from "./mcp-servers-list";
 
 export default function McpServersPage() {
   const { t } = useTranslations();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [isOpenApiOpen, setIsOpenApiOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const { owner: privateOwner, isPending: privateOwnerPending } =
     usePrivateOwner(null);
 
@@ -181,7 +192,6 @@ export default function McpServersPage() {
         description={t("mcp-servers:description")}
         actions={
           <>
-            <ExportImportButtons />
             <Button variant="outline" onClick={() => setIsCatalogOpen(true)}>
               {t("mcp-servers:catalog.button")}
             </Button>
@@ -190,7 +200,44 @@ export default function McpServersPage() {
               onOpenChange={setIsCatalogOpen}
               onPick={handleCatalogPick}
             />
-            <OpenApiServerDialog />
+            <OpenApiServerDialog
+              open={isOpenApiOpen}
+              setOpen={setIsOpenApiOpen}
+            />
+            <ExportImportDialogs
+              exportOpen={isExportOpen}
+              setExportOpen={setIsExportOpen}
+              importOpen={isImportOpen}
+              setImportOpen={setIsImportOpen}
+            />
+            {/* Not modal: a modal menu that opens a dialog leaves the page
+                unclickable once that dialog closes. */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("mcp-servers:moreActions")}
+                  title={t("mcp-servers:moreActions")}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setIsOpenApiOpen(true)}>
+                  <FileCode className="mr-2 h-4 w-4" />
+                  {t("mcp-servers:openapi.button")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  {t("mcp-servers:import.importJson")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setIsExportOpen(true)}>
+                  <Download className="mr-2 h-4 w-4" />
+                  {t("mcp-servers:export.exportJson")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button>

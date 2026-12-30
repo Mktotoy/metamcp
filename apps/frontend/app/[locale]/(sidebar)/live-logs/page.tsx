@@ -150,7 +150,7 @@ export default function LiveLogsPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Mode toggle. The live controls beside it stay mounted but hidden in
               history mode — the tail keeps running underneath, so switching back
               shows a current buffer rather than an empty one. */}
@@ -291,7 +291,7 @@ export default function LiveLogsPage() {
                     return (
                       <div
                         key={log.id}
-                        className="flex items-start gap-2 hover:bg-gray-800 px-2 py-1 rounded"
+                        className="flex flex-wrap items-start gap-x-2 hover:bg-gray-800 px-2 py-1 rounded sm:flex-nowrap"
                       >
                         <span className="text-gray-500 text-xs whitespace-nowrap">
                           {formatTimestamp(new Date(log.timestamp))}
@@ -305,7 +305,7 @@ export default function LiveLogsPage() {
                         <span className="text-blue-400 font-medium whitespace-nowrap">
                           [{log.serverName}]
                         </span>
-                        <span className="flex-1 break-all">
+                        <span className="basis-full break-all sm:flex-1 sm:basis-auto">
                           <span className={messageColor(log.level)}>
                             {log.message}
                           </span>

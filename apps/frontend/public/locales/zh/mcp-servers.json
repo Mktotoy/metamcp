@@ -7,6 +7,7 @@
     "error": "错误",
     "reconnectHint": "此服务器拒绝网关的凭据。请打开其页面重新登录。"
   },
+  "moreActions": "更多操作",
   "title": "MCP 服务器",
   "description": "管理您的 MCP 服务器及其配置",
   "descriptionLabel": "描述",
