@@ -25,11 +25,11 @@ describe("branding defaults", () => {
   // default is a silent rebrand of every existing deployment — this test is
   // the tripwire, not a tautology.
   it("are the shipped Umbrella strings", () => {
-    expect(DEFAULT_PRODUCT_NAME).toBe("Umbrella MCP Gateway");
-    expect(DEFAULT_ORG_NAME).toBe("Umbrella IT");
-    expect(DEFAULT_LOGO_PATH).toBe("/umbrella-bug.png");
+    expect(DEFAULT_PRODUCT_NAME).toBe("MetaMCP by Mktotoy");
+    expect(DEFAULT_ORG_NAME).toBe("MetaMCP by Mktotoy");
+    expect(DEFAULT_LOGO_PATH).toBe("/pwa/logo.png");
     expect(DEFAULT_DESCRIPTION).toBe(
-      "Umbrella IT Group's MCP gateway — aggregates Autotask, IT Glue, CIPP, registry and more into curated namespaces for AI tooling.",
+      "One address for all your MCP servers, with its own access rules.",
     );
   });
 });

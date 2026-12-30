@@ -1,8 +1,10 @@
-# Journal des versions de MKT Relay
+# Journal des versions de MetaMCP by Mktotoy
 
-Tout ce que ce fork ajoute depuis sa création, le 21 décembre 2026. Il part de la version 2.4.22 de MetaMCP telle que maintenue par Umbrella IT Group, dont les propres changements sont dans [UMBRELLA_FORK.md](UMBRELLA_FORK.md).
+Ce que chaque version apporte, la plus récente en premier. Le projet part de la version 2.4.22 de MetaMCP telle que maintenue par Umbrella IT Group, reprise le 21 décembre 2026. Il s'est d'abord appelé MKT Relay.
 
-Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans `apps/frontend/lib/version.ts` et doit être celui de la dernière entrée ci-dessous.
+Le détail technique de chaque changement est dans [FORK.md](FORK.md), et ce qu'une mise à jour demande dans [UPGRADING.md](UPGRADING.md).
+
+Dans un numéro de version, le premier chiffre change quand tout le monde a quelque chose à faire pour mettre à jour, le deuxième quand il y a du nouveau, le troisième pour de simples corrections.
 
 ## 3.3.0 (2026-12-30)
 
@@ -10,6 +12,8 @@ Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans 
 - Une adresse qui n'est pas une page répond « introuvable » au lieu de mener à la connexion.
 - Les textes des quatre langues arrivent avec la page : plus de libellé technique affiché pendant le chargement.
 - L'arrêt du relais est propre et immédiat, et les connexions des clients inactifs sont gardées deux minutes.
+- Le projet s'appelle désormais MetaMCP by Mktotoy. Ce nom et son logo s'affichent par défaut, et les réglages `BRANDING_*` permettent toujours d'en mettre d'autres.
+- README réécrit, et liste des modifications du fork dans son propre fichier, [FORK.md](FORK.md).
 
 ## 3.2.0 (2026-12-30)
 

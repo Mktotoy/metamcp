@@ -367,7 +367,7 @@ describe("the installed app", () => {
       "application/manifest+json",
     );
     expect(JSON.parse(answer.body.toString())).toMatchObject({
-      name: "Umbrella MCP Gateway",
+      name: "MetaMCP by Mktotoy",
       start_url: "/",
       display: "standalone",
     });

@@ -1,21 +1,18 @@
-# Contributing to the Umbrella IT Group fork of MetaMCP
+# Contributing to MetaMCP by Mktotoy
 
-This is a maintained downstream fork of [metatool-ai/metamcp](https://github.com/metatool-ai/metamcp). The `umbrella` branch is the default and deployable line; `main` mirrors upstream and never carries our changes. [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) explains the branch model and records every patch we carry.
+This is a fork of [Umbrella-IT-Group/metamcp](https://github.com/Umbrella-IT-Group/metamcp), itself a fork of [metatool-ai/metamcp](https://github.com/metatool-ai/metamcp). `umbrella` is the default branch. [`FORK.md`](FORK.md) records every change this fork makes.
 
 ## Where to send things
 
-- **Bugs and feature requests:** open a [GitHub Issue](https://github.com/Umbrella-IT-Group/metamcp/issues). Templates for both are provided.
-- **Questions and ideas:** use [GitHub Discussions](https://github.com/Umbrella-IT-Group/metamcp/discussions).
-- **Security vulnerabilities:** do not open a public issue. Follow [`SECURITY.md`](SECURITY.md) (private advisory or email).
-- **Problems in upstream MetaMCP that are not specific to this fork:** report them to [metatool-ai/metamcp](https://github.com/metatool-ai/metamcp/issues). If you are not sure which side a problem belongs to, open it here and we will route it.
-
-When reporting a bug, include how you are running the fork (prebuilt image tag or commit, the repo's compose file or your own), the exact error text, and what you expected. Redact secrets and internal hostnames.
+- **Changes:** open a pull request against `umbrella`. Issues and discussions are not open on this repository.
+- **Security vulnerabilities:** do not describe them in public. Follow [`SECURITY.md`](SECURITY.md).
+- **Problems that also happen with Umbrella's or the original version:** report them to [Umbrella](https://github.com/Umbrella-IT-Group/metamcp/issues) or to [metatool-ai](https://github.com/metatool-ai/metamcp/issues).
 
 ## Development setup
 
 1. Clone the repository. `umbrella` is the default branch, so a plain clone lands on the deployable line:
    ```bash
-   git clone https://github.com/Umbrella-IT-Group/metamcp.git
+   git clone https://github.com/Mktotoy/metamcp.git
    cd metamcp
    ```
 
@@ -114,7 +111,7 @@ Enable debug logging by setting the auth logger level in `apps/backend/src/auth.
 
 1. Fork the repository and branch off `umbrella`.
 2. Make the change. Tests and documentation land in the same change as the code.
-3. Run what CI runs before you push:
+3. Run this before you push:
    ```bash
    pnpm install --frozen-lockfile
    pnpm --filter @repo/zod-types build
@@ -127,14 +124,14 @@ Enable debug logging by setting the auth logger level in `apps/backend/src/auth.
    `pnpm lint` is not part of CI. Both apps run it with `--max-warnings 0` and the frontend currently fails on existing warnings, so treat it as advisory for now.
 
    A pull request that changes the image is also started on a throwaway database and checked over HTTP. To run that here: `docker build -t metamcp:contract .`, then `bash .github/contract/run.sh metamcp:contract`. The test it runs, `apps/backend/src/contract/front-door.contract.test.ts`, can be pointed at any gateway; its header lists the settings. The same image is then walked through in headless Chrome: `bash .github/browser/run.sh metamcp:contract` (set `CHROME_BIN` if `google-chrome` is not on the path).
-4. Open a pull request against `umbrella`. Say what changed, why, and how you verified it. We squash-merge, so the PR title becomes the commit subject.
-5. Add a row for the change at the bottom of the patch table in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md) (the newest rows are last), or ask in the PR and we will add it.
+4. Open a pull request against `umbrella`. Say what changed, why, and how you verified it. It is merged with a merge commit.
+5. Add a row for the change at the bottom of the table in [`FORK.md`](FORK.md) (the newest rows are last) and an entry in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Pull request guidelines
 
 - One concern per pull request.
 - No secrets, internal hostnames, or credentials in code, comments, tests, or commit messages.
-- Fixes that are not specific to this fork are candidates for upstream. We carry them here in the meantime and are glad to help you file them against metatool-ai/metamcp.
+- A fix that is not specific to this fork is worth proposing to Umbrella or metatool-ai too.
 - Every workflow `uses:` is pinned to a commit SHA and the Dockerfile base image to a digest; a test guards this. Keep new pins in the same form.
 
 ## License

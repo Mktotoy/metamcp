@@ -48,7 +48,8 @@ function read(name: string): string {
 
 const exampleEnv = read("example.env");
 const upgrading = read("UPGRADING.md");
-const ledger = read("UMBRELLA_FORK.md");
+// Umbrella's record, then this fork's own.
+const ledger = read("UMBRELLA_FORK.md") + read("FORK.md");
 
 /** True when example.env assigns `name`, live or as a commented example. */
 function exampleEnvDocuments(name: string): boolean {
@@ -132,7 +133,7 @@ describe("UPGRADING.md", () => {
       expect(row.action, `empty action for #${row.pr}`).not.toBe("");
       expect(
         ledger.includes(`/pull/${row.pr})`),
-        `#${row.pr} is not a row in the UMBRELLA_FORK.md patch table`,
+        `#${row.pr} is not a row in UMBRELLA_FORK.md or FORK.md`,
       ).toBe(true);
     }
   });

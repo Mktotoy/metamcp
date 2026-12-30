@@ -224,7 +224,7 @@ try {
     `${at("/en/login?callbackUrl=%2Flive-logs%3Fx%3D1")} && ${element("#email")}`,
   );
   await until("logo", `[...document.images].some((i) => i.naturalWidth > 0)`);
-  await until("title", `document.title === "Umbrella MCP Gateway"`);
+  await until("title", `document.title === "MetaMCP by Mktotoy"`);
   await settle();
   done("sent to sign in, which renders");
 
