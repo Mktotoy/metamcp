@@ -1,5 +1,14 @@
 # Security Policy
 
+**MetaMCP by Mktotoy.** Do not describe a weakness in a public issue, pull request or commit.
+
+- It also happens with Umbrella's version: report it to Umbrella, as their policy below says.
+- It is specific to this fork (see [`FORK.md`](FORK.md)): ask [the owner](https://github.com/Mktotoy) for a private channel first, without details. Private reports are not enabled on this repository yet.
+
+What follows is the policy of the Umbrella IT Group fork this one is built on.
+
+---
+
 This is a maintained, security-hardened downstream fork of
 [metatool-ai/metamcp](https://github.com/metatool-ai/metamcp). Security fixes land on
 the `umbrella` branch (the default, deployable line); `main` mirrors upstream.

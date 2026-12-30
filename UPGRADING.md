@@ -3,9 +3,9 @@
 What stopped working, and what to set, for someone who runs the published image
 (`ghcr.io/umbrella-it-group/metamcp:latest`) or builds from this repository. It
 lists only changes an existing install can notice. The full record of every
-change, including the internal ones, is the patch table in
-[`UMBRELLA_FORK.md`](UMBRELLA_FORK.md); it is too large to read as an upgrade
-guide, which is why this file exists.
+change, including the internal ones, is in [`UMBRELLA_FORK.md`](UMBRELLA_FORK.md)
+and, for what this fork adds, [`FORK.md`](FORK.md). They are too large to read as
+an upgrade guide, which is why this file exists.
 
 There are no tagged releases: the image is `latest`, built after a change merges
 to `umbrella` (see "Build + deploy" in `UMBRELLA_FORK.md`). To use this file, find

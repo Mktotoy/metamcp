@@ -23,8 +23,8 @@ describe("renderDocument", () => {
   it("uses the default title and description, and publishes nothing", () => {
     const html = render({});
 
-    expect(html).toContain("<title>Umbrella MCP Gateway</title>");
-    expect(html).toContain('<meta name="description" content="Umbrella IT');
+    expect(html).toContain("<title>MetaMCP by Mktotoy</title>");
+    expect(html).toContain('<meta name="description" content="One address for all');
     expect(published(html)).toEqual({});
   });
 
@@ -50,7 +50,7 @@ describe("renderDocument", () => {
 
   it("treats a blank name as unset", () => {
     expect(render({ NEXT_PUBLIC_BRANDING_PRODUCT_NAME: "  " })).toContain(
-      "<title>Umbrella MCP Gateway</title>",
+      "<title>MetaMCP by Mktotoy</title>",
     );
   });
 

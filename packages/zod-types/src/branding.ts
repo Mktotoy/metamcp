@@ -2,18 +2,14 @@
  * The white-label defaults and the rules for the settings that replace them,
  * shared by the web pages and the server that writes their title.
  *
- * The defaults ARE the current Umbrella branding. A deployment that sets none
- * of the branding vars must render exactly what it rendered before this
- * feature existed. That zero-config parity is the whole contract, and it is
- * what lets the Umbrella prod instance take this change with no config edit.
- * Editing a default here rebrands every existing deployment; set the env var
- * instead.
+ * An install that sets none of them shows this fork's name and mark. To show
+ * another, set the env vars rather than edit the defaults.
  */
-export const DEFAULT_PRODUCT_NAME = "Umbrella MCP Gateway";
-export const DEFAULT_ORG_NAME = "Umbrella IT";
-export const DEFAULT_LOGO_PATH = "/umbrella-bug.png";
+export const DEFAULT_PRODUCT_NAME = "MetaMCP by Mktotoy";
+export const DEFAULT_ORG_NAME = "MetaMCP by Mktotoy";
+export const DEFAULT_LOGO_PATH = "/pwa/logo.png";
 export const DEFAULT_DESCRIPTION =
-  "Umbrella IT Group's MCP gateway — aggregates Autotask, IT Glue, CIPP, registry and more into curated namespaces for AI tooling.";
+  "One address for all your MCP servers, with its own access rules.";
 
 /**
  * An env var set to an empty (or whitespace-only) string is the easy accident

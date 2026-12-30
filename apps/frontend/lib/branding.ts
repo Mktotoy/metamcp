@@ -10,7 +10,7 @@ import {
 import { env } from "@/lib/runtime-config";
 
 /**
- * White-label branding config (Umbrella IT Group fork — see UMBRELLA_FORK.md).
+ * White-label branding config (see UMBRELLA_FORK.md).
  *
  * Three surfaces are deployment-configurable: the browser-tab title, the org
  * name rendered next to the sidebar logo, and the logo image itself.
