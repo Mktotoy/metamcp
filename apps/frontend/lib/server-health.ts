@@ -24,3 +24,12 @@ export function serverHealth(
     ? "error"
     : "ok";
 }
+
+const HEALTH_RANK: Record<ServerHealth, number> = {
+  reconnect: 0,
+  error: 1,
+  ok: 2,
+};
+
+/** Sort key of the servers page: what needs attention comes first. */
+export const healthRank = (health: ServerHealth): number => HEALTH_RANK[health];

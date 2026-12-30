@@ -4,6 +4,13 @@ Tout ce que ce fork ajoute depuis sa création, le 21 décembre 2026. Il part de
 
 Le numéro de version suit ce fork, pas le projet d'origine. Il est écrit dans `apps/frontend/lib/version.ts` et doit être celui de la dernière entrée ci-dessous.
 
+## 3.2.0 (2026-12-30)
+
+- Sur téléphone, les listes de serveurs, d'espaces et de points d'accès s'affichent en cartes, état compris, sans défilement sur le côté ([#32](https://github.com/Mktotoy/metamcp/pull/32)).
+- Page des serveurs : ceux à reconnecter ou en erreur passent en premier, et les actions rares sont dans un menu.
+- Menu de gauche regroupé (Passerelle, Sécurité, Diagnostic, Système), avec la page ouverte mise en évidence. Sur téléphone, il se ferme après un choix.
+- Points d'accès : une seule adresse affichée, celle à coller dans un client MCP. Les autres restent dans le menu de la ligne.
+
 ## 3.1.0 (2026-12-29)
 
 - Page d'administration « URI autorisées » : les adresses de retour que les applications en ligne peuvent utiliser se voient et se modifient dans l'interface, avec celles de Claude, ChatGPT et Codex, Mistral et Gemini en un clic ([#31](https://github.com/Mktotoy/metamcp/pull/31)).

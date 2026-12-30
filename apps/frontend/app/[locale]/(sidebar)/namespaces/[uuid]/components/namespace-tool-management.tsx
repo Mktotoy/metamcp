@@ -262,8 +262,8 @@ export function NamespaceToolManagement({
     return (
       <div className="space-y-4">
         {/* Header with counts and actions */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Wrench className="h-5 w-5 text-muted-foreground" />
             <span className="text-sm font-medium">
               {t("namespaces:toolManagement.toolsOverview")}
@@ -304,7 +304,7 @@ export function NamespaceToolManagement({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -330,8 +330,8 @@ export function NamespaceToolManagement({
   return (
     <div className="space-y-4">
       {/* Header with counts and actions */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Wrench className="h-5 w-5 text-muted-foreground" />
           <span className="text-sm font-medium">
             {t("namespaces:toolManagement.toolsOverview")}
@@ -372,7 +372,7 @@ export function NamespaceToolManagement({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"

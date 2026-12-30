@@ -3,7 +3,6 @@
 import { Namespace } from "@repo/zod-types";
 import {
   ColumnDef,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -26,6 +25,7 @@ import {
   NamespaceWeightCell,
   useNamespaceWeights,
 } from "@/components/namespace-weight";
+import { ResponsiveDataTable } from "@/components/responsive-data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,14 +43,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/useTranslations";
 import { trpc } from "@/lib/trpc";
 
@@ -362,64 +354,25 @@ export function NamespacesList() {
         </div>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  <div className="flex flex-col items-center justify-center">
-                    <Package className="h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">
-                      {t("namespaces.noNamespaces")}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {t("namespaces.createFirstNamespace")}
-                    </p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <ResponsiveDataTable
+        table={table}
+        empty={
+          <div className="flex flex-col items-center justify-center">
+            <Package className="h-8 w-8 text-muted-foreground mb-2" />
+            <p className="text-muted-foreground">
+              {t("namespaces.noNamespaces")}
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {t("namespaces.createFirstNamespace")}
+            </p>
+          </div>
+        }
+        cardFields={[
+          { column: "description" },
+          { column: "weight", label: t("namespaces:weight.column") },
+          { column: "user_id", label: t("namespaces.ownership") },
+        ]}
+      />
       <div className="flex items-center justify-end space-x-2 py-4">
         <div className="text-sm text-muted-foreground">
           {t("namespaces.namespacesTotal", {

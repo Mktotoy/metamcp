@@ -253,7 +253,7 @@ export default function AccessPage() {
         <p className="text-sm text-muted-foreground">{t("access:adminOnly")}</p>
       ) : (
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList>
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="users">{t("access:tabUsers")}</TabsTrigger>
             <TabsTrigger value="tokens">
               {t("access:tabOauthTokens")}

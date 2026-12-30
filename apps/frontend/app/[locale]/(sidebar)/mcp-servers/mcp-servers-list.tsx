@@ -7,7 +7,6 @@ import {
 } from "@repo/zod-types";
 import {
   ColumnDef,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -33,6 +32,7 @@ import { toast } from "sonner";
 
 import { EditMcpServer } from "@/components/edit-mcp-server";
 import { LastConnectFailedBadge } from "@/components/last-connect-failed-badge";
+import { ResponsiveDataTable } from "@/components/responsive-data-table";
 import { ServerHealthFilterBar } from "@/components/server-health-filter";
 import { McpServersListSkeleton } from "@/components/skeletons/mcp-servers-list-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -52,17 +52,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/useTranslations";
-import { serverHealth, type ServerHealthFilter } from "@/lib/server-health";
+import {
+  healthRank,
+  serverHealth,
+  type ServerHealthFilter,
+} from "@/lib/server-health";
 import { trpc } from "@/lib/trpc";
+
+const SERVER_TYPE_LABELS: Record<McpServer["type"], string> = {
+  STDIO: "STDIO",
+  SSE: "SSE",
+  STREAMABLE_HTTP: "Streamable HTTP",
+};
 
 interface McpServersListProps {
   onRefresh?: () => void;
@@ -72,10 +74,9 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
   const { t } = useTranslations();
   const router = useRouter();
   const [sorting, setSorting] = useState<SortingState>([
-    {
-      id: "created_at",
-      desc: true,
-    },
+    // What needs attention first, then by name.
+    { id: "health", desc: false },
+    { id: "name", desc: false },
   ]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [healthFilter, setHealthFilter] = useState<ServerHealthFilter>("all");
@@ -188,42 +189,22 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
       cell: ({ row }) => {
         const server = row.original;
         return (
-          <div className="space-y-1 px-3 py-2">
-            <div
-              className="font-medium cursor-pointer hover:bg-muted/50 hover:text-primary rounded px-2 py-1 -mx-2 -my-1 transition-colors"
-              onClick={() => router.push(`/mcp-servers/${server.uuid}`)}
+          <div className="px-3 py-2">
+            <Link
+              href={`/mcp-servers/${server.uuid}`}
+              className="font-medium hover:text-primary hover:underline"
             >
               {server.name}
-            </div>
+            </Link>
           </div>
         );
       },
     },
     {
-      accessorKey: "type",
-      size: 120,
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            {t("common:type")}
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => {
-        const type = row.getValue("type") as string;
-        return (
-          <div className="px-3 py-2">
-            <Badge variant="info">{type.toUpperCase()}</Badge>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "error_status",
+      id: "health",
+      // Sorts by urgency; a number, so it stays out of the text search.
+      accessorFn: (server) => healthRank(serverHealth(server, needsReauth)),
+      enableGlobalFilter: false,
       size: 120,
       header: ({ column }) => {
         return (
@@ -237,8 +218,8 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
         );
       },
       cell: ({ row }) => {
-        const errorStatus = row.getValue("error_status") as string;
-        const hasError = errorStatus === McpServerErrorStatusEnum.enum.ERROR;
+        const hasError =
+          row.original.error_status === McpServerErrorStatusEnum.enum.ERROR;
         const lastConnectFailure = row.original.last_connect_failure;
         const health = serverHealth(row.original, needsReauth);
         return (
@@ -323,6 +304,9 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
 
         return (
           <div className="text-sm space-y-1 w-full">
+            <div className="text-xs text-muted-foreground">
+              {SERVER_TYPE_LABELS[server.type]}
+            </div>
             {details.map((detail, index) => (
               <div
                 key={index}
@@ -604,70 +588,20 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
             states={states}
           />
         </div>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead
-                        key={header.id}
-                        className={
-                          header.column.id === "details"
-                            ? "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-normal w-full [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
-                            : undefined
-                        }
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        key={cell.id}
-                        className={
-                          cell.column.id === "details"
-                            ? "p-2 align-middle whitespace-normal w-full [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
-                            : undefined
-                        }
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="h-24 text-center"
-                  >
-                    {t("mcp-servers:list.noResults")}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <ResponsiveDataTable
+          table={table}
+          empty={t("mcp-servers:list.noResults")}
+          cardFields={[
+            { column: "health" },
+            { column: "details" },
+            { column: "user_id", label: t("mcp-servers:list.ownership") },
+          ]}
+          columnClassName={{
+            details: "w-full whitespace-normal",
+            // Also on the server's own page: only shown where there is room.
+            created_at: "hidden xl:table-cell",
+          }}
+        />
         <div className="flex items-center justify-end space-x-2 py-4">
           <div className="text-sm text-muted-foreground">
             {t("mcp-servers:list.totalServers", {

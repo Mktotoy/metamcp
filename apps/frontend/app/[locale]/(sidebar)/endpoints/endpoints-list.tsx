@@ -3,7 +3,6 @@
 import { EndpointWithNamespace } from "@repo/zod-types";
 import {
   ColumnDef,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -27,6 +26,7 @@ import { toast } from "sonner";
 
 import { EditEndpoint } from "@/components/edit-endpoint";
 import { InstallClientDialog } from "@/components/install-client-dialog";
+import { ResponsiveDataTable } from "@/components/responsive-data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,14 +44,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/useTranslations";
 import { getAppUrl } from "@/lib/env";
 import { trpc } from "@/lib/trpc";
@@ -155,78 +147,26 @@ export function EndpointsList({ onRefresh }: EndpointsListProps) {
       },
       cell: ({ row }) => {
         const endpoint = row.original;
+        const url = `${getAppUrl()}/metamcp/${endpoint.name}/mcp`;
         return (
           <div className="space-y-1 px-3 py-2">
             <div className="font-medium">{endpoint.name}</div>
-            <div className="text-xs text-muted-foreground space-y-1">
-              <div className="flex items-center gap-2">
-                <span>
-                  SSE: {getAppUrl()}/metamcp/{endpoint.name}/sse
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-2 w-2 p-0 hover:bg-muted"
-                  onClick={() => {
-                    const url = `${getAppUrl()}/metamcp/${endpoint.name}/sse`;
-                    navigator.clipboard.writeText(url);
-                    toast.success(t("endpoints:list.sseUrlCopied"));
-                  }}
-                >
-                  <Copy className="h-2 w-2" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <span>
-                  Streamable HTTP: {getAppUrl()}/metamcp/{endpoint.name}/mcp
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-2 w-2 p-0 hover:bg-muted"
-                  onClick={() => {
-                    const url = `${getAppUrl()}/metamcp/${endpoint.name}/mcp`;
-                    navigator.clipboard.writeText(url);
-                    toast.success(t("endpoints:list.shttpUrlCopied"));
-                  }}
-                >
-                  <Copy className="h-2 w-2" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <span>
-                  OpenAPI: {getAppUrl()}/metamcp/{endpoint.name}/api
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-2 w-2 p-0 hover:bg-muted"
-                  onClick={() => {
-                    const url = `${getAppUrl()}/metamcp/${endpoint.name}/api`;
-                    navigator.clipboard.writeText(url);
-                    toast.success(t("endpoints:list.openApiUrlCopied"));
-                  }}
-                >
-                  <Copy className="h-2 w-2" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <span>
-                  Schema: {getAppUrl()}/metamcp/{endpoint.name}/api/openapi.json
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-2 w-2 p-0 hover:bg-muted"
-                  onClick={() => {
-                    const url = `${getAppUrl()}/metamcp/${endpoint.name}/api/openapi.json`;
-                    navigator.clipboard.writeText(url);
-                    toast.success(t("endpoints:list.openApiSchemaUrlCopied"));
-                  }}
-                >
-                  <Copy className="h-2 w-2" />
-                </Button>
-              </div>
+            {/* The one address MCP clients need. The others are in the row menu. */}
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span className="whitespace-normal break-all">{url}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0"
+                aria-label={t("endpoints:list.copyFullShttpUrl")}
+                title={t("endpoints:list.copyFullShttpUrl")}
+                onClick={() => {
+                  navigator.clipboard.writeText(url);
+                  toast.success(t("endpoints:list.shttpUrlCopied"));
+                }}
+              >
+                <Copy className="size-3.5" />
+              </Button>
             </div>
           </div>
         );
@@ -536,56 +476,15 @@ export function EndpointsList({ onRefresh }: EndpointsListProps) {
         </div>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  {t("endpoints:list.noResults")}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <ResponsiveDataTable
+        table={table}
+        empty={t("endpoints:list.noResults")}
+        cardFields={[
+          { column: "description" },
+          { column: "namespace", label: t("endpoints:namespace") },
+          { column: "user_id", label: t("endpoints:ownership") },
+        ]}
+      />
 
       {/* Edit Endpoint Dialog */}
       <EditEndpoint

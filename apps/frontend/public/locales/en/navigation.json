@@ -10,7 +10,10 @@
   "accessGroups": "Access Groups",
   "settings": "Settings",
   "liveLogs": "Live Logs",
-  "application": "Application",
   "logout": "Logout",
-  "profile": "Profile"
+  "profile": "Profile",
+  "groupGateway": "Gateway",
+  "groupSecurity": "Security",
+  "groupDiagnostics": "Diagnostics",
+  "groupSystem": "System"
 }

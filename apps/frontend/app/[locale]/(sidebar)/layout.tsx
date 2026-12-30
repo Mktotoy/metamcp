@@ -5,6 +5,7 @@ import {
   Key,
   KeyRound,
   Link as LinkIcon,
+  type LucideIcon,
   Package,
   SearchCode,
   Server,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -35,73 +37,104 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useTranslations } from "@/hooks/useTranslations";
 import { authClient } from "@/lib/auth-client";
 import { getBranding } from "@/lib/branding";
-import { getLocalizedPath, SupportedLocale } from "@/lib/i18n";
+import { getLocalizedPath } from "@/lib/i18n";
 import { APP_VERSION, CHANGELOG_URL } from "@/lib/version";
 
-// Menu items function - now takes locale parameter
-const getMenuItems = (t: (key: string) => string, locale: SupportedLocale) => [
+interface NavItem {
+  labelKey: string;
+  path: string;
+  icon: LucideIcon;
+  /** Shown to administrators only: every query of the page is adminProcedure. */
+  adminOnly?: boolean;
+}
+
+const NAV_GROUPS: { labelKey: string; items: NavItem[] }[] = [
   {
-    title: t("navigation:mcpServers"),
-    url: getLocalizedPath("/mcp-servers", locale),
-    icon: Server,
+    labelKey: "navigation:groupGateway",
+    items: [
+      { labelKey: "navigation:mcpServers", path: "/mcp-servers", icon: Server },
+      {
+        labelKey: "navigation:metamcpNamespaces",
+        path: "/namespaces",
+        icon: Package,
+      },
+      {
+        labelKey: "navigation:metamcpEndpoints",
+        path: "/endpoints",
+        icon: LinkIcon,
+      },
+    ],
   },
   {
-    title: t("navigation:metamcpNamespaces"),
-    url: getLocalizedPath("/namespaces", locale),
-    icon: Package,
+    labelKey: "navigation:groupSecurity",
+    items: [
+      { labelKey: "navigation:apiKeys", path: "/api-keys", icon: Key },
+      {
+        labelKey: "navigation:oauthClients",
+        path: "/oauth-clients",
+        icon: KeyRound,
+      },
+      {
+        labelKey: "navigation:access",
+        path: "/access",
+        icon: ShieldCheck,
+        adminOnly: true,
+      },
+      {
+        labelKey: "navigation:accessGroups",
+        path: "/access-groups",
+        icon: Users,
+        adminOnly: true,
+      },
+      {
+        labelKey: "navigation:allowedRedirects",
+        path: "/allowed-redirects",
+        icon: Undo2,
+        adminOnly: true,
+      },
+    ],
   },
   {
-    title: t("navigation:metamcpEndpoints"),
-    url: getLocalizedPath("/endpoints", locale),
-    icon: LinkIcon,
+    labelKey: "navigation:groupDiagnostics",
+    items: [
+      {
+        labelKey: "navigation:mcpInspector",
+        path: "/mcp-inspector",
+        icon: SearchCode,
+      },
+      {
+        labelKey: "navigation:liveLogs",
+        path: "/live-logs",
+        icon: FileTerminal,
+      },
+    ],
   },
   {
-    title: t("navigation:mcpInspector"),
-    url: getLocalizedPath("/mcp-inspector", locale),
-    icon: SearchCode,
-  },
-  {
-    title: t("navigation:apiKeys"),
-    url: getLocalizedPath("/api-keys", locale),
-    icon: Key,
-  },
-  {
-    title: t("navigation:oauthClients"),
-    url: getLocalizedPath("/oauth-clients", locale),
-    icon: KeyRound,
-  },
-  {
-    title: t("navigation:settings"),
-    url: getLocalizedPath("/settings", locale),
-    icon: Settings,
+    labelKey: "navigation:groupSystem",
+    items: [
+      { labelKey: "navigation:settings", path: "/settings", icon: Settings },
+    ],
   },
 ];
 
 /**
- * The admin-only sidebar links: the Access dashboard and Access Groups.
+ * The sidebar links, by group.
  *
- * Every other item in this sidebar is ungated because every page behind them
- * has a member-usable view. These two do not: every one of their queries is
- * adminProcedure, so a member who followed either link would get an empty page
- * and an "administrators only" notice.
- *
- * BOTH live in one component so the session is read ONCE. Two components would
- * mean two `getSession()` round trips on every page load to answer the same
- * question, and could render inconsistently if one resolved and the other
- * failed.
- *
- * This is presentation, NOT the security boundary — the backend gate is. A
- * member who types either URL still reaches the route and still sees nothing,
- * because the pages themselves fail closed on the same session role. Hiding the
- * links only keeps the nav honest about what the member can do.
+ * Hiding the admin-only links is presentation, NOT the security boundary — the
+ * backend gate is. A member who types such a URL still reaches the route and
+ * still sees nothing, because the pages themselves fail closed on the same
+ * session role. The session is read ONCE for all of them.
  */
-function AdminMenuItems() {
+function SidebarNav() {
   const { t, locale } = useTranslations();
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -119,52 +152,40 @@ function AdminMenuItems() {
       });
   }, []);
 
-  if (!isAdmin) return null;
-
-  return (
-    <>
-      <SidebarMenuItem>
-        <SidebarMenuButton asChild>
-          <Link href={getLocalizedPath("/access", locale)}>
-            <ShieldCheck />
-            <span>{t("navigation:access")}</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <SidebarMenuButton asChild>
-          <Link href={getLocalizedPath("/access-groups", locale)}>
-            <Users />
-            <span>{t("navigation:accessGroups")}</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <SidebarMenuButton asChild>
-          <Link href={getLocalizedPath("/allowed-redirects", locale)}>
-            <Undo2 />
-            <span>{t("navigation:allowedRedirects")}</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </>
-  );
-}
-
-function LiveLogsMenuItem() {
-  const { t, locale } = useTranslations();
-
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild>
-        <Link href={getLocalizedPath("/live-logs", locale)}>
-          <FileTerminal />
-          <span>{t("navigation:liveLogs")}</span>
-          <LogsStatusIndicator />
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
+  return NAV_GROUPS.map((group) => (
+    <SidebarGroup key={group.labelKey} className="py-1">
+      <SidebarGroupLabel>{t(group.labelKey)}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {group.items
+            .filter((item) => isAdmin || !item.adminOnly)
+            .map((item) => {
+              const url = getLocalizedPath(item.path, locale);
+              // Links inside the pages carry no locale, so compare both forms.
+              const isActive = [url, item.path].some(
+                (path) => pathname === path || pathname.startsWith(`${path}/`),
+              );
+              return (
+                <SidebarMenuItem key={item.path}>
+                  <SidebarMenuButton asChild isActive={isActive}>
+                    <Link
+                      href={url}
+                      aria-current={isActive ? "page" : undefined}
+                      // On a phone the menu covers the page it just opened.
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <item.icon />
+                      <span>{t(item.labelKey)}</span>
+                      {item.path === "/live-logs" && <LogsStatusIndicator />}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  ));
 }
 
 function UserInfoFooter() {
@@ -238,8 +259,6 @@ export default function SidebarLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { t, locale } = useTranslations();
-  const items = getMenuItems(t, locale);
   const { orgName, logoPath } = getBranding();
 
   return (
@@ -272,25 +291,7 @@ export default function SidebarLayout({
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>{t("navigation:application")}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild>
-                      <Link href={item.url}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-                <AdminMenuItems />
-                <LiveLogsMenuItem />
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <SidebarNav />
         </SidebarContent>
 
         <UserInfoFooter />

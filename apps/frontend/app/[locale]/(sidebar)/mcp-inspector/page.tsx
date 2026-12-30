@@ -329,13 +329,13 @@ function McpInspectorContent() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="justify-between min-w-[300px]"
+                className="w-full justify-between sm:w-auto sm:min-w-[300px]"
               >
                 <span className="truncate">{selectedLabel}</span>
                 <ChevronDown className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="max-h-[70vh] w-[360px] overflow-y-auto">
+            <DropdownMenuContent className="max-h-[70vh] w-[360px] max-w-[calc(100vw-2rem)] overflow-y-auto">
               {listsLoading ? (
                 <DropdownMenuItem disabled>
                   {t("inspector:loadingServers")}

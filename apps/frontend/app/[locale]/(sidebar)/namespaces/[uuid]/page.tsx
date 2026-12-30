@@ -338,16 +338,16 @@ export default function NamespaceDetailPage({
   const ConnectionIcon = connectionInfo.icon;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/namespaces">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4 mr-2" />
             {t("namespaces:detail.backToNamespaces")}
           </Button>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -408,9 +408,9 @@ export default function NamespaceDetailPage({
 
       {/* Namespace Info */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-3xl font-bold tracking-tight break-words">
               {namespace.name}
             </h1>
             {namespace.description && (
@@ -421,7 +421,7 @@ export default function NamespaceDetailPage({
           </div>
           <div className="flex items-center space-x-4">
             {/* MetaMCP Connection Status */}
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">
                 {t("namespaces:detail.metaMcpConnection")}:
               </span>
@@ -446,7 +446,7 @@ export default function NamespaceDetailPage({
         {/* Section 1: Basic Overview */}
         <div className="grid gap-6 md:grid-cols-2">
           {/* Basic Information */}
-          <div className="rounded-lg border p-6">
+          <div className="rounded-lg border p-4 sm:p-6">
             <h3 className="text-lg font-semibold mb-4">
               {t("namespaces:detail.basicInformation")}
             </h3>
@@ -455,7 +455,7 @@ export default function NamespaceDetailPage({
                 <span className="text-sm font-medium text-muted-foreground">
                   {t("namespaces:detail.uuid")}:
                 </span>
-                <p className="text-sm font-mono text-right flex-1 ml-6">
+                <p className="text-sm font-mono text-right flex-1 ml-6 break-all">
                   {namespace.uuid}
                 </p>
               </div>
@@ -502,7 +502,7 @@ export default function NamespaceDetailPage({
           </div>
 
           {/* Statistics */}
-          <div className="rounded-lg border p-6">
+          <div className="rounded-lg border p-4 sm:p-6">
             <h3 className="text-lg font-semibold mb-4">
               {t("namespaces:detail.statistics")}
             </h3>
@@ -557,7 +557,7 @@ export default function NamespaceDetailPage({
         <NamespaceWeightPanel namespaceUuid={namespace.uuid} />
 
         {/* Included namespaces */}
-        <div className="rounded-lg border p-6">
+        <div className="rounded-lg border p-4 sm:p-6">
           <h3 className="text-lg font-semibold mb-4">
             {t("namespaces:includes.title")}
           </h3>
@@ -568,7 +568,7 @@ export default function NamespaceDetailPage({
         </div>
 
         {/* Section 2: MCP Servers Data Table */}
-        <div className="rounded-lg border p-6">
+        <div className="rounded-lg border p-4 sm:p-6">
           <h3 className="text-lg font-semibold mb-4">
             {t("namespaces:detail.mcpServers")}
           </h3>
@@ -580,7 +580,7 @@ export default function NamespaceDetailPage({
         </div>
 
         {/* Section 3: Tools Management */}
-        <div className="rounded-lg border p-6">
+        <div className="rounded-lg border p-4 sm:p-6">
           <h3 className="text-lg font-semibold mb-4">
             {t("namespaces:detail.toolsManagement")}
           </h3>

@@ -7,7 +7,10 @@
   "oauthClients": "OAuth 客户端",
   "settings": "设置",
   "liveLogs": "实时日志",
-  "application": "应用程序",
   "logout": "退出登录",
-  "profile": "个人资料"
+  "profile": "个人资料",
+  "groupGateway": "网关",
+  "groupSecurity": "安全",
+  "groupDiagnostics": "诊断",
+  "groupSystem": "系统"
 }
