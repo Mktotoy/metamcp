@@ -21,6 +21,7 @@ import { warnIfStdioServersAllowed } from "./lib/metamcp/stdio-policy";
 import { warnIfGatewayBackendSecretUnset } from "./lib/metamcp/url-guard";
 import { assertVerifiedCallerConfig } from "./lib/metamcp/verified-caller";
 import { logOriginPolicyBootState } from "./lib/origin-policy";
+import { loadRedirectAllowlist } from "./lib/redirect-allowlist";
 import { initializeIdleServers, initializeOnStartup } from "./lib/startup";
 import { auditContextMiddleware } from "./middleware/audit-context.middleware";
 import { authSigninRateLimitMiddleware } from "./middleware/auth-signin-rate-limit.middleware";
@@ -315,6 +316,10 @@ async function start(): Promise<void> {
   // so it runs here after initializeOnStartup(); the live per-request hook in
   // auth.ts is the enforcement point either way.
   await logBasicAuthEnforcementState();
+
+  // The OAuth callback list saved by an administrator. Before listening, so no
+  // authorize request is checked against the environment list in its place.
+  await loadRedirectAllowlist();
 
   app.listen(12009, async () => {
     console.log(`Server is running on port 12009`);

@@ -155,7 +155,9 @@ describe("classification", () => {
     // 113 to 115.
     // TEST-EDIT (admin MCP presentation): endpointPresentation.list and
     // setListing (operator), 115 to 117.
-    expect(ALL).toHaveLength(117);
+    // 2026-12-29: +2 for oauthClients.getAllowedRedirects and
+    // setAllowedRedirects (a human administrator only), 117 to 119.
+    expect(ALL).toHaveLength(119);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {

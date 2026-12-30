@@ -15,8 +15,10 @@ describe.skipIf(!TEST_DATABASE_URL)("tool inventory (real Postgres)", () => {
   let db: typeof import("../index").db;
   let tools: typeof import("./tools.repo").toolsRepository;
   let weights: typeof import("./namespace-weights.repo").namespaceWeightsRepository;
+  let weighNamespaces: typeof import("../../lib/namespace-weights").weighNamespaces;
   let namespaceUuid: string;
   let serverUuid: string;
+  let serverName: string;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
@@ -25,6 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("tool inventory (real Postgres)", () => {
     ({ namespaceWeightsRepository: weights } = await import(
       "./namespace-weights.repo"
     ));
+    ({ weighNamespaces } = await import("../../lib/namespace-weights"));
   });
 
   const one = async (query: ReturnType<typeof sql>) =>
@@ -35,8 +38,9 @@ describe.skipIf(!TEST_DATABASE_URL)("tool inventory (real Postgres)", () => {
     namespaceUuid = await one(
       sql`INSERT INTO namespaces (name) VALUES (${`inv-${tag}`}) RETURNING uuid`,
     );
+    serverName = `srv-${tag}`;
     serverUuid = await one(
-      sql`INSERT INTO mcp_servers (name) VALUES (${`srv-${tag}`}) RETURNING uuid`,
+      sql`INSERT INTO mcp_servers (name) VALUES (${serverName}) RETURNING uuid`,
     );
     await db.execute(sql`
       INSERT INTO namespace_server_mappings (namespace_uuid, mcp_server_uuid)
@@ -134,5 +138,51 @@ describe.skipIf(!TEST_DATABASE_URL)("tool inventory (real Postgres)", () => {
     expect(
       (await weights.listAccessibleToUser(owner)).map((w) => w.namespaceUuid),
     ).toContain(namespaceUuid);
+  });
+
+  const endpoint = (name: string) =>
+    one(sql`
+      INSERT INTO endpoints (name, namespace_uuid)
+      VALUES (${`${name}-${serverName}`}, ${namespaceUuid}) RETURNING uuid`);
+  const lean = (uuid: string, pins: string[], count: number) =>
+    db.execute(sql`
+      INSERT INTO endpoint_presentation
+        (endpoint_uuid, tool_listing, pinned_tools, favorite_count)
+      VALUES (${uuid}, 'lean',
+        ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(pins)}::jsonb)),
+        ${count})`);
+  const listed = async () =>
+    (await weighNamespaces("nobody")).find(
+      (w) => w.namespaceUuid === namespaceUuid,
+    )!;
+
+  it("weighs a full endpoint as the whole namespace", async () => {
+    await listing("a", "b");
+    await endpoint("full");
+    const w = await listed();
+    expect(w.endpoints).toMatchObject([
+      { lean: false, listedTools: 2, listedChars: w.servedChars },
+    ]);
+  });
+
+  it("weighs a lean endpoint as its search tools and served favorites", async () => {
+    await listing("a", "b", "off");
+    await mapping((await stored()).off!.uuid, "INACTIVE");
+    const uuid = await endpoint("lean");
+    await lean(uuid, [], 0);
+    const [bare] = (await listed()).endpoints;
+    expect(bare).toMatchObject({ lean: true, listedTools: 4 });
+    expect(bare!.listedChars).toBeGreaterThan(0);
+
+    await db.execute(
+      sql`DELETE FROM endpoint_presentation WHERE endpoint_uuid = ${uuid}`,
+    );
+    const names = ["a", "off", "missing"].map((n) => `${serverName}__${n}`);
+    await lean(uuid, names, 0);
+    const pinned = await listed();
+    expect(pinned.endpoints[0]).toMatchObject({
+      listedTools: 5,
+      listedChars: bare!.listedChars + pinned.servedChars / 2,
+    });
   });
 });

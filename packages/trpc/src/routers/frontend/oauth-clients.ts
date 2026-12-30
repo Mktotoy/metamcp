@@ -1,4 +1,5 @@
 import {
+  AllowedRedirectsResponseSchema,
   CreateOAuthClientRequestSchema,
   CreateOAuthClientResponseSchema,
   DecideOAuthClientRequestSchema,
@@ -6,6 +7,7 @@ import {
   DeleteOAuthClientRequestSchema,
   DeleteOAuthClientResponseSchema,
   ListOAuthClientsResponseSchema,
+  SetAllowedRedirectsRequestSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
 
@@ -34,6 +36,13 @@ export const createOAuthClientsRouter = (implementations: {
     input: z.infer<typeof DecideOAuthClientRequestSchema>,
     actor: AuditActor,
   ) => Promise<z.infer<typeof DecideOAuthClientResponseSchema>>;
+  getAllowedRedirects: () => Promise<
+    z.infer<typeof AllowedRedirectsResponseSchema>
+  >;
+  setAllowedRedirects: (
+    input: z.infer<typeof SetAllowedRedirectsRequestSchema>,
+    actor: AuditActor,
+  ) => Promise<z.infer<typeof AllowedRedirectsResponseSchema>>;
 }) => {
   return router({
     // Every procedure here is adminProcedure — unlike api-keys, which is
@@ -88,6 +97,21 @@ export const createOAuthClientsRouter = (implementations: {
       .output(DecideOAuthClientResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return implementations.reject(input, auditActor(ctx));
+      }),
+
+    // Admin only: the callback addresses hosted clients may use. On neither
+    // admin-plane procedure set, for the reason approve and reject are not.
+    getAllowedRedirects: adminProcedure
+      .output(AllowedRedirectsResponseSchema)
+      .query(async () => {
+        return implementations.getAllowedRedirects();
+      }),
+
+    setAllowedRedirects: adminProcedure
+      .input(SetAllowedRedirectsRequestSchema)
+      .output(AllowedRedirectsResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return implementations.setAllowedRedirects(input, auditActor(ctx));
       }),
   });
 };

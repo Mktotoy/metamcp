@@ -214,12 +214,15 @@ const reverify = async (fresh: LeanListing) => {
 
 describe("the re-verification callback of call_tool", () => {
   it("answers current, with the fresh listing's own validity check, when the same name still stands for the same tool, backend and read-only hint", async () => {
-    const fresh = listing({ isCurrent: () => true });
+    const fresh = listing({ isCurrent: vi.fn(() => true) });
     const { result, get } = await verdict(async () => fresh);
-    expect(await result.reverifyClassifiedTarget?.()).toEqual({
-      kind: "current",
-      isCurrent: fresh.isCurrent,
-    });
+    const answer = await result.reverifyClassifiedTarget?.();
+    if (answer?.kind !== "current") throw new Error("not re-verified");
+    expect(fresh.isCurrent).toHaveBeenLastCalledWith(SELECTED);
+    expect(answer.isCurrent()).toBe(true);
+    // The very check of that listing: it is asked again, for this backend.
+    vi.mocked(fresh.isCurrent!).mockReturnValue(false);
+    expect(answer.isCurrent()).toBe(false);
     // One read for the verdict, one for the re-verification.
     expect(get).toHaveBeenCalledTimes(2);
     // The verdict handed to the chain is untouched by it.
@@ -393,5 +396,30 @@ describe("the re-verification callback of call_tool", () => {
     const answer = await result.reverifyClassifiedTarget?.();
     expect(answer?.kind).toBe("current");
     expect(loads).toBe(2);
+  });
+
+  it("keeps the verdict when only another backend drops, even during every load, and refuses when the tool's own backend does", async () => {
+    // What a backend that accepts the connection and refuses every listing
+    // does: each load of the catalog invalidates it.
+    const drops = async (dropped: string) => {
+      const catalog: LeanCatalog = new LeanCatalog({
+        load: async () => {
+          const isCurrent = catalog.captureValidity();
+          catalog.invalidate(dropped);
+          return listing({ isCurrent });
+        },
+        now: () => 0,
+        ttlMs: 1_000,
+      });
+      const result = await createLeanPrelude({ catalog, log: vi.fn() })(
+        call("call_tool", ASKED),
+      );
+      return {
+        stands: result.classifiedTargetIsCurrent?.(),
+        again: (await result.reverifyClassifiedTarget?.())?.kind,
+      };
+    };
+    expect(await drops("other-id")).toEqual({ stands: true, again: "current" });
+    expect(await drops(SELECTED)).toEqual({ stands: false, again: "changed" });
   });
 });

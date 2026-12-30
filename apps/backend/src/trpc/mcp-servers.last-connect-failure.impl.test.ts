@@ -56,6 +56,7 @@ vi.mock("../lib/metamcp/utils", () => ({ convertDbServerToParams: vi.fn() }));
 
 import { mcpServersRepository } from "../db/repositories";
 import { mcpServerPool } from "../lib/metamcp/mcp-server-pool";
+import { refusedCredentials } from "../lib/metamcp/refused-credentials";
 import { serverErrorTracker } from "../lib/metamcp/server-error-tracker";
 import { mcpServersImplementations } from "./mcp-servers.impl";
 
@@ -162,4 +163,20 @@ describe("mcpServers.list last_connect_failure", () => {
     expect(mcpServerPool.ensureIdleSessionForNewServer).not.toHaveBeenCalled();
     expect(serverErrorTracker.resetServerErrorState).not.toHaveBeenCalled();
   });
+});
+
+describe("mcpServers.list credentials_refused", () => {
+  it.each(["full", "names_only", "redacted"] as const)(
+    "marks the server whose backend refuses the gateway, and no other, at the %s level",
+    async (level) => {
+      refusedCredentials.note(FAILING, "session");
+      try {
+        const servers = await byUuid(level);
+        expect(servers[FAILING]?.credentials_refused).toBe(true);
+        expect(servers[HEALTHY]).not.toHaveProperty("credentials_refused");
+      } finally {
+        refusedCredentials.clear(FAILING);
+      }
+    },
+  );
 });

@@ -270,6 +270,17 @@ export const NamespaceWeightSchema = ToolWeightSchema.extend({
   servers: z.array(
     ToolWeightSchema.extend({ serverUuid: z.string(), serverName: z.string() }),
   ),
+  // What a client of each endpoint loads when it connects. In a lean listing:
+  // the four search tools and the endpoint's favorites, not the whole catalog.
+  endpoints: z.array(
+    z.object({
+      endpointUuid: z.string(),
+      endpointName: z.string(),
+      lean: z.boolean(),
+      listedTools: z.number().int().nonnegative(),
+      listedChars: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 export const ListNamespaceWeightsResponseSchema = z.object({

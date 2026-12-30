@@ -211,6 +211,9 @@ export const McpServerSchema = z.object({
   last_connect_failure: z
     .object({ at: z.string(), reason: z.string().nullable() })
     .optional(),
+  // The backend refuses the credentials the gateway presents (HTTP 401/403):
+  // the server has to be signed in to again. An indicator like the one above.
+  credentials_refused: z.literal(true).optional(),
 });
 
 export const CreateMcpServerResponseSchema = z.object({

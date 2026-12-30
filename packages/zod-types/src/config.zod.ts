@@ -25,6 +25,9 @@ export const ConfigKeyEnum = z.enum([
   // apps/backend/src/lib/api-key-ip-policy.ts.
   "API_KEY_IP_POLICY_MODE",
   "API_KEY_IP_ALLOWED_CIDRS",
+  // JSON array of AllowedRedirect: the callbacks hosted OAuth clients may use.
+  // Written ONLY through oauthClients.setAllowedRedirects, which validates it.
+  "OAUTH_ALLOWED_REDIRECTS",
 ]);
 
 // Config schema

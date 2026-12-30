@@ -23,6 +23,7 @@ import {
   flattenToolPages,
   reportToolsListTruncation,
 } from "./paginate-tools-list";
+import { refusedCredentials } from "./refused-credentials";
 import { serverErrorTracker } from "./server-error-tracker";
 import { toolsListRenotifyWatch } from "./tools-list-renotify";
 import { toolsSyncCache } from "./tools-sync-cache";
@@ -858,6 +859,7 @@ export class McpServerPool {
     serverUuid: string,
     info: { status: 401 | 403 },
   ): void {
+    refusedCredentials.note(serverUuid, "connect");
     this.backendAuthRejections[serverUuid] = {
       at: Date.now(),
       status: info.status,
@@ -883,6 +885,7 @@ export class McpServerPool {
     delete this.lastConnectFailureAt[serverUuid];
     delete this.lastConnectFailureReason[serverUuid];
     delete this.backendAuthRejections[serverUuid];
+    refusedCredentials.connected(serverUuid);
     serverErrorTracker.markSuccess(serverUuid);
     // A session whose tools/list left this server out is owed a
     // list_changed once it answers again: probe it now rather than on the

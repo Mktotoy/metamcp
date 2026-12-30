@@ -212,6 +212,13 @@ export const configImplementations = {
           "The API-key IP policy is set through apiKeys.setGlobalIpPolicy, which validates the mode and the list together.",
       });
     }
+    if (input.key === "OAUTH_ALLOWED_REDIRECTS") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "The allowed callbacks are set through oauthClients.setAllowedRedirects, which validates each address.",
+      });
+    }
     // The generic escape hatch: `key` is the full ConfigKey enum, so this one
     // procedure can set DISABLE_SIGNUP without going through the named setter
     // above. It therefore has to be audited even though the named setters are

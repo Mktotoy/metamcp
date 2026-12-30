@@ -30,6 +30,7 @@ import {
 import { describeConnectError, formatConnectionAge } from "./connect-error";
 import { connectFailureReasonOf } from "./connect-failure-reason";
 import { metamcpLogStore } from "./log-store";
+import { refusedCredentials } from "./refused-credentials";
 import { resolveServerBearerToken } from "./server-bearer-crypto";
 import { serverErrorTracker } from "./server-error-tracker";
 import {
@@ -945,6 +946,9 @@ export const connectMetaMcpClient = async (
               );
             }
             return;
+          }
+          if (authRejection) {
+            refusedCredentials.note(serverParams.uuid, "session");
           }
           const age = formatConnectionAge(connectedAt);
           const detail = authRejection

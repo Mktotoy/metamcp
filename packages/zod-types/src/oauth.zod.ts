@@ -378,6 +378,26 @@ export const OAuthTokenEndpointAuthMethodEnum = z.enum([
 // Defaults mirror the OAuth 2.1 posture the DCR handler already applied:
 // PKCE-only public client ("none" — no secret is minted at all), the single
 // authorization_code grant, and the `code` response type.
+// One callback address (or host) hosted OAuth clients may use. The forms a
+// target can take are in apps/backend/src/routers/oauth/redirect-targets.ts.
+export const AllowedRedirectSchema = z.object({
+  label: z.string().trim().max(60),
+  target: z.string().trim().min(1).max(512),
+});
+export type AllowedRedirect = z.infer<typeof AllowedRedirectSchema>;
+
+export const SetAllowedRedirectsRequestSchema = z.object({
+  entries: z.array(AllowedRedirectSchema).max(100),
+});
+
+export const AllowedRedirectsResponseSchema = z.object({
+  // Where the list in force comes from: this page once it was saved, else the
+  // DCR_REDIRECT_URI_ALLOWED_HOSTS variable, else the built-in hosts.
+  source: z.enum(["saved", "environment", "default"]),
+  entries: z.array(AllowedRedirectSchema),
+  presets: z.array(AllowedRedirectSchema),
+});
+
 export const CreateOAuthClientRequestSchema = z.object({
   client_name: z.string().min(1, "Name is required").max(255),
   redirect_uris: z

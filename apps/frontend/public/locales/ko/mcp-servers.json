@@ -1,4 +1,12 @@
 {
+  "health": {
+    "filterLabel": "상태별 서버 보기",
+    "all": "전체",
+    "ok": "정상",
+    "reconnect": "재연결 필요",
+    "error": "오류",
+    "reconnectHint": "이 서버가 게이트웨이의 자격 증명을 거부합니다. 서버 페이지에서 다시 로그인하세요."
+  },
   "title": "MCP Server",
   "description": "MCP Server 및 구성 관리",
   "descriptionLabel": "설명",

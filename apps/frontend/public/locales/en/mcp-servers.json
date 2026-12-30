@@ -1,4 +1,12 @@
 {
+  "health": {
+    "filterLabel": "Show servers by state",
+    "all": "All",
+    "ok": "OK",
+    "reconnect": "To reconnect",
+    "error": "In error",
+    "reconnectHint": "This server refuses the gateway's credentials. Open its page to sign in again."
+  },
   "title": "MCP Servers",
   "description": "Manage your MCP servers and their configurations",
   "descriptionLabel": "Description",
@@ -308,8 +316,6 @@
     "saved": "OAuth authorization saved",
     "loopbackHelp": "This server only accepts a local redirect. After you sign in, the tab shows a \"127.0.0.1\" error: copy its full address (on a phone: long-press the address bar, then Copy) and paste it here within 15 minutes.",
     "submit": "Confirm",
-    "needsReauthBadge": "Reauthorize",
-    "bannerCount": "{{count}} OAuth server(s) need a new authorization: open its page to reauthorize it.",
     "freshRegistration": "Register again",
     "freshRegistrationHint": "Makes a new client at the upstream. Use only if the upstream no longer recognises the stored one."
   }

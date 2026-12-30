@@ -12,8 +12,10 @@ type WeightRow = {
   served_chars: number;
 };
 
+export type ServedTool = { original: string; listed: string; chars: number };
+
 /**
- * What each namespace serves, weighed from the stored catalog in one query.
+ * One row per mounted tool, with what it weighs and whether it is served.
  *
  * "Served" follows the tool filter (filter-tools.functional): the mount is
  * ACTIVE and the tool's row is ACTIVE, or the tool has no row and the
@@ -23,20 +25,7 @@ type WeightRow = {
  * The 58 characters are the JSON a definition carries around its values:
  * {"name":"<server>__","description":"","inputSchema":} and the comma.
  */
-export class NamespaceWeightsRepository {
-  async listAccessibleToUser(userId: string): Promise<NamespaceWeight[]> {
-    const result = await db.execute<WeightRow>(sql`
-      WITH catalog AS (
-        SELECT t.*, max(t.last_seen_at) OVER (PARTITION BY t.mcp_server_uuid) AS newest
-        FROM tools t
-      )
-      SELECT
-        n.uuid AS namespace_uuid,
-        s.uuid AS server_uuid,
-        s.name AS server_name,
-        count(c.uuid)::int AS tools,
-        count(c.uuid) FILTER (WHERE v.served)::int AS served_tools,
-        coalesce(sum(v.chars) FILTER (WHERE v.served), 0)::int AS served_chars
+const MOUNTED_TOOLS = sql`
       FROM namespaces n
       LEFT JOIN namespace_server_mappings m ON m.namespace_uuid = n.uuid
       LEFT JOIN mcp_servers s ON s.uuid = m.mcp_server_uuid
@@ -57,7 +46,30 @@ export class NamespaceWeightsRepository {
             + length(c.tool_schema::text)
             + coalesce(length(coalesce(r.override_annotations, c.annotations)::text), 0)
             AS chars
-      ) v ON c.uuid IS NOT NULL
+      ) v ON c.uuid IS NOT NULL`;
+
+const CATALOG = sql`
+      WITH catalog AS (
+        SELECT t.*, max(t.last_seen_at) OVER (PARTITION BY t.mcp_server_uuid) AS newest
+        FROM tools t
+      )`;
+
+// The server name as the gateway writes it in a tool name.
+const PREFIX = sql`regexp_replace(s.name, '[^a-zA-Z0-9_-]', '', 'g') || '__'`;
+
+/** What each namespace serves, weighed from the stored catalog. */
+export class NamespaceWeightsRepository {
+  async listAccessibleToUser(userId: string): Promise<NamespaceWeight[]> {
+    const result = await db.execute<WeightRow>(sql`
+      ${CATALOG}
+      SELECT
+        n.uuid AS namespace_uuid,
+        s.uuid AS server_uuid,
+        s.name AS server_name,
+        count(c.uuid)::int AS tools,
+        count(c.uuid) FILTER (WHERE v.served)::int AS served_tools,
+        coalesce(sum(v.chars) FILTER (WHERE v.served), 0)::int AS served_chars
+      ${MOUNTED_TOOLS}
       WHERE n.user_id IS NULL OR n.user_id = ${userId}
       GROUP BY n.uuid, s.uuid, s.name
       ORDER BY n.uuid, served_chars DESC, s.name
@@ -71,6 +83,7 @@ export class NamespaceWeightsRepository {
         servedTools: 0,
         servedChars: 0,
         servers: [],
+        endpoints: [],
       };
       byNamespace.set(row.namespace_uuid, weight);
       if (row.server_uuid === null || row.server_name === null) continue;
@@ -86,6 +99,33 @@ export class NamespaceWeightsRepository {
       });
     }
     return [...byNamespace.values()];
+  }
+
+  /**
+   * Among the names given (`<server>__<tool>`, the listed name or the original
+   * one), the tools this namespace serves and what each weighs.
+   */
+  async servedToolsNamed(
+    namespaceUuid: string,
+    names: readonly string[],
+  ): Promise<ServedTool[]> {
+    if (names.length === 0) return [];
+    const wanted = sql.join(
+      names.map((name) => sql`${name}`),
+      sql`, `,
+    );
+    const result = await db.execute<ServedTool>(sql`
+      ${CATALOG}
+      SELECT
+        ${PREFIX} || c.name AS original,
+        ${PREFIX} || coalesce(r.override_name, c.name) AS listed,
+        v.chars::int AS chars
+      ${MOUNTED_TOOLS}
+      WHERE n.uuid = ${namespaceUuid} AND v.served
+        AND (${PREFIX} || c.name IN (${wanted})
+          OR ${PREFIX} || r.override_name IN (${wanted}))
+    `);
+    return result.rows;
   }
 }
 

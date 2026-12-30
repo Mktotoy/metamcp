@@ -3,7 +3,7 @@
 import type { NamespaceWeight } from "@repo/zod-types";
 
 import { useTranslations } from "@/hooks/useTranslations";
-import { approximateTokens } from "@/lib/tool-weight";
+import { approximateTokens, heaviestEndpoint } from "@/lib/tool-weight";
 import { trpc } from "@/lib/trpc";
 
 /** The weight of every namespace the caller can list, by namespace uuid. */
@@ -22,25 +22,44 @@ function useTokenLabel() {
     });
 }
 
-/** One line for the namespaces table. */
+/** One cell of the namespaces table: what a client loads on connection. */
 export function NamespaceWeightCell({ weight }: { weight?: NamespaceWeight }) {
   const { t } = useTranslations();
   const tokens = useTokenLabel();
   if (!weight) return <span className="text-muted-foreground">-</span>;
+  const shown = heaviestEndpoint(weight);
+  if (!shown?.lean) {
+    return (
+      <div className="px-3 py-2">
+        <div className="text-sm">{tokens(weight.servedChars)}</div>
+        <div className="text-xs text-muted-foreground">
+          {t("namespaces:weight.served", {
+            served: weight.servedTools,
+            total: weight.tools,
+          })}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="px-3 py-2">
-      <div className="text-sm">{tokens(weight.servedChars)}</div>
+      <div className="text-sm">{tokens(shown.listedChars)}</div>
       <div className="text-xs text-muted-foreground">
-        {t("namespaces:weight.served", {
+        {t("namespaces:weight.listed", {
+          listed: shown.listedTools,
           served: weight.servedTools,
-          total: weight.tools,
+        })}
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {t("namespaces:weight.fullListing", {
+          tokens: tokens(weight.servedChars),
         })}
       </div>
     </div>
   );
 }
 
-/** The detail page's panel: the total, then each server, heaviest first. */
+/** The detail page's panel: each endpoint, then each server, heaviest first. */
 export function NamespaceWeightPanel({
   namespaceUuid,
 }: {
@@ -57,17 +76,44 @@ export function NamespaceWeightPanel({
           {t("namespaces:weight.title")}
         </h3>
         <span className="text-sm font-medium">
-          {tokens(weight.servedChars)}
-          {" · "}
-          {t("namespaces:weight.served", {
-            served: weight.servedTools,
-            total: weight.tools,
-          })}
+          {tokens(heaviestEndpoint(weight)?.listedChars ?? weight.servedChars)}
         </span>
       </div>
       <p className="text-xs text-muted-foreground mt-1 mb-4">
         {t("namespaces:weight.help")}
       </p>
+      {weight.endpoints.length > 0 && (
+        <>
+          <h4 className="text-sm font-medium mb-2">
+            {t("namespaces:weight.perEndpoint")}
+          </h4>
+          <ul className="space-y-1 mb-4">
+            {weight.endpoints.map((endpoint) => (
+              <li
+                key={endpoint.endpointUuid}
+                className="flex justify-between gap-4 text-sm"
+              >
+                <span className="truncate">
+                  {endpoint.endpointName}
+                  {" · "}
+                  {t(`namespaces:weight.${endpoint.lean ? "lean" : "full"}`)}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {tokens(endpoint.listedChars)}
+                  {" · "}
+                  {t("namespaces:weight.listed", {
+                    listed: endpoint.listedTools,
+                    served: weight.servedTools,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h4 className="text-sm font-medium mb-2">
+        {t("namespaces:weight.perServer")}
+      </h4>
       <ul className="space-y-2">
         {weight.servers.map((server) => {
           const share =

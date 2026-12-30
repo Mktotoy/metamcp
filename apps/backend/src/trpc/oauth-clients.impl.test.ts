@@ -41,6 +41,8 @@ const { oauthRepoMock } = vi.hoisted(() => ({
 vi.mock("../db/repositories", () => ({
   oauthRepository: oauthRepoMock,
 }));
+// Reaches db/index as well; the callback list has its own suite.
+vi.mock("../lib/config.service", () => ({ configService: {} }));
 
 import { oauthClientsImplementations } from "./oauth-clients.impl";
 
@@ -346,6 +348,7 @@ describe("oauthClientsImplementations.delete", () => {
 });
 
 describe("oauth-clients router RBAC", () => {
+  const redirects = { source: "default" as const, entries: [], presets: [] };
   // Stub implementations — this block tests the gate, not the behaviour.
   const router = createOAuthClientsRouter({
     create: vi.fn(async () => ({
@@ -376,6 +379,8 @@ describe("oauth-clients router RBAC", () => {
       approved_at: null,
       rejected_at: new Date(),
     })),
+    getAllowedRedirects: vi.fn(async () => redirects),
+    setAllowedRedirects: vi.fn(async () => redirects),
   });
 
   const admin = router.createCaller({
@@ -402,6 +407,10 @@ describe("oauth-clients router RBAC", () => {
     await expect(
       admin.reject({ client_id: "mcp_client_x" }),
     ).resolves.toMatchObject({ approval_status: "rejected" });
+    await expect(admin.getAllowedRedirects()).resolves.toEqual(redirects);
+    await expect(admin.setAllowedRedirects({ entries: [] })).resolves.toEqual(
+      redirects,
+    );
   });
 
   it("rejects a member with FORBIDDEN on every procedure", async () => {
@@ -417,6 +426,12 @@ describe("oauth-clients router RBAC", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       member.reject({ client_id: "mcp_client_x" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(member.getAllowedRedirects()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      member.setAllowedRedirects({ entries: [] }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -435,6 +450,12 @@ describe("oauth-clients router RBAC", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(
       anonymous.reject({ client_id: "mcp_client_x" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anonymous.getAllowedRedirects()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(
+      anonymous.setAllowedRedirects({ entries: [] }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

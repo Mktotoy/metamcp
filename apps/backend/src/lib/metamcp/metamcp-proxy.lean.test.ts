@@ -1901,6 +1901,29 @@ describe("a read-only verdict revoked by a backend reconnect is re-verified once
     ).toEqual([]);
   });
 
+  it.each([
+    ["another backend drops during every listing", "other-uuid", ["read"]],
+    ["the tool's own backend does", DESK.uuid, []],
+  ])("runs call_tool or refuses it when %s", async (_case, dropped, ran) => {
+    // A backend that accepts the connection and refuses `tools/list` reports a
+    // change each time the namespace is listed, the re-verification included.
+    const { client } = desk.connected;
+    const real = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation(((
+      message: { method: string },
+      ...rest: [never, never]
+    ) => {
+      if (message.method === "tools/list") {
+        notifyNamespaceMountChange(NS, dropped);
+      }
+      return real(message as never, ...rest);
+    }) as never);
+    const lean = await connectConsumer("s-lean-flapping", LEAN);
+    const result = await meta(lean, "call_tool", { name: "desk__read" });
+    expect(desk.calls.map((call) => call.name)).toEqual(ran);
+    expect(result.isError ?? false).toBe(ran.length === 0);
+  });
+
   it("refuses the call as changed when the recovered backend lists the same tool as not read-only, runs nothing, and sends no second tool call", async () => {
     const audit = auditRows();
     const lean = await connectConsumer("s-lean-reverify-writer", LEAN);

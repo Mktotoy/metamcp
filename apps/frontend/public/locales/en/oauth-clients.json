@@ -77,5 +77,21 @@
   "decisionError": "Could not record the decision",
   "decisionStale": "This client changed since the list loaded, so the list was refreshed.",
   "listLoadError": "Could not load OAuth clients",
-  "approvalExplanation": "Applications on a person's own computer, such as Claude Code, can register themselves, but they stay \"Waiting for approval\" until an administrator approves them here. Only local (loopback) callbacks can be approved this way; hosted applications such as claude.ai use a client created with Create OAuth Client. Approving a client grants no access by itself: each person still approves their own sign-in. Approve only clients you recognize, and check the address they registered from. This gateway can also approve a matching registration by itself when a deployment policy allows it; those show as \"Approved by policy\". Plain \"Approved\" does not say who approved a client."
+  "approvalExplanation": "Applications on a person's own computer, such as Claude Code, can register themselves, but they stay \"Waiting for approval\" until an administrator approves them here. Only local (loopback) callbacks can be approved this way; hosted applications such as claude.ai use a client created with Create OAuth Client. Approving a client grants no access by itself: each person still approves their own sign-in. Approve only clients you recognize, and check the address they registered from. This gateway can also approve a matching registration by itself when a deployment policy allows it; those show as \"Approved by policy\". Plain \"Approved\" does not say who approved a client.",
+
+  "redirectsTitle": "Allowed redirect URIs",
+  "redirectsDescription": "The callback addresses online applications may use to sign in to this relay.",
+  "redirectsAdminOnly": "Only administrators can manage the allowed redirect URIs.",
+  "redirectsHelp": "One address per line: a full https address, an address ending in /* for everything below it, or a hostname alone for every page of that site. Changes apply at once.",
+  "redirectsLocalNote": "Applications installed on a computer (Claude Code, Codex CLI, Gemini CLI) call back to a local address, which is always allowed.",
+  "redirectsFromServer": "This list comes from the server configuration. Your first change saves it here, and this page then replaces that configuration.",
+  "redirectsLabel": "Application",
+  "redirectsTarget": "Address",
+  "redirectsAdd": "Add",
+  "redirectsRemove": "Remove {{target}}",
+  "redirectsAddPresets": "Add Claude, Codex, Mistral and Gemini",
+  "redirectsSaved": "Saved",
+  "redirectsSaveError": "The list was not saved",
+  "redirectsLoadError": "Could not load the allowed redirect URIs",
+  "redirectsEmpty": "No online application is allowed. Only local addresses are accepted."
 }

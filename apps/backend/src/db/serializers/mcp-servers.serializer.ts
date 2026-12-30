@@ -1,6 +1,7 @@
 import type { ServerDetailLevel } from "@repo/trpc";
 import { DatabaseMcpServer, McpServer } from "@repo/zod-types";
 
+import { refusedCredentials } from "../../lib/metamcp/refused-credentials";
 import { serverConnectionView } from "./server-connection-view";
 
 /**
@@ -71,6 +72,10 @@ export class McpServersSerializer {
               reason: detail === "full" ? lastConnectFailure.reason : null,
             },
           }
+        : {}),
+      // Present only when true. A state with no detail, so every level sees it.
+      ...(refusedCredentials.has(dbServer.uuid)
+        ? { credentials_refused: true as const }
         : {}),
     };
   }
