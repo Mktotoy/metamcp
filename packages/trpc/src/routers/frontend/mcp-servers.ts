@@ -16,6 +16,8 @@ import {
   ReconnectMcpServerResponseSchema,
   ResetMcpServerErrorsRequestSchema,
   ResetMcpServerErrorsResponseSchema,
+  SetMcpServerAsideRequestSchema,
+  SetMcpServerAsideResponseSchema,
   SetMcpServerIconSiteRequestSchema,
   UpdateMcpServerAnyRequestSchema,
   UpdateMcpServerResponseSchema,
@@ -75,6 +77,12 @@ export const createMcpServersRouter = (
       userId: string,
       actor: AuditActor,
     ) => Promise<{ success: boolean; message?: string }>;
+    // Optional, like the two above.
+    setAside?: (
+      input: z.infer<typeof SetMcpServerAsideRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<z.infer<typeof SetMcpServerAsideResponseSchema>>;
     create: (
       input: z.infer<typeof CreateMcpServerRequestSchema>,
       userId: string,
@@ -176,6 +184,19 @@ export const createMcpServersRouter = (
       )
       .mutation(async ({ input, ctx }) => {
         return await requireImpl(implementations.setIconSite)(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
+        );
+      }),
+
+    // Admin only: keep a server aside (configuration kept, never connected to,
+    // no tool served anywhere) or put it back in service.
+    setAside: adminProcedure
+      .input(SetMcpServerAsideRequestSchema)
+      .output(SetMcpServerAsideResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.setAside)(
           input,
           ctx.user.id,
           auditActor(ctx),

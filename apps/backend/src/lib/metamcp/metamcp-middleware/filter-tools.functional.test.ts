@@ -419,6 +419,7 @@ describe("#364: a server prefix means a server MOUNTED in this namespace", () =>
         "nsm.namespace_uuid": NS,
         "servers.name": "github",
         "nsm.status": "ACTIVE",
+        "servers.set_aside_at": null,
       });
     }
   });

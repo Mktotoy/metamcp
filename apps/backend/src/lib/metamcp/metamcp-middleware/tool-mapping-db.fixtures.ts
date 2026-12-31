@@ -12,7 +12,7 @@
  * `vi.mock`:
  *   - the schema module, with tables whose columns are plain ids
  *     (`"ntm.status"`, `"servers.name"`, ...);
- *   - drizzle's `eq` and `and`, with builders that keep the column id and the
+ *   - drizzle's `eq`, `isNull` and `and`, with builders that keep the column id and the
  *     value readable;
  *   - the db module, with `createToolMappingDb(state)`.
  * A `where` keeps the rows whose columns equal every `eq` it was given, and
@@ -74,7 +74,11 @@ export interface FakeQuery {
 
 export const toolMappingSchemaStub = {
   namespacesTable: { uuid: "ns.uuid", tool_policy: "ns.tool_policy" },
-  mcpServersTable: { uuid: "servers.uuid", name: "servers.name" },
+  mcpServersTable: {
+    uuid: "servers.uuid",
+    name: "servers.name",
+    set_aside_at: "servers.set_aside_at",
+  },
   namespaceServerMappingsTable: {
     namespace_uuid: "nsm.namespace_uuid",
     mcp_server_uuid: "nsm.mcp_server_uuid",
@@ -105,6 +109,7 @@ export const drizzleConditionStubs = {
   eq: (column: unknown, value: unknown): EqCondition => ({
     eq: [column, value],
   }),
+  isNull: (column: unknown): EqCondition => ({ eq: [column, null] }),
   and: (...conditions: unknown[]): AndCondition => ({ and: conditions }),
 };
 
@@ -142,6 +147,7 @@ const rowsFor = (
             {
               "servers.uuid": server.uuid,
               "servers.name": server.name,
+              "servers.set_aside_at": null,
               "nsm.namespace_uuid": mount.namespaceUuid,
               "nsm.mcp_server_uuid": mount.serverUuid,
               "nsm.status": mount.status ?? "ACTIVE",

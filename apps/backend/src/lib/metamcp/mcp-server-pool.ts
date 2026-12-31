@@ -2133,7 +2133,10 @@ export class McpServerPool {
     if (typeof mcpServersRepository.findAll === "function") {
       try {
         const registered = new Set(
-          (await mcpServersRepository.findAll()).map((s) => s.uuid),
+          (await mcpServersRepository.findAll())
+            // Set aside counts as gone: nothing to warm, probe or retry.
+            .filter((s) => !s.set_aside_at)
+            .map((s) => s.uuid),
         );
         const pooled = new Set<string>([
           ...Object.keys(this.serverParamsCache),
@@ -2142,7 +2145,7 @@ export class McpServerPool {
         for (const serverUuid of pooled) {
           if (registered.has(serverUuid)) continue;
           logger.info(
-            `Pruning pool state for server ${serverUuid} — no longer in the registry`,
+            `Pruning pool state for server ${serverUuid} — no longer in the registry, or set aside`,
           );
           // Evicts idle session + params cache + creation guards and bumps the
           // generation so an in-flight create can't repopulate it.

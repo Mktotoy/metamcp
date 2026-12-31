@@ -446,6 +446,7 @@ export const DatabaseNamespaceServerSchema = z.object({
   headers: z.record(z.string(), z.string()),
   created_at: z.date(),
   user_id: z.string().nullable(),
+  set_aside_at: z.date().nullable().optional(),
   status: McpServerStatusEnum,
   error_status: McpServerErrorStatusEnum,
 });

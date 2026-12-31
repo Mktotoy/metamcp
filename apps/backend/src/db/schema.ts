@@ -85,6 +85,9 @@ export const mcpServersTable = pgTable(
     user_id: text("user_id").references(() => usersTable.id, {
       onDelete: "cascade",
     }),
+    // Set while an administrator keeps this server aside: configuration kept,
+    // never connected to, none of its tools served. NULL = in service.
+    set_aside_at: timestamp("set_aside_at", { withTimezone: true }),
   },
   (table) => [
     index("mcp_servers_type_idx").on(table.type),

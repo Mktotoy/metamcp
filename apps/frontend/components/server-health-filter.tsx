@@ -24,6 +24,7 @@ export function ServerHealthFilterBar({
     ok: t("mcp-servers:health.ok"),
     reconnect: t("mcp-servers:health.reconnect"),
     error: t("mcp-servers:health.error"),
+    aside: t("mcp-servers:health.aside"),
   };
   return (
     <div

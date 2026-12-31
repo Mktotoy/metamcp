@@ -61,6 +61,7 @@ const IGNORED: { field: keyof McpServer; changed: Partial<McpServer> }[] = [
     },
   },
   { field: "credentials_refused", changed: { credentials_refused: true } },
+  { field: "set_aside_at", changed: { set_aside_at: "2026-12-31T10:00:00Z" } },
   { field: "created_at", changed: { created_at: "2026-10-02T00:00:00.000Z" } },
   { field: "user_id", changed: { user_id: "user-2" } },
 ];

@@ -147,16 +147,25 @@ const servers: Server[] = [
       reason: "connect ECONNREFUSED 192.0.2.17:443",
     },
   }),
+  server(8, "contact-book", "Subscription not renewed, kept just in case", {
+    set_aside_at: ago(9 * DAY),
+  }),
 ];
 
 /** Made-up icons, one per server that has one. */
 const serverIcons = Object.fromEntries(
-  ["🛠️", "📝", "🗄️", "⛅", "🎧", "📅"].map((glyph, n) => [
-    servers[n]!.uuid,
-    `data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="19" font-size="19" text-anchor="middle">${glyph}</text></svg>`,
-    )}`,
-  ]),
+  ["🛠️", "📝", "🗄️", "⛅", "🎧", "📅", null, "📇"].flatMap((glyph, n) =>
+    glyph
+      ? [
+          [
+            servers[n]!.uuid,
+            `data:image/svg+xml,${encodeURIComponent(
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="19" font-size="19" text-anchor="middle">${glyph}</text></svg>`,
+            )}`,
+          ],
+        ]
+      : [],
+  ),
 );
 
 /** [name, description, parameters, what it does to data] */
@@ -194,6 +203,7 @@ const sketches: ToolSketch[][] = [
     ["create_event", "Add an event", ["title", "start", "end"], "write"],
   ],
   [["find_customer", "Look up a customer", ["name"], "read"]],
+  [["search_contacts", "Find a contact", ["query"], "read"]],
 ];
 
 const tools: Tool[] = sketches.flatMap((list, s) =>
@@ -250,7 +260,7 @@ const namespaces = [
 ];
 /** Which servers each namespace mounts, in the order of `namespaces`. */
 const mounts = [
-  [2, 4, 6],
+  [2, 4, 6, 8],
   [1, 3],
   [5, 7],
 ].map((list) => list.map((n) => servers[n - 1]!));
@@ -265,8 +275,9 @@ function toolsInNamespace(uuid: string) {
       serverName: mounted.name,
       serverUuid: mounted.uuid,
       status:
-        namespaces[namespaceIndex(uuid)]!.tool_policy === "allowlist" &&
-        tool.annotations?.destructiveHint
+        mounted.set_aside_at ||
+        (namespaces[namespaceIndex(uuid)]!.tool_policy === "allowlist" &&
+          tool.annotations?.destructiveHint)
           ? ("INACTIVE" as const)
           : ("ACTIVE" as const),
     })),

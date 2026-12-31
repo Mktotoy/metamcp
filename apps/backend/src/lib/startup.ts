@@ -89,6 +89,7 @@ export async function initializeIdleServers() {
     // only; the pool's transport factory refuses them on every other path.
     const allServerParams: Record<string, ServerParameters> = {};
     for (const dbServer of allDbServers) {
+      if (dbServer.set_aside_at) continue;
       if (isStdioServerType(dbServer.type) && !stdioServersAllowed()) {
         warnStdioServerSkipped(dbServer);
         continue;

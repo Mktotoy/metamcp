@@ -27,6 +27,7 @@ vi.mock("@/utils/logger", () => ({
 
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ eq: [column, value] }),
+  isNull: (column: unknown) => ({ isNull: column }),
   and: (...conditions: unknown[]) => ({ and: conditions }),
 }));
 
@@ -53,6 +54,7 @@ vi.mock("../../db/schema", () => ({
     bearerToken: "mcp_servers.bearerToken",
     headers: "mcp_servers.headers",
     error_status: "mcp_servers.error_status",
+    set_aside_at: "mcp_servers.set_aside_at",
   },
   namespaceServerMappingsTable: {
     namespace_uuid: "mappings.namespace_uuid",
@@ -72,6 +74,7 @@ vi.mock("./utils", () => ({
 import { getMcpServers, getNamespaceListingServers } from "./fetch-metamcp";
 
 const NAMESPACE_EQ = { eq: ["mappings.namespace_uuid", "ns-1"] };
+const NOT_ASIDE = { isNull: "mcp_servers.set_aside_at" };
 const ACTIVE_EQ = { eq: ["mappings.status", "ACTIVE"] };
 const NOT_GATED_EQ = { eq: ["mcp_servers.error_status", "NONE"] };
 
@@ -125,11 +128,13 @@ describe("getNamespaceListingServers (the tools/list read)", () => {
 
     await getNamespaceListingServers("ns-1");
     expect(whereMock).toHaveBeenLastCalledWith({
-      and: [NAMESPACE_EQ, ACTIVE_EQ],
+      and: [NAMESPACE_EQ, NOT_ASIDE, ACTIVE_EQ],
     });
 
     await getNamespaceListingServers("ns-1", true);
-    expect(whereMock).toHaveBeenLastCalledWith({ and: [NAMESPACE_EQ] });
+    expect(whereMock).toHaveBeenLastCalledWith({
+      and: [NAMESPACE_EQ, NOT_ASIDE],
+    });
   });
 
   it("lets a failed read propagate instead of answering an empty namespace", async () => {
@@ -155,7 +160,7 @@ describe("getMcpServers (every other caller), unchanged", () => {
     const servers = await getMcpServers("ns-1");
 
     expect(whereMock).toHaveBeenLastCalledWith({
-      and: [NAMESPACE_EQ, ACTIVE_EQ, NOT_GATED_EQ],
+      and: [NAMESPACE_EQ, NOT_ASIDE, ACTIVE_EQ, NOT_GATED_EQ],
     });
     expect(Object.keys(servers)).toEqual(["s-itglue"]);
     expect(servers["s-itglue"]).toMatchObject({
@@ -165,7 +170,7 @@ describe("getMcpServers (every other caller), unchanged", () => {
 
     await getMcpServers("ns-1", true);
     expect(whereMock).toHaveBeenLastCalledWith({
-      and: [NAMESPACE_EQ, NOT_GATED_EQ],
+      and: [NAMESPACE_EQ, NOT_ASIDE, NOT_GATED_EQ],
     });
   });
 

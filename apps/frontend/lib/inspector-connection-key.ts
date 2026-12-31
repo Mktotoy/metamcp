@@ -35,12 +35,13 @@ import type { ConnectionStatus } from "./constants";
  *                remote request.
  *
  * Deliberately left out: `name` and `description` (labels), `created_at` and
- * `user_id` (bookkeeping), `error_status`, `last_connect_failure` and
- * `credentials_refused`.
+ * `user_id` (bookkeeping), `error_status`, `last_connect_failure`,
+ * `credentials_refused` and `set_aside_at` (setting a server aside closes its
+ * Inspector sessions from the gateway).
  * `error_status` is the one that matters: the pool's crash tracker writes it,
  * independent of the Inspector's own connection, and the proxy refuses a row
  * that is in ERROR when it connects, so a status flip is not a reason to
- * reconnect. The last two are the gateway's display-only indicators of its
+ * reconnect. The next two are the gateway's display-only indicators of its
  * latest failed connect and of refused credentials; they appear and clear as
  * the list refreshes.
  *
