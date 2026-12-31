@@ -106,6 +106,16 @@ import {
   reportToolsListTruncation,
   type ToolsListStop,
 } from "./paginate-tools-list";
+import {
+  mayBeSignedOut,
+  offerForTool,
+  onlySignedOutServersFailed,
+  RECONNECT_TOOL,
+  reconnectOffers,
+  reconnectTool,
+  reconnectToolResult,
+  signedOutResult,
+} from "./reconnect-offers";
 import { refusedCredentials } from "./refused-credentials";
 import {
   isRecoverableBackendError,
@@ -1017,6 +1027,11 @@ export const createServer = async (
           // and the DEGRADED line. Classing it as info or keeping it out of
           // `failedServers` would hide the one signal that catches that
           // regression.
+          //
+          // Some backends accept the connection and refuse only this request.
+          if (classifyBackendAuthRejection(error)?.status === 401) {
+            refusedCredentials.note(mcpServerUuid, "session");
+          }
           if (!audit) {
             logger.error(
               `Error fetching tools from: ${serverName}`,
@@ -1931,7 +1946,21 @@ export const createServer = async (
       }
       return { tools };
     }
-    const result = await listForClient(request);
+    let result: ListToolsResult;
+    try {
+      result = await listForClient(request);
+    } catch (error) {
+      // Nothing to list, and only a sign-in brings the tools back: say so
+      // instead of asking the client to retry.
+      const offers = await reconnectOffers(namespaceUuid);
+      if (!onlySignedOutServersFailed(error, offers)) throw error;
+      return { tools: [reconnectTool(offers)] };
+    }
+    const offers = await reconnectOffers(namespaceUuid);
+    if (offers.length > 0) {
+      // A copy: the listing may be an object the middleware caches.
+      result = { ...result, tools: [...result.tools, reconnectTool(offers)] };
+    }
     // The trim applies to what the client receives only. The audit snapshot
     // was taken from the untrimmed result inside `listForClient`, and
     // `withoutOutputSchema` copies, so the shared result objects the
@@ -1952,10 +1981,17 @@ export const createServer = async (
   // REAL tool name, like any other.
   const leanPrelude =
     lean && leanCatalog
-      ? createLeanPrelude({ catalog: leanCatalog, log: leanLog })
+      ? createLeanPrelude({
+          catalog: leanCatalog,
+          log: leanLog,
+          signedOut: () => reconnectOffers(namespaceUuid),
+        })
       : undefined;
 
   server.setRequestHandler(CallToolRequestSchema, async (incoming, extra) => {
+    if (incoming.params.name === RECONNECT_TOOL) {
+      return reconnectToolResult(await reconnectOffers(namespaceUuid));
+    }
     const prelude = leanPrelude ? await leanPrelude(incoming) : undefined;
     if (prelude?.answer) return prelude.answer;
     const request = prelude?.request ?? incoming;
@@ -2030,6 +2066,13 @@ export const createServer = async (
       );
       if (coldFallback) {
         return coldFallback;
+      }
+      if (mayBeSignedOut(error)) {
+        const offer = offerForTool(
+          await reconnectOffers(namespaceUuid),
+          request.params.name,
+        );
+        if (offer) return signedOutResult(offer);
       }
       // A transport failure or an upstream 401, 403 or 5xx answer reaches the
       // caller as fixed text and its status class; the raw text stays in the

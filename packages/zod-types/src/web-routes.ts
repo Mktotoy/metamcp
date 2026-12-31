@@ -57,6 +57,7 @@ export const SIGNED_IN_PAGES = [
   "/mcp-inspector",
   "/allowed-redirects",
   "/consent",
+  "/reconnect/:uuid",
 ] as const;
 
 /**

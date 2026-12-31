@@ -40,7 +40,7 @@ Based on [MetaMCP](https://github.com/metatool-ai/metamcp) by James Zhang, throu
 
 **Connecting servers**
 
-- The gateway signs in to OAuth-protected servers itself and renews the tokens, which are stored encrypted. Servers to reconnect are flagged.
+- The gateway signs in to OAuth-protected servers itself and renews the tokens, which are stored encrypted. Servers to reconnect are flagged, and an administrator's MCP client is given the link that signs one in again.
 - A server can be built from an [OpenAPI or Swagger document](#servers-built-from-an-openapi-document), or added from a [catalog](#server-catalog) of known services and the official MCP registry.
 - Each server shows its logo in the list.
 

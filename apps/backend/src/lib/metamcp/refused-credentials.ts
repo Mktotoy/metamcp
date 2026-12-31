@@ -1,7 +1,8 @@
 /**
  * The servers whose backend refuses the credentials the gateway presents, for
- * the "to reconnect" state of the servers page. Display only: nothing reads it
- * to route, gate or retry anything. In memory, so a gateway restart clears it
+ * the "to reconnect" state of the servers page and the sign-in links offered to
+ * MCP clients (reconnect-offers.ts). Nothing reads it to route, gate or retry
+ * anything. In memory, so a gateway restart clears it
  * and the connects at startup fill it again.
  *
  * Two phases, because a connection proves less than a listing. Some backends
@@ -32,6 +33,10 @@ class RefusedCredentials {
 
   has(serverUuid: string): boolean {
     return this.phases.has(serverUuid);
+  }
+
+  isEmpty(): boolean {
+    return this.phases.size === 0;
   }
 }
 

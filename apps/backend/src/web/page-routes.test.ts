@@ -34,6 +34,7 @@ describe("classifyPage", () => {
     "/fr/mcp-inspector",
     "/ko/allowed-redirects",
     "/en/consent",
+    "/fr/reconnect/1234",
   ])("%s needs a session", (path) => {
     expect(classifyPage(path)).toMatchObject({ kind: "protected" });
   });

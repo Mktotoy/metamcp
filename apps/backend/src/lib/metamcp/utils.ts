@@ -5,6 +5,8 @@ import logger from "@/utils/logger";
 
 import { oauthSessionsRepository } from "../../db/repositories/oauth-sessions.repo";
 
+export { sanitizeName } from "./tool-name-parser";
+
 /**
  * Environment variables to inherit by default, if an environment is not explicitly given.
  */
@@ -72,10 +74,6 @@ export function getDefaultEnvironment(): Record<string, string> {
   }
 
   return env;
-}
-
-export function sanitizeName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
 /**

@@ -6,6 +6,15 @@ Le détail technique de chaque changement est dans [FORK.md](FORK.md), et ce qu'
 
 Dans un numéro de version, le premier chiffre change quand tout le monde a quelque chose à faire pour mettre à jour, le deuxième quand il y a du nouveau, le troisième pour de simples corrections.
 
+## 3.6.0 (2026-12-31)
+
+- Quand un serveur est déconnecté, l'assistant peut le dire dans la conversation et donner le lien pour s'y reconnecter, au lieu de constater que des outils manquent ([#PRNUM](https://github.com/Mktotoy/metamcp/pull/PRNUM)).
+- Ce lien ouvre une page faite pour le téléphone : un bouton pour se connecter, puis retour à la conversation. Il faut être connecté à la passerelle, donc le lien seul ne donne accès à rien.
+- Seuls les administrateurs reçoivent ces liens.
+- Serveurs qui n'acceptent qu'une adresse « 127.0.0.1 » : un bouton « Coller et valider » remplace le collage dans le champ.
+- Après une reconnexion, les outils reviennent sans attendre que l'ancienne connexion expire.
+- Un serveur qui refuse les identifiants après s'être laissé contacter est maintenant signalé « à reconnecter ».
+
 ## 3.4.0 (2026-12-31)
 
 - Page « URI autorisées » : 27 plateformes connues (Claude, ChatGPT, Mistral, Gemini, Copilot, Perplexity, Grok, Cursor, n8n et d'autres) sont déjà là, avec leur logo et leurs adresses. Un interrupteur suffit pour les autoriser ou les refuser ([#35](https://github.com/Mktotoy/metamcp/pull/35)).

@@ -388,7 +388,9 @@
     "loopbackHelp": "Ce serveur n'accepte qu'une redirection locale. Après la connexion, l'onglet affiche une erreur « 127.0.0.1 » : copiez son adresse complète (sur téléphone : appui long sur la barre d'adresse, puis Copier) et collez-la ici dans les 15 minutes.",
     "submit": "Valider",
     "freshRegistration": "Nouvelle inscription",
-    "freshRegistrationHint": "Crée un nouveau client chez l'amont. À utiliser seulement si l'amont ne reconnaît plus le client enregistré."
+    "freshRegistrationHint": "Crée un nouveau client chez l'amont. À utiliser seulement si l'amont ne reconnaît plus le client enregistré.",
+    "paste": "Coller et valider",
+    "pasteFailed": "Le presse-papiers n'a pas pu être lu. Collez l'adresse dans le champ."
   },
   "icon": {
     "action": "Choisir l'icône",
@@ -397,5 +399,16 @@
     "site": "Adresse du site",
     "saved": "Site de l'icône enregistré",
     "error": "Le site de l'icône n'a pas été enregistré. Vérifiez l'adresse."
+  },
+  "reconnect": {
+    "title": "Se reconnecter à {{name}}",
+    "intro": "{{name}} est déconnecté de la passerelle : ses outils manquent dans vos conversations.",
+    "connected": "{{name}} est connecté.",
+    "done": "{{name}} est de nouveau connecté. Revenez à votre conversation et demandez de réessayer.",
+    "failed": "La connexion n'a pas abouti. Réessayez.",
+    "notFound": "Ce serveur n'existe pas, ou vous ne pouvez pas l'utiliser.",
+    "action": "Se connecter",
+    "again": "Se reconnecter",
+    "settings": "Réglages du serveur"
   }
 }

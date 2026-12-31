@@ -19,6 +19,12 @@ import {
   toolError,
 } from "./lean-listing";
 import type { ReverifyResult } from "./metamcp-middleware/classified-target.functional";
+import {
+  offerForTool,
+  offersNote,
+  type ReconnectOffer,
+  signedOutResult,
+} from "./reconnect-offers";
 
 /**
  * What the `tools/call` handler of a lean session does before the middleware
@@ -71,8 +77,25 @@ export function createLeanPrelude(options: {
   catalog: LeanCatalog;
   log: (level: "info" | "warn", message: string) => void;
   elapsedMs?: () => number;
+  /** The signed-out servers this caller can sign in to. Never rejects. */
+  signedOut?: () => Promise<ReconnectOffer[]>;
 }): LeanPrelude {
   const clock = options.elapsedMs ?? (() => performance.now());
+
+  const signedOut = options.signedOut ?? (async () => []);
+  const withNote = (
+    answer: CallToolResult,
+    offers: readonly ReconnectOffer[],
+  ): CallToolResult =>
+    offers.length === 0
+      ? answer
+      : {
+          ...answer,
+          content: [
+            ...answer.content,
+            { type: "text", text: offersNote(offers) },
+          ],
+        };
 
   /**
    * The catalog, or `undefined` when the namespace's servers cannot be read.
@@ -109,7 +132,12 @@ export function createLeanPrelude(options: {
             "warn",
             `lean listing: ${incoming.params.name} could not read the catalog`,
           );
-          return { answer: toolError(CATALOG_UNAVAILABLE_ANSWER) };
+          return {
+            answer: withNote(
+              toolError(CATALOG_UNAVAILABLE_ANSWER),
+              await signedOut(),
+            ),
+          };
         }
         const answer =
           route.kind === "search"
@@ -121,7 +149,21 @@ export function createLeanPrelude(options: {
             ? `lean listing: search_tools over ${listing.tools.length} tools (${Math.round(clock() - started)}ms)`
             : `lean listing: describe_tool for ${route.args.names.length} names (${Math.round(clock() - started)}ms)`,
         );
-        return { answer };
+        // Read after the listing, which is what finds a server signed out. A
+        // search may be looking for any of them; a describe names its own.
+        const offers = await signedOut();
+        return {
+          answer: withNote(
+            answer,
+            route.kind === "search"
+              ? offers
+              : offers.filter((offer) =>
+                  route.args.names.some(
+                    (name) => offerForTool([offer], name) !== undefined,
+                  ),
+                ),
+          ),
+        };
       }
       case "call": {
         if (route.via !== CALL_TOOL) return { request: route.request };
@@ -133,9 +175,18 @@ export function createLeanPrelude(options: {
             "warn",
             "lean listing: call_tool could not read the catalog",
           );
-          return { answer: toolError(CALL_TOOL_CATALOG_UNAVAILABLE_ANSWER) };
+          const offer = offerForTool(await signedOut(), route.name);
+          return {
+            answer: offer
+              ? signedOutResult(offer)
+              : toolError(CALL_TOOL_CATALOG_UNAVAILABLE_ANSWER),
+          };
         }
         if (!classifyCallTarget(listing, route.name).readOnly) {
+          if (!listing.tools.some((tool) => tool.name === route.name)) {
+            const offer = offerForTool(await signedOut(), route.name);
+            if (offer) return { answer: signedOutResult(offer) };
+          }
           options.log(
             "info",
             "lean listing: call_tool pointed a tool at call_write_tool",

@@ -388,7 +388,9 @@
     "loopbackHelp": "This server only accepts a local redirect. After you sign in, the tab shows a \"127.0.0.1\" error: copy its full address (on a phone: long-press the address bar, then Copy) and paste it here within 15 minutes.",
     "submit": "Confirm",
     "freshRegistration": "Register again",
-    "freshRegistrationHint": "Makes a new client at the upstream. Use only if the upstream no longer recognises the stored one."
+    "freshRegistrationHint": "Makes a new client at the upstream. Use only if the upstream no longer recognises the stored one.",
+    "paste": "Paste and submit",
+    "pasteFailed": "The clipboard could not be read. Paste the address in the field."
   },
   "icon": {
     "action": "Choose icon",
@@ -397,5 +399,16 @@
     "site": "Site address",
     "saved": "Icon site saved",
     "error": "The icon site was not saved. Check the address."
+  },
+  "reconnect": {
+    "title": "Sign in to {{name}}",
+    "intro": "{{name}} is signed out of the gateway, so its tools are missing from your conversations.",
+    "connected": "{{name}} is connected.",
+    "done": "{{name}} is connected again. Go back to your conversation and ask to try again.",
+    "failed": "The sign-in did not finish. Try again.",
+    "notFound": "This server does not exist, or you cannot use it.",
+    "action": "Sign in",
+    "again": "Sign in again",
+    "settings": "Server settings"
   }
 }
