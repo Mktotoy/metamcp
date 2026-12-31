@@ -2,6 +2,8 @@
 
 One address for all your MCP servers. **MetaMCP by Mktotoy** is a self-hosted gateway: you register your servers once, group them, and give each client a single endpoint, with its own access rules. It is an MCP server itself, so it plugs into any MCP client (Claude, ChatGPT, Codex, Mistral, Cursor, n8n).
 
+**[Try the demo](https://mktotoy.github.io/metamcp/)**: the admin UI with made-up data, nothing is saved.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
 Based on [MetaMCP](https://github.com/metatool-ai/metamcp) by James Zhang, through the [Umbrella IT Group fork](https://github.com/Umbrella-IT-Group/metamcp). This is an independent fork, not endorsed by either project.
@@ -39,7 +41,8 @@ Based on [MetaMCP](https://github.com/metatool-ai/metamcp) by James Zhang, throu
 **Connecting servers**
 
 - The gateway signs in to OAuth-protected servers itself and renews the tokens, which are stored encrypted. Servers to reconnect are flagged.
-- A server can be built from an [OpenAPI or Swagger document](#servers-built-from-an-openapi-document), or added from the [official MCP registry](#server-catalog).
+- A server can be built from an [OpenAPI or Swagger document](#servers-built-from-an-openapi-document), or added from a [catalog](#server-catalog) of known services and the official MCP registry.
+- Each server shows its logo in the list.
 
 **Grouping servers and tools**
 
@@ -613,8 +616,10 @@ read the document again and change the operations, the base URL and the credenti
 
 ### Server catalog
 
-The Catalog button on the MCP servers page searches the official MCP registry and
-pre-fills the add form; nothing is created until you save. Registry entries are
+The Catalog page (administrators) lists about fifty known services by category and
+searches the whole official MCP registry. A choice pre-fills the add form; nothing is
+created until you save. Known services are read again from the registry at most once
+an hour, while the page is used. Search results are
 published by third parties and are not reviewed by this gateway. Local entries
 (npm and PyPI) run on the gateway host and need `ALLOW_STDIO_SERVERS=true`.
 `MCP_REGISTRY_URL` points the catalog at another registry.

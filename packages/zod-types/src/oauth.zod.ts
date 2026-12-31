@@ -383,19 +383,42 @@ export const OAuthTokenEndpointAuthMethodEnum = z.enum([
 export const AllowedRedirectSchema = z.object({
   label: z.string().trim().max(60),
   target: z.string().trim().min(1).max(512),
+  // false keeps the entry in the list without accepting it. Absent means on.
+  enabled: z.boolean().optional(),
 });
 export type AllowedRedirect = z.infer<typeof AllowedRedirectSchema>;
 
 export const SetAllowedRedirectsRequestSchema = z.object({
-  entries: z.array(AllowedRedirectSchema).max(100),
+  entries: z.array(AllowedRedirectSchema).max(200),
 });
+
+export const SetRedirectPlatformRequestSchema = z.object({
+  id: z.string().max(60),
+  enabled: z.boolean(),
+});
+
+// "partial": some of the platform's addresses are accepted, not all.
+export const RedirectPlatformStateEnum = z.enum(["on", "partial", "off"]);
+export type RedirectPlatformState = z.infer<typeof RedirectPlatformStateEnum>;
 
 export const AllowedRedirectsResponseSchema = z.object({
   // Where the list in force comes from: this page once it was saved, else the
   // DCR_REDIRECT_URI_ALLOWED_HOSTS variable, else the built-in hosts.
   source: z.enum(["saved", "environment", "default"]),
   entries: z.array(AllowedRedirectSchema),
-  presets: z.array(AllowedRedirectSchema),
+  // The known AI platforms, each switched on or off as a whole.
+  platforms: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      url: z.string(),
+      // The vendor publishes these addresses; else they come from the lists
+      // other MCP providers publish.
+      official: z.boolean(),
+      targets: z.array(z.string()),
+      state: RedirectPlatformStateEnum,
+    }),
+  ),
 });
 
 export const CreateOAuthClientRequestSchema = z.object({

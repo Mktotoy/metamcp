@@ -4,7 +4,7 @@ import express from "express";
 import { resolveClientIp } from "@/lib/client-ip";
 import logger from "@/utils/logger";
 
-import { getSavedRedirects, matchesRedirectTarget } from "./redirect-targets";
+import { getActiveRedirects, matchesRedirectTarget } from "./redirect-targets";
 
 // OAuth 2.0 Authorization Parameters interface
 export interface OAuthParams {
@@ -304,7 +304,7 @@ export function resolveDcrAllowedHosts(): string[] {
   // The list saved in the admin UI wins over the environment entirely, so what
   // the page shows is what is enforced. Its entries can be URLs, not only
   // hosts; see redirect-targets.ts.
-  const saved = getSavedRedirects();
+  const saved = getActiveRedirects();
   if (saved) return saved.map((entry) => entry.target);
 
   const raw = process.env[DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV];

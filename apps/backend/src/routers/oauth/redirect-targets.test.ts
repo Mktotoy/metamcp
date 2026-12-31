@@ -1,10 +1,12 @@
+import type { AllowedRedirect } from "@repo/zod-types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  normalizeRedirectTarget,
-  REDIRECT_PRESETS,
-  setSavedRedirects,
-} from "./redirect-targets";
+  platformState,
+  REDIRECT_PLATFORMS,
+  switchPlatform,
+} from "./redirect-platforms";
+import { normalizeRedirectTarget, setSavedRedirects } from "./redirect-targets";
 import {
   DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV,
   isAllowedRedirectUri,
@@ -49,8 +51,8 @@ describe("normalizeRedirectTarget", () => {
     expect(normalizeRedirectTarget(raw)).toBeNull();
   });
 
-  it("stores every preset as written", () => {
-    for (const { target } of REDIRECT_PRESETS) {
+  it("stores every platform address as written", () => {
+    for (const target of REDIRECT_PLATFORMS.flatMap((p) => p.targets)) {
       expect(normalizeRedirectTarget(target)).toBe(target);
     }
   });
@@ -84,8 +86,13 @@ describe("isAllowedRedirectUri with a saved list", () => {
     expect(ok("http://127.0.0.1:5000/cb")).toBe(true);
   });
 
-  it("accepts what each preset is there for", () => {
-    setSavedRedirects(REDIRECT_PRESETS);
+  it("accepts what each main platform is there for", () => {
+    setSavedRedirects(
+      REDIRECT_PLATFORMS.reduce<AllowedRedirect[]>(
+        (list, platform) => switchPlatform(platform, true, list),
+        [],
+      ),
+    );
     for (const uri of [
       "https://claude.ai/api/mcp/auth_callback",
       "https://claude.com/api/mcp/auth_callback",
@@ -97,5 +104,66 @@ describe("isAllowedRedirectUri with a saved list", () => {
       expect(ok(uri), uri).toBe(true);
     }
     expect(ok("https://chatgpt.com/share/x")).toBe(false);
+  });
+
+  it("refuses an entry that is switched off", () => {
+    setSavedRedirects([{ label: "", target: "a.example", enabled: false }]);
+    expect(ok("https://a.example/cb")).toBe(false);
+  });
+});
+
+describe("switchPlatform", () => {
+  const platform = (id: string) => {
+    const found = REDIRECT_PLATFORMS.find((p) => p.id === id);
+    if (!found) throw new Error(`no platform ${id}`);
+    return found;
+  };
+  const claude = platform("claude");
+  const gemini = platform("gemini");
+  const entry = (target: string) => ({ label: "", target });
+
+  it("has unique ids, and no address in two platforms", () => {
+    const ids = REDIRECT_PLATFORMS.map((p) => p.id);
+    const targets = REDIRECT_PLATFORMS.flatMap((p) => p.targets);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(targets).size).toBe(targets.length);
+  });
+
+  it("adds every address, then takes them all away", () => {
+    const own = [entry("https://mine.example/cb")];
+    const on = switchPlatform(gemini, true, own);
+    expect(platformState(gemini, on)).toBe("on");
+    expect(on).toHaveLength(3);
+    expect(switchPlatform(gemini, true, on)).toEqual(on);
+    expect(switchPlatform(gemini, false, on)).toEqual(own);
+  });
+
+  it("reports a platform only some of whose addresses are accepted", () => {
+    const some = [entry(claude.targets[0] ?? "")];
+    expect(platformState(claude, some)).toBe("partial");
+    expect(switchPlatform(claude, true, some)).toHaveLength(2);
+  });
+
+  it("does not take one exact address for everything below it", () => {
+    const base = "https://oauth-redirect.googleusercontent.com";
+    expect(
+      platformState(gemini, [entry(`${base}/r/`), entry(`${base}/a/`)]),
+    ).toBe("off");
+  });
+
+  it("switches off a wider entry that would still let the platform in", () => {
+    const wide = [entry("claude.ai"), entry("claude.com")];
+    expect(platformState(claude, wide)).toBe("on");
+    const off = switchPlatform(claude, false, wide);
+    expect(platformState(claude, off)).toBe("off");
+    expect(off).toEqual(wide.map((e) => ({ ...e, enabled: false })));
+  });
+
+  it("does not move another platform the wider entry let in", () => {
+    const other = { ...gemini, id: "x", targets: ["https://chatgpt.com/x"] };
+    const chatgpt = platform("chatgpt");
+    const off = switchPlatform(other, false, [entry("chatgpt.com")]);
+    expect(platformState(other, off)).toBe("off");
+    expect(platformState(chatgpt, off)).toBe("on");
   });
 });

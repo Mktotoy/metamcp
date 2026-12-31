@@ -60,7 +60,9 @@ same validator runs again on every authorize request.
 The Allowed Redirects page (administrators only) shows that list and edits it. Once saved
 there, the page is the whole list and the variable is ignored. An entry is a hostname, an
 https address, or an https address ending in `/*`. Loopback callbacks are always accepted
-and are not listed.
+and are not listed. Known AI platforms are built in and switched on or off on the same page;
+all are off unless their addresses are already in the list. An entry that is switched off is
+refused but kept.
 
 **Self-registered clients** (`POST /oauth/register`, RFC 7591, anonymous):
 

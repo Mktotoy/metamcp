@@ -1,5 +1,6 @@
 {
   "mcpServers": "Serveurs MCP",
+  "catalog": "Catalogue",
   "metamcpNamespaces": "Espaces de noms MetaMCP",
   "metamcpEndpoints": "Points d'accès MetaMCP",
   "mcpInspector": "Inspecteur MCP",

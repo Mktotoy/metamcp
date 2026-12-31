@@ -21,6 +21,7 @@ import {
 import { getInjectedFetchForServer } from "../m365/injected-fetch";
 import { recordConnectBrokerFailure } from "../m365/request-context";
 import { withUpstreamOAuth } from "../oauth-upstream/oauth-fetch";
+import { noteServerIdentity } from "../service-icons/server-identity";
 import { ProcessManagedStdioTransport } from "../stdio-transport/process-managed-transport";
 import { ASSERTED_ACTOR_HEADER, withAssertedActor } from "./asserted-actor";
 import {
@@ -989,6 +990,7 @@ export const connectMetaMcpClient = async (
       // Handshake complete — from here a transport close/error is a real
       // drop of an established connection, not a connect-time failure.
       connectedAt = Date.now();
+      noteServerIdentity(serverParams.uuid, client.getServerVersion());
 
       metamcpLogStore.record({
         category: "connection",

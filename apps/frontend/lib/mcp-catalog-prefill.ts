@@ -4,6 +4,33 @@ export type CatalogPick =
   | { kind: "remote"; entry: CatalogEntry }
   | { kind: "local"; entry: CatalogEntry };
 
+/** Le choix fait sur la page du catalogue, repris par celle des serveurs. */
+let pendingPick: CatalogPick | null = null;
+
+export function setPendingPick(pick: CatalogPick): void {
+  pendingPick = pick;
+}
+
+/** Rend le choix en attente une seule fois. */
+export function takePendingPick(): CatalogPick | null {
+  const pick = pendingPick;
+  pendingPick = null;
+  return pick;
+}
+
+/** Deux adresses du même serveur, à la barre finale et aux paramètres près. */
+export function sameServer(a: string, b: string): boolean {
+  const key = (url: string) => {
+    const { host, pathname } = new URL(url);
+    return host + pathname.replace(/\/+$/, "");
+  };
+  try {
+    return key(a) === key(b);
+  } catch {
+    return false;
+  }
+}
+
 /** Repères laissés par le registre : {connection_id}, <chemin>. */
 const PLACEHOLDER = /\{([^{}]+)\}|<([^<>]+)>/g;
 const placeholders = (text: string) =>

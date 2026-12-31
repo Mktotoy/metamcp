@@ -28,6 +28,9 @@ export const ConfigKeyEnum = z.enum([
   // JSON array of AllowedRedirect: the callbacks hosted OAuth clients may use.
   // Written ONLY through oauthClients.setAllowedRedirects, which validates it.
   "OAUTH_ALLOWED_REDIRECTS",
+  // JSON object, server uuid to the site its icon is taken from. Written ONLY
+  // through mcpServers.setIconSite.
+  "MCP_SERVER_ICON_SITES",
 ]);
 
 // Config schema

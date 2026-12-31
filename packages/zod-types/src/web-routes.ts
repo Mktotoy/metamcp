@@ -44,6 +44,7 @@ export const SIGNED_IN_PAGES = [
   "/",
   "/mcp-servers",
   "/mcp-servers/:uuid",
+  "/catalog",
   "/namespaces",
   "/namespaces/:uuid",
   "/endpoints",

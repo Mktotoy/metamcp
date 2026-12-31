@@ -11,6 +11,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Store,
   Undo2,
   Users,
 } from "lucide-react";
@@ -58,6 +59,12 @@ const NAV_GROUPS: { labelKey: string; items: NavItem[] }[] = [
     labelKey: "navigation:groupGateway",
     items: [
       { labelKey: "navigation:mcpServers", path: "/mcp-servers", icon: Server },
+      {
+        labelKey: "navigation:catalog",
+        path: "/catalog",
+        icon: Store,
+        adminOnly: true,
+      },
       {
         labelKey: "navigation:metamcpNamespaces",
         path: "/namespaces",

@@ -6,6 +6,15 @@ Le détail technique de chaque changement est dans [FORK.md](FORK.md), et ce qu'
 
 Dans un numéro de version, le premier chiffre change quand tout le monde a quelque chose à faire pour mettre à jour, le deuxième quand il y a du nouveau, le troisième pour de simples corrections.
 
+## 3.4.0 (2026-12-31)
+
+- Page « URI autorisées » : 27 plateformes connues (Claude, ChatGPT, Mistral, Gemini, Copilot, Perplexity, Grok, Cursor, n8n et d'autres) sont déjà là, avec leur logo et leurs adresses. Un interrupteur suffit pour les autoriser ou les refuser ([#35](https://github.com/Mktotoy/metamcp/pull/35)).
+- Vos propres adresses restent en dessous, et chacune peut être désactivée sans être supprimée.
+- « À confirmer » signale les plateformes dont l'éditeur ne publie pas l'adresse de retour.
+- Nouvelle page Catalogue : 51 services connus classés par catégorie, revérifiés toutes les heures dans le registre MCP officiel quand la page est utilisée, et une recherche dans tout le registre. Un choix préremplit le formulaire d'ajout.
+- Page des serveurs MCP : le logo de chaque serveur s'affiche devant son nom. S'il n'est pas trouvé, un administrateur peut indiquer le site dont reprendre l'icône.
+- [Démo en ligne](https://mktotoy.github.io/metamcp/) avec des données fictives ([#34](https://github.com/Mktotoy/metamcp/pull/34)).
+
 ## 3.3.0 (2026-12-30)
 
 - Un seul programme au lieu de deux : le relais sert lui-même les pages, l'API et les routes MCP sur le port 12008. Next.js est retiré. Au repos, il occupe environ 140 Mo de mémoire au lieu de 260 ([#33](https://github.com/Mktotoy/metamcp/pull/33)).

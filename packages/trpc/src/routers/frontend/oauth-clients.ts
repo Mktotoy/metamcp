@@ -8,6 +8,7 @@ import {
   DeleteOAuthClientResponseSchema,
   ListOAuthClientsResponseSchema,
   SetAllowedRedirectsRequestSchema,
+  SetRedirectPlatformRequestSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
 
@@ -41,6 +42,10 @@ export const createOAuthClientsRouter = (implementations: {
   >;
   setAllowedRedirects: (
     input: z.infer<typeof SetAllowedRedirectsRequestSchema>,
+    actor: AuditActor,
+  ) => Promise<z.infer<typeof AllowedRedirectsResponseSchema>>;
+  setRedirectPlatform: (
+    input: z.infer<typeof SetRedirectPlatformRequestSchema>,
     actor: AuditActor,
   ) => Promise<z.infer<typeof AllowedRedirectsResponseSchema>>;
 }) => {
@@ -112,6 +117,13 @@ export const createOAuthClientsRouter = (implementations: {
       .output(AllowedRedirectsResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return implementations.setAllowedRedirects(input, auditActor(ctx));
+      }),
+
+    setRedirectPlatform: adminProcedure
+      .input(SetRedirectPlatformRequestSchema)
+      .output(AllowedRedirectsResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return implementations.setRedirectPlatform(input, auditActor(ctx));
       }),
   });
 };

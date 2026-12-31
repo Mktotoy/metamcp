@@ -47,6 +47,29 @@ function remember(key: string, page: RegistryPage): void {
   cache.set(key, { at: Date.now(), page });
 }
 
+async function getJson(url: URL): Promise<unknown> {
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    throw new Error(`registre MCP indisponible (HTTP ${res.status})`);
+  }
+  return await res.json();
+}
+
+/** La dernière version publiée d'un serveur, par son nom complet. */
+export async function fetchRegistryServer(
+  name: string,
+): Promise<RegistryListItem> {
+  return (await getJson(
+    new URL(
+      `/v0/servers/${encodeURIComponent(name)}/versions/latest`,
+      registryBase(),
+    ),
+  )) as RegistryListItem;
+}
+
 export async function fetchRegistryPage(
   q: RegistryQuery,
 ): Promise<RegistryPage> {
@@ -65,14 +88,7 @@ export async function fetchRegistryPage(
   if (search) url.searchParams.set("search", search);
   if (q.cursor) url.searchParams.set("cursor", q.cursor);
 
-  const res = await fetch(url, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    throw new Error(`registre MCP indisponible (HTTP ${res.status})`);
-  }
-  const body = (await res.json()) as {
+  const body = (await getJson(url)) as {
     servers?: RegistryListItem[];
     metadata?: { nextCursor?: string };
   };
