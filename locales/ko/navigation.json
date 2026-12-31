@@ -1,0 +1,16 @@
+{
+  "mcpServers": "MCP Servers",
+  "metamcpNamespaces": "MetaMCP Namespaces",
+  "metamcpEndpoints": "MetaMCP Endpoints",
+  "mcpInspector": "MCP Inspector",
+  "apiKeys": "API Keys",
+  "oauthClients": "OAuth 클라이언트",
+  "settings": "설정",
+  "liveLogs": "실시간 로그",
+  "logout": "로그아웃",
+  "profile": "프로필",
+  "groupGateway": "게이트웨이",
+  "groupSecurity": "보안",
+  "groupDiagnostics": "진단",
+  "groupSystem": "시스템"
+}

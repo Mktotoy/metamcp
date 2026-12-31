@@ -1,0 +1,19 @@
+{
+  "mcpServers": "MCP Servers",
+  "metamcpNamespaces": "MetaMCP Namespaces",
+  "metamcpEndpoints": "MetaMCP Endpoints",
+  "mcpInspector": "MCP Inspector",
+  "apiKeys": "API Keys",
+  "oauthClients": "OAuth Clients",
+  "allowedRedirects": "Allowed Redirects",
+  "access": "Access",
+  "accessGroups": "Access Groups",
+  "settings": "Settings",
+  "liveLogs": "Live Logs",
+  "logout": "Logout",
+  "profile": "Profile",
+  "groupGateway": "Gateway",
+  "groupSecurity": "Security",
+  "groupDiagnostics": "Diagnostics",
+  "groupSystem": "System"
+}

@@ -1,0 +1,81 @@
+{
+  "required": "Ce champ est obligatoire",
+  "nameRequired": "Le nom est obligatoire",
+  "minLength": "Doit comporter au moins {{min}} caractères",
+  "maxLength": "Doit comporter au plus {{max}} caractères",
+  "email": "Veuillez saisir une adresse e-mail valide",
+  "urlFormat": "Veuillez saisir une URL valide",
+  "invalidFormat": "Format invalide",
+  "serverName": {
+    "required": "Le nom du serveur est obligatoire",
+    "invalidCharacters": "Le nom du serveur ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets",
+    "consecutiveUnderscores": "Le nom du serveur ne peut pas contenir de tirets bas consécutifs",
+    "alreadyExists": "Ce nom de serveur existe déjà. Les noms de serveur doivent être uniques dans votre périmètre."
+  },
+  "command": {
+    "required": "La commande est obligatoire pour les serveurs stdio",
+    "invalidCommand": "Veuillez saisir une commande valide"
+  },
+  "url": {
+    "required": "L'URL est obligatoire pour les types SSE et Streamable HTTP",
+    "invalidUrl": "L'URL doit être valide pour les types SSE et Streamable HTTP"
+  },
+  "namespaceName": {
+    "required": "Le nom de l'espace de noms est obligatoire",
+    "invalidCharacters": "Le nom de l'espace de noms ne peut contenir que des lettres, des chiffres, des tirets bas et des tirets"
+  },
+  "endpointName": {
+    "required": "Le nom du point d'accès est obligatoire",
+    "invalidCharacters": "Le nom du point d'accès doit être compatible avec une URL",
+    "urlCompatible": "Le nom doit être compatible avec une URL"
+  },
+  "apiKeyName": {
+    "required": "Le nom de la clé API est obligatoire"
+  },
+  "apiKeyScope": {
+    "required": "Sélectionnez le point d'accès auquel cette clé API est limitée, ou choisissez tous les points d'accès",
+    "exclusive": "Choisissez soit un seul point d'accès, soit tous les points d'accès, mais pas les deux"
+  },
+  "apiKeyActsAs": {
+    "requiresEndpoint": "Une clé liée à une identité doit être limitée à un seul point d'accès : choisissez un point d'accès précis ou retirez l'utilisateur sous lequel la clé agit",
+    "ownerMismatch": "Une clé liée à une identité doit appartenir à l'utilisateur sous lequel elle agit : une clé publique ou appartenant à un autre utilisateur ne peut pas porter cette liaison"
+  },
+  "description": {
+    "tooLong": "La description est trop longue"
+  },
+  "password": {
+    "tooShort": "Le mot de passe doit comporter au moins 8 caractères",
+    "mismatch": "Les mots de passe ne correspondent pas"
+  },
+  "generic": {
+    "invalid": "Valeur invalide",
+    "required": "Ce champ est obligatoire",
+    "tooShort": "Trop court",
+    "tooLong": "Trop long"
+  },
+  "maxRateSeconds": {
+    "required": "La fenêtre du débit maximum est obligatoire",
+    "tooSmall": "Le débit maximum doit être supérieur à 0",
+    "tooLarge": "Le débit maximum doit être inférieur à 1 000 000"
+  },
+  "maxRate": {
+    "required": "Le débit maximum est obligatoire",
+    "tooSmall": "Le débit maximum doit être supérieur à 0",
+    "tooLarge": "Le débit maximum doit être inférieur à 1 000 000"
+  },
+  "clientMaxRateSeconds": {
+    "required": "La fenêtre du débit maximum est obligatoire",
+    "tooSmall": "Le débit maximum doit être supérieur à 0",
+    "tooLarge": "Le débit maximum doit être inférieur à 1 000 000"
+  },
+  "clientMaxRate": {
+    "required": "Le débit maximum est obligatoire",
+    "tooSmall": "Le débit maximum doit être supérieur à 0",
+    "tooLarge": "Le débit maximum doit être inférieur à 1 000 000"
+  },
+  "apiKeyAdminPlane": {
+    "noScope": "Une clé du plan d'administration (plan de contrôle) n'a pas de portée de point d'accès : effacez la sélection du point d'accès et de tous les points d'accès",
+    "noActsAs": "Une clé du plan d'administration (plan de contrôle) ne porte aucune identité « agit en tant que » : effacez l'utilisateur sous lequel elle agit",
+    "scopeNeedsAdminPlane": "Une portée du plan d'administration ne s'applique qu'à une clé du plan d'administration : cochez d'abord l'option du plan d'administration"
+  }
+}
