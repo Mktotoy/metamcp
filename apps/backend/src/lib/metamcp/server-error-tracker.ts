@@ -170,12 +170,17 @@ export class ServerErrorTracker {
   }
 
   /**
-   * Check if a server is in ERROR state
+   * Whether nothing may connect to a server: it is in ERROR state, or an
+   * administrator set it aside. The pool asks before every connect attempt,
+   * so this one read covers warm-ups, retries and probes alike.
    */
   async isServerInErrorState(serverUuid: string): Promise<boolean> {
     try {
       const server = await mcpServersRepository.findByUuid(serverUuid);
-      return server?.error_status === McpServerErrorStatusEnum.enum.ERROR;
+      return (
+        server?.error_status === McpServerErrorStatusEnum.enum.ERROR ||
+        Boolean(server?.set_aside_at)
+      );
     } catch (error) {
       logger.error(
         `Error checking server error state for ${serverUuid}:`,

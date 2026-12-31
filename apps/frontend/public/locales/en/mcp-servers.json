@@ -5,7 +5,17 @@
     "ok": "OK",
     "reconnect": "To reconnect",
     "error": "In error",
-    "reconnectHint": "This server refuses the gateway's credentials. Open its page to sign in again."
+    "reconnectHint": "This server refuses the gateway's credentials. Open its page to sign in again.",
+    "aside": "Set aside"
+  },
+  "aside": {
+    "set": "Set aside",
+    "putBack": "Put back in service",
+    "since": "Set aside since {{date}}",
+    "hint": "Configuration kept, but no connection and no tools offered in the endpoints.",
+    "done": "Server set aside",
+    "undone": "Server back in service",
+    "failed": "The server could not be changed"
   },
   "moreActions": "More actions",
   "title": "MCP Servers",

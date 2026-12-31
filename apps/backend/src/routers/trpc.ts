@@ -18,6 +18,7 @@ import { endpointSkillsImplementations } from "../trpc/endpoint-skills.impl";
 import { endpointsImplementations } from "../trpc/endpoints.impl";
 import { logsImplementations } from "../trpc/logs.impl";
 import { mcpCatalogImplementations } from "../trpc/mcp-catalog.impl";
+import { mcpServerAsideImplementations } from "../trpc/mcp-server-aside.impl";
 import { mcpServerIconImplementations } from "../trpc/mcp-server-icons.impl";
 import { mcpServersImplementations } from "../trpc/mcp-servers.impl";
 import { namespacesImplementations } from "../trpc/namespaces.impl";
@@ -45,6 +46,7 @@ export const appRouter = createAppRouter({
       ...mcpServersImplementations,
       ...openApiMcpImplementations,
       ...mcpServerIconImplementations,
+      ...mcpServerAsideImplementations,
     },
     mcpCatalog: mcpCatalogImplementations,
     namespaces: namespacesImplementations,

@@ -214,6 +214,21 @@ export const McpServerSchema = z.object({
   // The backend refuses the credentials the gateway presents (HTTP 401/403):
   // the server has to be signed in to again. An indicator like the one above.
   credentials_refused: z.literal(true).optional(),
+  // Since when an administrator keeps this server aside: its configuration is
+  // kept, the gateway never connects to it and serves none of its tools.
+  // Absent for a server in service.
+  set_aside_at: z.string().optional(),
+});
+
+export const SetMcpServerAsideRequestSchema = z.object({
+  uuid: z.string().uuid(),
+  /** true sets the server aside, false puts it back in service. */
+  aside: z.boolean(),
+});
+
+export const SetMcpServerAsideResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string().optional(),
 });
 
 export const CreateMcpServerResponseSchema = z.object({
@@ -607,6 +622,7 @@ export const DatabaseMcpServerSchema = z.object({
   bearerToken: z.string().nullable(),
   headers: z.record(z.string(), z.string()),
   user_id: z.string().nullable(),
+  set_aside_at: z.date().nullable().optional(),
 });
 
 export type DatabaseMcpServer = z.infer<typeof DatabaseMcpServerSchema>;

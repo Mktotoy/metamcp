@@ -366,6 +366,7 @@ export const createServer = async (
     const current = await mcpServersRepository.findByUuid(params.uuid);
     return (
       current?.error_status === McpServerErrorStatusEnum.enum.NONE &&
+      !current.set_aside_at &&
       (await mcpServerPool.probeServerTools(params, namespaceUuid))
     );
   };

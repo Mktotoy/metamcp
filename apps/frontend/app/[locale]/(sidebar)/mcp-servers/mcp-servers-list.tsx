@@ -14,6 +14,8 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowUpDown,
   Copy,
   Edit,
@@ -54,6 +56,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useServerIcons } from "@/hooks/useServiceIcons";
+import { useSetServerAside } from "@/hooks/useSetServerAside";
 import { useTranslations } from "@/hooks/useTranslations";
 import { Link, useRouter } from "@/lib/navigation";
 import {
@@ -90,6 +93,7 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
   const [serverToEdit, setServerToEdit] = useState<McpServer | null>(null);
   const [iconServer, setIconServer] = useState<McpServer | null>(null);
   const { icons, sites } = useServerIcons();
+  const { setAside } = useSetServerAside();
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -224,10 +228,19 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
         );
       },
       cell: ({ row }) => {
+        const health = serverHealth(row.original, needsReauth);
+        if (health === "aside") {
+          return (
+            <div className="px-3 py-2">
+              <Badge variant="neutral" title={t("mcp-servers:aside.hint")}>
+                {t("mcp-servers:health.aside")}
+              </Badge>
+            </div>
+          );
+        }
         const hasError =
           row.original.error_status === McpServerErrorStatusEnum.enum.ERROR;
         const lastConnectFailure = row.original.last_connect_failure;
-        const health = serverHealth(row.original, needsReauth);
         return (
           <div className="flex flex-wrap items-center gap-1 px-3 py-2">
             {(hasError || health === "ok") && (
@@ -453,6 +466,18 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
               <DropdownMenuItem onClick={() => setIconServer(server)}>
                 <ImageIcon className="mr-2 h-4 w-4" />
                 {t("mcp-servers:icon.action")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setAside(server.uuid, !server.set_aside_at)}
+              >
+                {server.set_aside_at ? (
+                  <ArchiveRestore className="mr-2 h-4 w-4" />
+                ) : (
+                  <Archive className="mr-2 h-4 w-4" />
+                )}
+                {server.set_aside_at
+                  ? t("mcp-servers:aside.putBack")
+                  : t("mcp-servers:aside.set")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-red-600 focus:text-red-600"

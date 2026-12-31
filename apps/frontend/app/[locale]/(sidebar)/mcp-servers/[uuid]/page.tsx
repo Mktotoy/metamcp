@@ -6,6 +6,8 @@ import {
   McpServerTypeEnum,
 } from "@repo/zod-types";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Edit,
   Eye,
@@ -37,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpstreamOAuthPanel } from "@/components/upstream-oauth-panel";
 import { useConnection } from "@/hooks/useConnection";
+import { useSetServerAside } from "@/hooks/useSetServerAside";
 import { useTranslations } from "@/hooks/useTranslations";
 import { takeConnectAfterOAuth } from "@/lib/connect-after-oauth";
 import { Link, notFound, useParams, useRouter } from "@/lib/navigation";
@@ -92,6 +95,8 @@ export default function McpServerDetailPage() {
   const maskSensitiveValue = (value: string) => {
     return "•".repeat(Math.min(value.length, 12));
   };
+
+  const { setAside, isPending: isSettingAside } = useSetServerAside();
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -151,6 +156,7 @@ export default function McpServerDetailPage() {
     enabled: Boolean(
       server &&
         !isLoading &&
+        !server.set_aside_at &&
         server.error_status !== McpServerErrorStatusEnum.enum.ERROR,
     ),
   });
@@ -169,6 +175,7 @@ export default function McpServerDetailPage() {
       connection &&
       server &&
       !isLoading &&
+      !server.set_aside_at &&
       server.error_status !== McpServerErrorStatusEnum.enum.ERROR &&
       connection.connectionStatus === "disconnected"
     ) {
@@ -355,6 +362,18 @@ export default function McpServerDetailPage() {
             <SearchCode className="h-4 w-4 mr-2" />
             {t("mcp-servers:list.inspect")}
           </Button>
+          {!server.set_aside_at && (
+            <Button
+              variant="outline"
+              size="sm"
+              title={t("mcp-servers:aside.hint")}
+              disabled={isSettingAside}
+              onClick={() => setAside(uuid, true)}
+            >
+              <Archive className="h-4 w-4 mr-2" />
+              {t("mcp-servers:aside.set")}
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -415,6 +434,29 @@ export default function McpServerDetailPage() {
         </DialogContent>
       </Dialog>
 
+      {server.set_aside_at && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/50 p-4">
+          <div className="min-w-0">
+            <p className="font-medium">
+              {t("mcp-servers:aside.since", {
+                date: new Date(server.set_aside_at).toLocaleDateString(),
+              })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t("mcp-servers:aside.hint")}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            disabled={isSettingAside}
+            onClick={() => setAside(uuid, false)}
+          >
+            <ArchiveRestore className="h-4 w-4 mr-2" />
+            {t("mcp-servers:aside.putBack")}
+          </Button>
+        </div>
+      )}
+
       {/* Server Info */}
       <div className="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -437,7 +479,7 @@ export default function McpServerDetailPage() {
           </div>
           <div className="flex-shrink-0">
             {/* MCP Connection Status - only show if server exists */}
-            {server && (
+            {!server.set_aside_at && (
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                 <div className="flex items-center space-x-2">
                   <span className="text-sm font-medium whitespace-nowrap">
@@ -500,26 +542,28 @@ export default function McpServerDetailPage() {
                     {new Date(server.created_at).toLocaleTimeString()}
                   </p>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {t("mcp-servers:detail.errorStatus")}:
-                  </span>
-                  <div className="flex-1 ml-6 flex justify-end">
-                    <Badge
-                      variant={
-                        server.error_status ===
+                {!server.set_aside_at && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {t("mcp-servers:detail.errorStatus")}:
+                    </span>
+                    <div className="flex-1 ml-6 flex justify-end">
+                      <Badge
+                        variant={
+                          server.error_status ===
+                          McpServerErrorStatusEnum.enum.ERROR
+                            ? "destructive"
+                            : "success"
+                        }
+                      >
+                        {server.error_status ===
                         McpServerErrorStatusEnum.enum.ERROR
-                          ? "destructive"
-                          : "success"
-                      }
-                    >
-                      {server.error_status ===
-                      McpServerErrorStatusEnum.enum.ERROR
-                        ? t("mcp-servers:detail.error")
-                        : t("mcp-servers:detail.noError")}
-                    </Badge>
+                          ? t("mcp-servers:detail.error")
+                          : t("mcp-servers:detail.noError")}
+                      </Badge>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -559,9 +603,11 @@ export default function McpServerDetailPage() {
                     </p>
                   </div>
                 )}
-                {server.url && !isOpenApiServer(server.env) && (
-                  <UpstreamOAuthPanel mcpServerUuid={server.uuid} />
-                )}
+                {server.url &&
+                  !server.set_aside_at &&
+                  !isOpenApiServer(server.env) && (
+                    <UpstreamOAuthPanel mcpServerUuid={server.uuid} />
+                  )}
                 {server.bearerToken && (
                   <div className="space-y-2">
                     <span className="text-sm font-medium text-muted-foreground">
@@ -713,7 +759,7 @@ export default function McpServerDetailPage() {
         )}
 
         {/* Tools Management */}
-        {server && (
+        {!server.set_aside_at && (
           <div className="rounded-lg border p-6">
             <h3 className="text-lg font-semibold mb-4">
               {t("mcp-servers:detail.toolsManagement")}

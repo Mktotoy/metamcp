@@ -8,12 +8,18 @@ Dans un numéro de version, le premier chiffre change quand tout le monde a quel
 
 ## 3.6.0 (2026-12-31)
 
-- Quand un serveur est déconnecté, l'assistant peut le dire dans la conversation et donner le lien pour s'y reconnecter, au lieu de constater que des outils manquent ([#PRNUM](https://github.com/Mktotoy/metamcp/pull/PRNUM)).
+- Quand un serveur est déconnecté, l'assistant peut le dire dans la conversation et donner le lien pour s'y reconnecter, au lieu de constater que des outils manquent ([#37](https://github.com/Mktotoy/metamcp/pull/37)).
 - Ce lien ouvre une page faite pour le téléphone : un bouton pour se connecter, puis retour à la conversation. Il faut être connecté à la passerelle, donc le lien seul ne donne accès à rien.
 - Seuls les administrateurs reçoivent ces liens.
 - Serveurs qui n'acceptent qu'une adresse « 127.0.0.1 » : un bouton « Coller et valider » remplace le collage dans le champ.
 - Après une reconnexion, les outils reviennent sans attendre que l'ancienne connexion expire.
 - Un serveur qui refuse les identifiants après s'être laissé contacter est maintenant signalé « à reconnecter ».
+
+## 3.5.0 (2026-12-31)
+
+- Un serveur MCP peut être mis de côté : sa configuration, ses identifiants et sa place dans les espaces sont gardés, mais le relais ne s'y connecte plus et ses outils disparaissent de tous les points d'accès. Utile pour un abonnement non renouvelé, par exemple ([#36](https://github.com/Mktotoy/metamcp/pull/36)).
+- Il sort de « À reconnecter » et de « En erreur », et se retrouve sous le nouveau filtre « De côté », en fin de liste.
+- « Remettre en service » le rétablit tel qu'il était. Les deux actions sont dans le menu de la ligne et sur la page du serveur.
 
 ## 3.4.0 (2026-12-31)
 

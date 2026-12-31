@@ -5,7 +5,17 @@
     "ok": "OK",
     "reconnect": "À reconnecter",
     "error": "En erreur",
-    "reconnectHint": "Ce serveur refuse les identifiants du relais. Ouvrez sa fiche pour vous reconnecter."
+    "reconnectHint": "Ce serveur refuse les identifiants du relais. Ouvrez sa fiche pour vous reconnecter.",
+    "aside": "De côté"
+  },
+  "aside": {
+    "set": "Mettre de côté",
+    "putBack": "Remettre en service",
+    "since": "De côté depuis le {{date}}",
+    "hint": "Configuration gardée, mais plus de connexion ni d'outils proposés dans les points d'accès.",
+    "done": "Serveur mis de côté",
+    "undone": "Serveur remis en service",
+    "failed": "Le serveur n'a pas pu être modifié"
   },
   "moreActions": "Plus d'actions",
   "title": "Serveurs MCP",

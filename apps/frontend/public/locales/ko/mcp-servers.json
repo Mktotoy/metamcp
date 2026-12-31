@@ -5,7 +5,17 @@
     "ok": "정상",
     "reconnect": "재연결 필요",
     "error": "오류",
-    "reconnectHint": "이 서버가 게이트웨이의 자격 증명을 거부합니다. 서버 페이지에서 다시 로그인하세요."
+    "reconnectHint": "이 서버가 게이트웨이의 자격 증명을 거부합니다. 서버 페이지에서 다시 로그인하세요.",
+    "aside": "보관됨"
+  },
+  "aside": {
+    "set": "보관하기",
+    "putBack": "다시 사용",
+    "since": "{{date}}부터 보관됨",
+    "hint": "구성은 유지되지만 연결하지 않으며 Endpoint에 도구를 제공하지 않습니다.",
+    "done": "Server를 보관했습니다",
+    "undone": "Server를 다시 사용합니다",
+    "failed": "Server를 변경하지 못했습니다"
   },
   "moreActions": "추가 작업",
   "title": "MCP Server",

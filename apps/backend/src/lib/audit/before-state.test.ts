@@ -138,7 +138,7 @@ describe("the update field lists", () => {
       "updated_at",
       "user_id",
     ],
-    mcp_servers: ["uuid", "created_at", "error_status"],
+    mcp_servers: ["uuid", "created_at", "error_status", "set_aside_at"],
     namespaces: ["uuid", "created_at", "updated_at", "tool_policy"],
     access_groups: ["uuid", "created_at"],
   };

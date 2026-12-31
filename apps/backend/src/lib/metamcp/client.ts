@@ -776,7 +776,7 @@ export const connectMetaMcpClient = async (
       );
       if (isInErrorState) {
         logger.info(
-          `Server ${serverParams.name} (${serverParams.uuid}) is already in ERROR state, skipping connection attempt`,
+          `Server ${serverParams.name} (${serverParams.uuid}) is in ERROR state or set aside, skipping connection attempt`,
         );
         return undefined;
       }
