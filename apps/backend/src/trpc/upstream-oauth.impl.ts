@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { clientSafeMessage } from "@/lib/client-safe-error";
 import { describeDbError } from "@/lib/db-error-summary";
+import { mcpServerPool } from "@/lib/metamcp/mcp-server-pool";
 import { asUpstreamOAuthError } from "@/lib/oauth-upstream/errors";
 import {
   completeUpstreamAuthorization,
@@ -89,6 +90,16 @@ export const upstreamOAuthImplementations = {
         state,
         userId,
       );
+      // A connection made before the sign-in never carries the new token:
+      // drop them, which also tells connected clients to list again.
+      await mcpServerPool
+        .invalidateServerConnection("<upstream-sign-in>", mcpServerUuid)
+        .catch((error) =>
+          logger.error(
+            `Could not drop the old connections of server ${mcpServerUuid} after its sign-in:`,
+            describeDbError(error),
+          ),
+        );
       return { success: true as const, mcp_server_uuid: mcpServerUuid };
     } catch (error) {
       logger.error("Upstream OAuth completion failed:", describeDbError(error));

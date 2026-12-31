@@ -7,6 +7,8 @@ export const SESSION_KEYS = {
   MCP_SERVER_UUID: "mcp_server_uuid",
   SERVER_METADATA: "mcp_server_metadata",
   CONNECT_AFTER_OAUTH: "mcp_connect_after_oauth",
+  /** The server whose /reconnect page this tab left to sign in upstream. */
+  RECONNECT_PAGE: "mcp_reconnect_page",
 } as const;
 
 // Helper function to create server-specific session storage keys

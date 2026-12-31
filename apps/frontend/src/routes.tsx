@@ -30,6 +30,7 @@ import SettingsPage from "@/app/[locale]/(sidebar)/settings/page";
 import ConsentPage from "@/app/[locale]/consent/page";
 import CorsErrorPage from "@/app/[locale]/cors-error/page";
 import LoginPage from "@/app/[locale]/login/page";
+import ReconnectPage from "@/app/[locale]/reconnect/[uuid]/page";
 import RegisterPage from "@/app/[locale]/register/page";
 import OAuthCallbackPage from "@/app/fe-oauth/callback/page";
 import { AppUpdateNotice } from "@/components/app-update-notice";
@@ -64,6 +65,7 @@ const PAGES: Record<PageRoute, { Page: ComponentType; sidebar?: boolean }> = {
   "/mcp-inspector": { Page: McpInspectorPage, sidebar: true },
   "/allowed-redirects": { Page: AllowedRedirectsPage, sidebar: true },
   "/consent": { Page: ConsentPage },
+  "/reconnect/:uuid": { Page: ReconnectPage },
   "/login": { Page: LoginPage },
   "/register": { Page: RegisterPage },
   "/cors-error": { Page: CorsErrorPage },

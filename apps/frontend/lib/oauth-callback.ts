@@ -136,12 +136,18 @@ async function exchangeAndSave(
 }
 
 async function completeServerSide(search: string): Promise<string> {
+  // Set by the /reconnect page, so that it is where the person lands again.
+  const from = sessionStorage.getItem(SESSION_KEYS.RECONNECT_PAGE);
+  sessionStorage.removeItem(SESSION_KEYS.RECONNECT_PAGE);
   const result =
     await vanillaTrpcClient.frontend.oauth.completeAuthorization.mutate({
       callback: search,
     });
   if (!result.success) {
+    if (from) return `/reconnect/${encodeURIComponent(from)}?failed=1`;
     throw new Error(result.error);
   }
-  return `/mcp-servers/${result.mcp_server_uuid}`;
+  return from === result.mcp_server_uuid
+    ? `/reconnect/${from}?done=1`
+    : `/mcp-servers/${result.mcp_server_uuid}`;
 }

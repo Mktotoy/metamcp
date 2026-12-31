@@ -40,14 +40,19 @@ export const PENDING_TTL_MS = 15 * 60 * 1000;
 /** Refresh this long before the access token expires. */
 export const REFRESH_SKEW_MS = 60 * 1000;
 
-/** Redirect URI used when the upstream accepts the gateway's own origin. */
-export function primaryRedirectUri(): string {
+/** The origin whose pages start and finish a sign-in, without a final slash. */
+export function gatewayPageBase(): string {
   const base =
     process.env.UPSTREAM_OAUTH_REDIRECT_BASE ||
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.APP_URL ||
     "http://localhost:12008";
-  return `${base.replace(/\/+$/, "")}/fe-oauth/callback`;
+  return base.replace(/\/+$/, "");
+}
+
+/** Redirect URI used when the upstream accepts the gateway's own origin. */
+export function primaryRedirectUri(): string {
+  return `${gatewayPageBase()}/fe-oauth/callback`;
 }
 
 /**
