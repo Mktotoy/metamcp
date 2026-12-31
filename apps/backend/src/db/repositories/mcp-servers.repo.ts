@@ -644,6 +644,39 @@ export class McpServersRepository {
   }
 
   /**
+   * Set a server aside or put it back in service. The owner rule is part of
+   * the write, so a server handed to another owner meanwhile is not touched.
+   * A server already aside keeps its date. Its error gate is cleared either
+   * way: it says nothing about a server nobody connects to, and one put back
+   * in service gets a fresh chance.
+   */
+  async setAside(
+    uuid: string,
+    aside: boolean,
+    userId: string,
+  ): Promise<DatabaseMcpServer | undefined> {
+    const [server] = await db
+      .update(mcpServersTable)
+      .set({
+        set_aside_at: aside
+          ? sql`coalesce(${mcpServersTable.set_aside_at}, now())`
+          : null,
+        error_status: McpServerErrorStatusEnum.enum.NONE,
+      })
+      .where(
+        and(
+          eq(mcpServersTable.uuid, uuid),
+          or(
+            isNull(mcpServersTable.user_id),
+            eq(mcpServersTable.user_id, userId),
+          ),
+        ),
+      )
+      .returning();
+    return server;
+  }
+
+  /**
    * Clear the ERROR status of one server, or of every server in ERROR, inside
    * the caller's transaction: the write `mcpServers.resetErrors` and the REST
    * reset route share (lib/metamcp/reset-server-errors), so the status change

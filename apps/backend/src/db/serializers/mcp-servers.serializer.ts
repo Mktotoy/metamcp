@@ -77,6 +77,9 @@ export class McpServersSerializer {
       ...(refusedCredentials.has(dbServer.uuid)
         ? { credentials_refused: true as const }
         : {}),
+      ...(dbServer.set_aside_at
+        ? { set_aside_at: dbServer.set_aside_at.toISOString() }
+        : {}),
     };
   }
 

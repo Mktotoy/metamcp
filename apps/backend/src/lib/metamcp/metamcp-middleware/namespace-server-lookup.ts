@@ -1,5 +1,5 @@
 import { McpServerStatusEnum } from "@repo/zod-types";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "../../../db/index";
 import {
@@ -10,7 +10,8 @@ import {
 /**
  * Which mounts a lookup may answer with.
  *
- * `active`: only mounts whose namespace_server_mappings.status is ACTIVE. The
+ * `active`: only mounts whose namespace_server_mappings.status is ACTIVE and
+ * whose server is not set aside (mcp_servers.set_aside_at). The
  * tool filter uses this on every public tools/list and tools/call, so a mount
  * switched to INACTIVE stops serving at once, including a live session that
  * still holds a route to the server from an earlier listing.
@@ -67,6 +68,7 @@ export async function findNamespaceServerUuidsByName(
   if (mountScope === "active") {
     conditions.push(
       eq(namespaceServerMappingsTable.status, McpServerStatusEnum.enum.ACTIVE),
+      isNull(mcpServersTable.set_aside_at),
     );
   }
 

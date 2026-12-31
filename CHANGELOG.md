@@ -6,6 +6,12 @@ Le détail technique de chaque changement est dans [FORK.md](FORK.md), et ce qu'
 
 Dans un numéro de version, le premier chiffre change quand tout le monde a quelque chose à faire pour mettre à jour, le deuxième quand il y a du nouveau, le troisième pour de simples corrections.
 
+## 3.5.0 (2026-12-31)
+
+- Un serveur MCP peut être mis de côté : sa configuration, ses identifiants et sa place dans les espaces sont gardés, mais le relais ne s'y connecte plus et ses outils disparaissent de tous les points d'accès. Utile pour un abonnement non renouvelé, par exemple ([#36](https://github.com/Mktotoy/metamcp/pull/36)).
+- Il sort de « À reconnecter » et de « En erreur », et se retrouve sous le nouveau filtre « De côté », en fin de liste.
+- « Remettre en service » le rétablit tel qu'il était. Les deux actions sont dans le menu de la ligne et sur la page du serveur.
+
 ## 3.4.0 (2026-12-31)
 
 - Page « URI autorisées » : 27 plateformes connues (Claude, ChatGPT, Mistral, Gemini, Copilot, Perplexity, Grok, Cursor, n8n et d'autres) sont déjà là, avec leur logo et leurs adresses. Un interrupteur suffit pour les autoriser ou les refuser ([#35](https://github.com/Mktotoy/metamcp/pull/35)).

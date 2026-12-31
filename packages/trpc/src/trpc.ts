@@ -436,6 +436,7 @@ export const ADMIN_PLANE_HUMAN_ONLY_PROCEDURES: ReadonlySet<string> = new Set([
   "frontend.mcpCatalog.icons",
   "frontend.mcpCatalog.search",
   "frontend.mcpServers.icons",
+  "frontend.mcpServers.setAside",
   "frontend.mcpServers.setIconSite",
   "frontend.oauthClients.approve",
   "frontend.oauthClients.create",

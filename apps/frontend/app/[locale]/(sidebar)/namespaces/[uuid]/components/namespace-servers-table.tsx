@@ -293,6 +293,15 @@ export function NamespaceServersTable({
         );
       },
       cell: ({ row }) => {
+        if (row.original.set_aside_at) {
+          return (
+            <div className="px-3 py-2">
+              <Badge variant="neutral" title={t("mcp-servers:aside.hint")}>
+                {t("mcp-servers:health.aside")}
+              </Badge>
+            </div>
+          );
+        }
         const errorStatus = row.getValue("error_status") as string;
         const hasError = errorStatus === McpServerErrorStatusEnum.enum.ERROR;
         return (

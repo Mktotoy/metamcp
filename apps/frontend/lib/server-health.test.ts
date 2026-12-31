@@ -29,12 +29,27 @@ describe("serverHealth", () => {
     ).toBe("reconnect");
     expect(serverHealth({ uuid: "a" }, new Set(["a"]))).toBe("reconnect");
   });
+
+  it("is aside whatever else is known of the server", () => {
+    expect(
+      serverHealth(
+        {
+          uuid: "a",
+          set_aside_at: failure.at,
+          error_status: "ERROR",
+          last_connect_failure: failure,
+          credentials_refused: true,
+        },
+        new Set(["a"]),
+      ),
+    ).toBe("aside");
+  });
 });
 
 describe("healthRank", () => {
   it("puts what needs attention before the healthy servers", () => {
-    const states: ServerHealth[] = ["ok", "error", "reconnect"];
+    const states: ServerHealth[] = ["aside", "ok", "error", "reconnect"];
     const sorted = states.sort((a, b) => healthRank(a) - healthRank(b));
-    expect(sorted).toEqual(["reconnect", "error", "ok"]);
+    expect(sorted).toEqual(["reconnect", "error", "ok", "aside"]);
   });
 });

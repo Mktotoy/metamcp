@@ -53,7 +53,10 @@ async function computeUpstreamSnapshot(): Promise<UpstreamSnapshot> {
   const { mcpServersRepository } = await import("../db/repositories");
   const { mcpServerPool } = await import("./metamcp/mcp-server-pool");
 
-  const servers = await mcpServersRepository.findAll();
+  // A server set aside is out of service on purpose: not a health problem.
+  const servers = (await mcpServersRepository.findAll()).filter(
+    (server) => !server.set_aside_at,
+  );
   const pool = mcpServerPool.getPoolStatus();
   const poolConfig = mcpServerPool.getPoolConfig();
   const perServer = pool.perServerCounts ?? {};

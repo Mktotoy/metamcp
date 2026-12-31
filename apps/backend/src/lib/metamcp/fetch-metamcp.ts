@@ -3,7 +3,7 @@ import {
   McpServerStatusEnum,
   ServerParameters,
 } from "@repo/zod-types";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { describeDbError } from "@/lib/db-error-summary";
 import logger from "@/utils/logger";
@@ -37,6 +37,9 @@ export interface NamespaceServerState {
  * Unlike `getMcpServers`, a database error is NOT caught: it must stay
  * distinguishable from "no such server", so the caller can refuse to call a
  * real tool unknown just because the lookup failed.
+ *
+ * A server set aside is left out: its tools are gone until an administrator
+ * puts it back, so "retry later" would be the wrong answer.
  */
 export async function getNamespaceServerStates(
   namespaceUuid: string,
@@ -53,7 +56,12 @@ export async function getNamespaceServerStates(
       namespaceServerMappingsTable,
       eq(mcpServersTable.uuid, namespaceServerMappingsTable.mcp_server_uuid),
     )
-    .where(eq(namespaceServerMappingsTable.namespace_uuid, namespaceUuid));
+    .where(
+      and(
+        eq(namespaceServerMappingsTable.namespace_uuid, namespaceUuid),
+        isNull(mcpServersTable.set_aside_at),
+      ),
+    );
 }
 
 /**
@@ -141,6 +149,8 @@ async function readNamespaceServers(
   // Build the where conditions based on includeInactiveServers flag
   const whereConditions = [
     eq(namespaceServerMappingsTable.namespace_uuid, namespaceUuid),
+    // Whatever the flags below: a server set aside is never connected to.
+    isNull(mcpServersTable.set_aside_at),
   ];
 
   // Only filter by ACTIVE status if includeInactiveServers is false

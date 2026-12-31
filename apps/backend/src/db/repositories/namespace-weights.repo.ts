@@ -18,7 +18,7 @@ export type ServedTool = { original: string; listed: string; chars: number };
  * One row per mounted tool, with what it weighs and whether it is served.
  *
  * "Served" follows the tool filter (filter-tools.functional): the mount is
- * ACTIVE and the tool's row is ACTIVE, or the tool has no row and the
+ * ACTIVE, its server is not set aside, and the tool's row is ACTIVE, or the tool has no row and the
  * namespace is `allow_all`. A tool its server stopped listing (`last_seen_at`
  * older than the server's newest) is left out: no client receives it.
  *
@@ -36,7 +36,7 @@ const MOUNTED_TOOLS = sql`
         ON r.namespace_uuid = n.uuid AND r.tool_uuid = c.uuid
       LEFT JOIN LATERAL (
         SELECT
-          m.status = 'ACTIVE' AND CASE
+          m.status = 'ACTIVE' AND s.set_aside_at IS NULL AND CASE
             WHEN r.uuid IS NULL THEN n.tool_policy = 'allow_all'
             ELSE r.status = 'ACTIVE'
           END AS served,
