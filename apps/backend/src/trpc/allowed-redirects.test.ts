@@ -62,6 +62,35 @@ describe("allowed redirects", () => {
     expect((await impl.getAllowedRedirects()).source).toBe("default");
   });
 
+  it("switches one platform, starting from the list in force", async () => {
+    const on = await impl.setRedirectPlatform({ id: "mistral", enabled: true });
+    expect(on.source).toBe("saved");
+    expect(on.platforms.find((p) => p.id === "mistral")?.state).toBe("on");
+    // The built-in hosts are kept.
+    expect(isAllowedRedirectUri("https://claude.ai/cb").ok).toBe(true);
+    await expect(
+      impl.setRedirectPlatform({ id: "nobody", enabled: true }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("keeps a switched-off entry, unreadable to an older version", async () => {
+    await impl.setAllowedRedirects({
+      entries: [{ label: "Mine", target: "a.example", enabled: false }],
+    });
+    expect(isAllowedRedirectUri("https://a.example/cb").ok).toBe(false);
+    expect(emitAdminEvent.mock.calls[0][1].detail.count).toBe(0);
+    const stored = config.setConfig.mock.calls[0][1];
+    expect(JSON.parse(stored)).toEqual([
+      { label: "Mine", target: "off:a.example" },
+    ]);
+
+    config.getConfig.mockResolvedValue(stored);
+    await loadRedirectAllowlist();
+    expect((await impl.getAllowedRedirects()).entries).toEqual([
+      { label: "Mine", target: "a.example", enabled: false },
+    ]);
+  });
+
   it("loads the stored list, and reads a damaged one as empty", async () => {
     config.getConfig.mockResolvedValue('[{"label":"","target":"b.example"}]');
     await loadRedirectAllowlist();

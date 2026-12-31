@@ -18,6 +18,7 @@ import { endpointSkillsImplementations } from "../trpc/endpoint-skills.impl";
 import { endpointsImplementations } from "../trpc/endpoints.impl";
 import { logsImplementations } from "../trpc/logs.impl";
 import { mcpCatalogImplementations } from "../trpc/mcp-catalog.impl";
+import { mcpServerIconImplementations } from "../trpc/mcp-server-icons.impl";
 import { mcpServersImplementations } from "../trpc/mcp-servers.impl";
 import { namespacesImplementations } from "../trpc/namespaces.impl";
 import { oauthImplementations } from "../trpc/oauth.impl";
@@ -40,7 +41,11 @@ setTrpcAuditSink(trpcDenialSink);
 // Create the app router with implementations
 export const appRouter = createAppRouter({
   frontend: {
-    mcpServers: { ...mcpServersImplementations, ...openApiMcpImplementations },
+    mcpServers: {
+      ...mcpServersImplementations,
+      ...openApiMcpImplementations,
+      ...mcpServerIconImplementations,
+    },
     mcpCatalog: mcpCatalogImplementations,
     namespaces: namespacesImplementations,
     endpoints: endpointsImplementations,

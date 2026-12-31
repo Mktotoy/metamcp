@@ -40,6 +40,8 @@ export const CatalogEntrySchema = z.object({
   description: z.string().max(2000),
   version: z.string().max(100),
   websiteUrl: z.string().max(2048).nullable(),
+  // Dernière publication dans le registre, null hors registre.
+  updatedAt: z.string().max(40).nullable(),
   remote: CatalogRemoteSchema.nullable(),
   local: CatalogLocalSchema.nullable(),
 });
@@ -54,6 +56,60 @@ export const CatalogSearchResponseSchema = z.discriminatedUnion("success", [
   }),
   z.object({ success: z.literal(false), message: z.string() }),
 ]);
+
+// Services connus, mis en avant dans le catalogue.
+export const CatalogCategoryEnum = z.enum([
+  "productivity",
+  "sales",
+  "finance",
+  "development",
+  "design",
+  "data",
+]);
+export type CatalogCategory = z.infer<typeof CatalogCategoryEnum>;
+
+export const CatalogFeaturedResponseSchema = z.object({
+  services: z.array(
+    z.object({
+      id: z.string(),
+      category: CatalogCategoryEnum,
+      entry: CatalogEntrySchema,
+    }),
+  ),
+  // Dernière lecture du registre pour ces services, null si aucune n'a abouti.
+  refreshedAt: z.string().nullable(),
+  stdioAllowed: z.boolean(),
+});
+
+// Icônes en images `data:`, par identifiant. `pending` : d'autres arrivent, à
+// redemander dans quelques secondes.
+export const ServiceIconsResponseSchema = z.object({
+  icons: z.record(z.string(), z.string()),
+  pending: z.boolean(),
+});
+export const CatalogIconsRequestSchema = z.object({
+  ids: z.array(z.string().max(300)).max(100),
+});
+export const McpServerIconsResponseSchema = ServiceIconsResponseSchema.extend({
+  // Site choisi par un administrateur, vide pour les autres comptes.
+  sites: z.record(z.string(), z.string()),
+});
+export const SetMcpServerIconSiteRequestSchema = z.object({
+  uuid: z.string().uuid(),
+  // null : revenir à la recherche automatique.
+  site: z
+    .url({ protocol: /^https?$/ })
+    .max(512)
+    .nullable(),
+});
+
+export type CatalogFeaturedResponse = z.infer<
+  typeof CatalogFeaturedResponseSchema
+>;
+export type ServiceIconsResponse = z.infer<typeof ServiceIconsResponseSchema>;
+export type McpServerIconsResponse = z.infer<
+  typeof McpServerIconsResponseSchema
+>;
 
 export type CatalogSearchRequest = z.infer<typeof CatalogSearchRequestSchema>;
 export type CatalogEntry = z.infer<typeof CatalogEntrySchema>;

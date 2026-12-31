@@ -19,6 +19,7 @@ import {
   Edit,
   Eye,
   FileText,
+  Image as ImageIcon,
   MoreHorizontal,
   Search,
   SearchCode,
@@ -32,6 +33,8 @@ import { EditMcpServer } from "@/components/edit-mcp-server";
 import { LastConnectFailedBadge } from "@/components/last-connect-failed-badge";
 import { ResponsiveDataTable } from "@/components/responsive-data-table";
 import { ServerHealthFilterBar } from "@/components/server-health-filter";
+import { ServerIconDialog } from "@/components/server-icon-dialog";
+import { ServiceLogo } from "@/components/service-logo";
 import { McpServersListSkeleton } from "@/components/skeletons/mcp-servers-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,13 +53,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useServerIcons } from "@/hooks/useServiceIcons";
 import { useTranslations } from "@/hooks/useTranslations";
+import { Link, useRouter } from "@/lib/navigation";
 import {
   healthRank,
   serverHealth,
   type ServerHealthFilter,
 } from "@/lib/server-health";
-import { Link, useRouter } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 
 const SERVER_TYPE_LABELS: Record<McpServer["type"], string> = {
@@ -84,6 +88,8 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [serverToEdit, setServerToEdit] = useState<McpServer | null>(null);
+  const [iconServer, setIconServer] = useState<McpServer | null>(null);
+  const { icons, sites } = useServerIcons();
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -188,7 +194,8 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
       cell: ({ row }) => {
         const server = row.original;
         return (
-          <div className="px-3 py-2">
+          <div className="flex items-center gap-3 px-3 py-2">
+            <ServiceLogo name={server.name} src={icons[server.uuid]} />
             <Link
               href={`/mcp-servers/${server.uuid}`}
               className="font-medium hover:text-primary hover:underline"
@@ -443,6 +450,10 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
                 <Edit className="mr-2 h-4 w-4" />
                 {t("mcp-servers:editServer")}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIconServer(server)}>
+                <ImageIcon className="mr-2 h-4 w-4" />
+                {t("mcp-servers:icon.action")}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-red-600 focus:text-red-600"
                 onClick={handleDeleteClick}
@@ -530,6 +541,14 @@ export function McpServersList({ onRefresh }: McpServersListProps) {
         }}
         onSuccess={handleEditSuccess}
       />
+
+      {iconServer && (
+        <ServerIconDialog
+          server={iconServer}
+          site={sites[iconServer.uuid]}
+          onClose={() => setIconServer(null)}
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

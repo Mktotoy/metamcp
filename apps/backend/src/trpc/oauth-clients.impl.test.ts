@@ -348,7 +348,7 @@ describe("oauthClientsImplementations.delete", () => {
 });
 
 describe("oauth-clients router RBAC", () => {
-  const redirects = { source: "default" as const, entries: [], presets: [] };
+  const redirects = { source: "default" as const, entries: [], platforms: [] };
   // Stub implementations — this block tests the gate, not the behaviour.
   const router = createOAuthClientsRouter({
     create: vi.fn(async () => ({
@@ -381,6 +381,7 @@ describe("oauth-clients router RBAC", () => {
     })),
     getAllowedRedirects: vi.fn(async () => redirects),
     setAllowedRedirects: vi.fn(async () => redirects),
+    setRedirectPlatform: vi.fn(async () => redirects),
   });
 
   const admin = router.createCaller({
@@ -411,6 +412,9 @@ describe("oauth-clients router RBAC", () => {
     await expect(admin.setAllowedRedirects({ entries: [] })).resolves.toEqual(
       redirects,
     );
+    await expect(
+      admin.setRedirectPlatform({ id: "claude", enabled: true }),
+    ).resolves.toEqual(redirects);
   });
 
   it("rejects a member with FORBIDDEN on every procedure", async () => {
@@ -432,6 +436,9 @@ describe("oauth-clients router RBAC", () => {
     });
     await expect(
       member.setAllowedRedirects({ entries: [] }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      member.setRedirectPlatform({ id: "claude", enabled: true }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -456,6 +463,9 @@ describe("oauth-clients router RBAC", () => {
     });
     await expect(
       anonymous.setAllowedRedirects({ entries: [] }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(
+      anonymous.setRedirectPlatform({ id: "claude", enabled: true }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

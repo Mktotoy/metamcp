@@ -15,6 +15,7 @@ import AccessPage from "@/app/[locale]/(sidebar)/access/page";
 import AccessGroupsPage from "@/app/[locale]/(sidebar)/access-groups/page";
 import AllowedRedirectsPage from "@/app/[locale]/(sidebar)/allowed-redirects/page";
 import ApiKeysPage from "@/app/[locale]/(sidebar)/api-keys/page";
+import CatalogPage from "@/app/[locale]/(sidebar)/catalog/page";
 import EndpointsPage from "@/app/[locale]/(sidebar)/endpoints/page";
 import SidebarLayout from "@/app/[locale]/(sidebar)/layout";
 import LiveLogsPage from "@/app/[locale]/(sidebar)/live-logs/page";
@@ -50,6 +51,7 @@ const PAGES: Record<PageRoute, { Page: ComponentType; sidebar?: boolean }> = {
   "/": { Page: RootPage, sidebar: true },
   "/mcp-servers": { Page: McpServersPage, sidebar: true },
   "/mcp-servers/:uuid": { Page: McpServerDetailPage, sidebar: true },
+  "/catalog": { Page: CatalogPage, sidebar: true },
   "/namespaces": { Page: NamespacesPage, sidebar: true },
   "/namespaces/:uuid": { Page: NamespaceDetailPage, sidebar: true },
   "/endpoints": { Page: EndpointsPage, sidebar: true },

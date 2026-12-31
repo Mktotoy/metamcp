@@ -7,7 +7,6 @@
   "adminOnly": "Only administrators can manage OAuth clients.",
   "noClients": "No OAuth clients registered",
   "noClientsDescription": "Create one to connect an OAuth application such as a Claude connector.",
-
   "createClient": "Create OAuth Client",
   "createClientDescription": "Register a new OAuth 2.1 client. Credentials are issued immediately.",
   "clientName": "Client Name",
@@ -29,7 +28,6 @@
   "cancel": "Cancel",
   "clientCreated": "OAuth client created",
   "createError": "Failed to create OAuth client",
-
   "credentialsTitle": "Client credentials",
   "clientId": "Client ID",
   "clientSecret": "Client Secret",
@@ -37,7 +35,6 @@
   "publicClientNote": "This is a public client using PKCE, so no client secret was issued. Enter only the Client ID in your application.",
   "copiedToClipboard": "Copied to clipboard",
   "done": "Done",
-
   "columnName": "Name",
   "columnClientId": "Client ID",
   "columnRedirectUris": "Redirect URIs",
@@ -47,14 +44,12 @@
   "columnActions": "Actions",
   "hasSecret": "Yes",
   "noSecret": "PKCE",
-
   "delete": "Delete",
   "deleteConfirmTitle": "Delete OAuth client?",
   "deleteConfirmDescription": "This permanently deletes \"{{name}}\" and revokes every authorization code and access token already issued to it. Applications using it will stop working immediately. This cannot be undone.",
   "deleteConfirmAction": "Delete client",
   "clientDeleted": "OAuth client deleted",
   "deleteError": "Failed to delete OAuth client",
-
   "columnStatus": "Status",
   "columnRegisteredFrom": "Registered from",
   "statusApproved": "Approved",
@@ -78,20 +73,24 @@
   "decisionStale": "This client changed since the list loaded, so the list was refreshed.",
   "listLoadError": "Could not load OAuth clients",
   "approvalExplanation": "Applications on a person's own computer, such as Claude Code, can register themselves, but they stay \"Waiting for approval\" until an administrator approves them here. Only local (loopback) callbacks can be approved this way; hosted applications such as claude.ai use a client created with Create OAuth Client. Approving a client grants no access by itself: each person still approves their own sign-in. Approve only clients you recognize, and check the address they registered from. This gateway can also approve a matching registration by itself when a deployment policy allows it; those show as \"Approved by policy\". Plain \"Approved\" does not say who approved a client.",
-
   "redirectsTitle": "Allowed redirect URIs",
   "redirectsDescription": "The callback addresses online applications may use to sign in to this relay.",
   "redirectsAdminOnly": "Only administrators can manage the allowed redirect URIs.",
-  "redirectsHelp": "One address per line: a full https address, an address ending in /* for everything below it, or a hostname alone for every page of that site. Changes apply at once.",
-  "redirectsLocalNote": "Applications installed on a computer (Claude Code, Codex CLI, Gemini CLI) call back to a local address, which is always allowed.",
+  "redirectsLocalNote": "Switch on only what you use: a platform that is on may receive the sign-ins of this relay. Applications installed on a computer (Claude Code, Codex CLI, Gemini CLI, Cursor, VS Code) call back to a local address, which is always allowed.",
   "redirectsFromServer": "This list comes from the server configuration. Your first change saves it here, and this page then replaces that configuration.",
   "redirectsLabel": "Application",
   "redirectsTarget": "Address",
   "redirectsAdd": "Add",
   "redirectsRemove": "Remove {{target}}",
-  "redirectsAddPresets": "Add Claude, Codex, Mistral and Gemini",
   "redirectsSaved": "Saved",
   "redirectsSaveError": "The list was not saved",
   "redirectsLoadError": "Could not load the allowed redirect URIs",
-  "redirectsEmpty": "No online application is allowed. Only local addresses are accepted."
+  "redirectsEmpty": "No address of your own.",
+  "redirectsPlatforms": "AI platforms",
+  "redirectsPartial": "Partly allowed",
+  "redirectsUnofficial": "To confirm",
+  "redirectsUnofficialHint": "\"To confirm\" means the vendor does not publish this address: it comes from the lists of other MCP providers. If a connection is refused, compare it with the address the application shows.",
+  "redirectsAllow": "Allow {{name}}",
+  "redirectsCustom": "Your own addresses",
+  "redirectsCustomHelp": "A full https address, an address ending in /* for everything below it, or a hostname alone for every page of that site. Switch an address off to refuse it without losing it."
 }

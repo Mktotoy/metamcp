@@ -9,12 +9,14 @@ import {
   GetOpenApiServerRequestSchema,
   GetOpenApiServerResponseSchema,
   ListMcpServersResponseSchema,
+  McpServerIconsResponseSchema,
   PreviewOpenApiRequestSchema,
   PreviewOpenApiResponseSchema,
   ReconnectMcpServerRequestSchema,
   ReconnectMcpServerResponseSchema,
   ResetMcpServerErrorsRequestSchema,
   ResetMcpServerErrorsResponseSchema,
+  SetMcpServerIconSiteRequestSchema,
   UpdateMcpServerAnyRequestSchema,
   UpdateMcpServerResponseSchema,
   UpdateOpenApiServerRequestSchema,
@@ -63,6 +65,16 @@ export const createMcpServersRouter = (
       userId: string,
       actor: AuditActor,
     ) => Promise<z.infer<typeof UpdateMcpServerResponseSchema>>;
+    // Optional, like the builder above.
+    icons?: (
+      userId: string,
+      detail: ServerDetailLevel,
+    ) => Promise<z.infer<typeof McpServerIconsResponseSchema>>;
+    setIconSite?: (
+      input: z.infer<typeof SetMcpServerIconSiteRequestSchema>,
+      userId: string,
+      actor: AuditActor,
+    ) => Promise<{ success: boolean; message?: string }>;
     create: (
       input: z.infer<typeof CreateMcpServerRequestSchema>,
       userId: string,
@@ -141,6 +153,32 @@ export const createMcpServersRouter = (
         return await implementations.list(
           ctx.user.id,
           serverDetailLevelOf(ctx),
+        );
+      }),
+
+    // Protected, like `list`: the icons of the servers it shows. Apart from it,
+    // because they arrive later and `list` must not wait for them.
+    icons: protectedProcedure
+      .output(McpServerIconsResponseSchema)
+      .query(async ({ ctx }) => {
+        return await requireImpl(implementations.icons)(
+          ctx.user.id,
+          serverDetailLevelOf(ctx),
+        );
+      }),
+
+    // Admin only: the site a server's icon is taken from. The gateway fetches
+    // that address, private network included, hence the role.
+    setIconSite: adminProcedure
+      .input(SetMcpServerIconSiteRequestSchema)
+      .output(
+        z.object({ success: z.boolean(), message: z.string().optional() }),
+      )
+      .mutation(async ({ input, ctx }) => {
+        return await requireImpl(implementations.setIconSite)(
+          input,
+          ctx.user.id,
+          auditActor(ctx),
         );
       }),
 

@@ -13,13 +13,13 @@ import {
   MoreHorizontal,
   Plus,
   Server,
+  Store,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { McpCatalogDialog } from "@/components/mcp-catalog-dialog";
 import { OpenApiServerDialog } from "@/components/openapi-server-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +48,12 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/hooks/useTranslations";
-import { type CatalogPick, catalogPrefill } from "@/lib/mcp-catalog-prefill";
+import {
+  type CatalogPick,
+  catalogPrefill,
+  takePendingPick,
+} from "@/lib/mcp-catalog-prefill";
+import { Link } from "@/lib/navigation";
 import { usePrivateOwner } from "@/lib/server-ownership";
 import { trpc } from "@/lib/trpc";
 import { createTranslatedZodResolver } from "@/lib/zod-resolver";
@@ -59,7 +64,6 @@ import { McpServersList } from "./mcp-servers-list";
 export default function McpServersPage() {
   const { t } = useTranslations();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isOpenApiOpen, setIsOpenApiOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -102,9 +106,15 @@ export default function McpServersPage() {
           }
         : undefined,
     );
-    setIsCatalogOpen(false);
     setIsDialogOpen(true);
   };
+
+  // Un service choisi sur la page du catalogue arrive ici.
+  useEffect(() => {
+    const pick = takePendingPick();
+    if (pick) handleCatalogPick(pick);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Get tRPC utils for cache invalidation
   const utils = trpc.useUtils();
@@ -192,14 +202,12 @@ export default function McpServersPage() {
         description={t("mcp-servers:description")}
         actions={
           <>
-            <Button variant="outline" onClick={() => setIsCatalogOpen(true)}>
-              {t("mcp-servers:catalog.button")}
+            <Button variant="outline" asChild>
+              <Link href="/catalog">
+                <Store className="mr-2 h-4 w-4" />
+                {t("mcp-servers:catalog.button")}
+              </Link>
             </Button>
-            <McpCatalogDialog
-              open={isCatalogOpen}
-              onOpenChange={setIsCatalogOpen}
-              onPick={handleCatalogPick}
-            />
             <OpenApiServerDialog
               open={isOpenApiOpen}
               setOpen={setIsOpenApiOpen}

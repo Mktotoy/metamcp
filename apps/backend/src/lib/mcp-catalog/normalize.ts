@@ -41,6 +41,7 @@ export interface RegistryServer {
   description?: string;
   version?: string;
   websiteUrl?: string;
+  icons?: { src?: string; sizes?: string[] }[];
   remotes?: RegistryRemote[];
   packages?: RegistryPackage[];
 }
@@ -58,6 +59,13 @@ const MAX_FIELD_TEXT = 1000;
 // faire rejeter toute la page par le schéma de sortie.
 const clip = (text: string | undefined): string | null =>
   text ? text.slice(0, MAX_FIELD_TEXT) : null;
+
+// Icône annoncée par l'éditeur, en https. Lue par la passerelle, jamais par le
+// navigateur.
+export function registryIcon(item: RegistryListItem): string | null {
+  const icons = Array.isArray(item.server.icons) ? item.server.icons : [];
+  return icons.find((icon) => icon.src?.startsWith("https://"))?.src ?? null;
+}
 
 // Un serveur retiré ou déprécié n'est pas proposé. Sans métadonnée officielle
 // (entrée hors registre officiel), on le garde.
@@ -182,6 +190,9 @@ export function normalizeRegistryList(
       description: (server.description ?? "").slice(0, MAX_DESCRIPTION),
       version: server.version ?? "",
       websiteUrl: server.websiteUrl ?? null,
+      updatedAt:
+        (item._meta?.[OFFICIAL_META_KEY] as { updatedAt?: string } | undefined)
+          ?.updatedAt ?? null,
       remote,
       local,
     });

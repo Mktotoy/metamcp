@@ -11,6 +11,7 @@ import {
   ListOAuthClientsResponseSchema,
   type OAuthClient,
   SetAllowedRedirectsRequestSchema,
+  SetRedirectPlatformRequestSchema,
 } from "@repo/zod-types";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -26,9 +27,13 @@ import { clampAuditText, clampAuditTextList } from "../lib/audit/audit-emitter";
 import { saveRedirectAllowlist } from "../lib/redirect-allowlist";
 import { buildClientRegistration } from "../routers/oauth/client-registration";
 import {
+  platformState,
+  REDIRECT_PLATFORMS,
+  switchPlatform,
+} from "../routers/oauth/redirect-platforms";
+import {
   getSavedRedirects,
   normalizeRedirectTarget,
-  REDIRECT_PRESETS,
 } from "../routers/oauth/redirect-targets";
 import {
   DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV,
@@ -103,17 +108,46 @@ async function refuseLostDecision(clientId: string): Promise<never> {
 /** The callback list in force, and where it comes from. */
 function allowedRedirects(): z.infer<typeof AllowedRedirectsResponseSchema> {
   const saved = getSavedRedirects();
+  const entries = saved
+    ? [...saved]
+    : resolveDcrAllowedHosts().map((target) => ({ label: "", target }));
   return {
     source: saved
       ? "saved"
       : process.env[DCR_REDIRECT_URI_ALLOWED_HOSTS_ENV] === undefined
         ? "default"
         : "environment",
-    entries: saved
-      ? [...saved]
-      : resolveDcrAllowedHosts().map((target) => ({ label: "", target })),
-    presets: [...REDIRECT_PRESETS],
+    entries,
+    platforms: REDIRECT_PLATFORMS.map((platform) => ({
+      ...platform,
+      targets: [...platform.targets],
+      state: platformState(platform, entries),
+    })),
   };
+}
+
+const acceptedTargets = (entries: AllowedRedirect[]) =>
+  entries.filter((entry) => entry.enabled !== false).map((e) => e.target);
+
+/** Save the list, and audit which addresses it now accepts or refuses. */
+async function replaceAllowedRedirects(
+  entries: AllowedRedirect[],
+  actor: AuditActor | undefined,
+): Promise<z.infer<typeof AllowedRedirectsResponseSchema>> {
+  const before = acceptedTargets(allowedRedirects().entries);
+  const after = acceptedTargets(entries);
+  await saveRedirectAllowlist(entries);
+  emitAdminEvent(actor, {
+    action: "config.oauth_allowed_redirects.set",
+    target_type: "config_key",
+    target_id: "OAUTH_ALLOWED_REDIRECTS",
+    detail: {
+      added: after.filter((target) => !before.includes(target)),
+      removed: before.filter((target) => !after.includes(target)),
+      count: after.length,
+    },
+  });
+  return allowedRedirects();
 }
 
 function decisionResponse(
@@ -351,7 +385,7 @@ export const oauthClientsImplementations = {
     actor?: AuditActor,
   ): Promise<z.infer<typeof AllowedRedirectsResponseSchema>> => {
     const entries = new Map<string, AllowedRedirect>();
-    for (const { label, target } of input.entries) {
+    for (const { label, target, enabled } of input.entries) {
       const normalized = normalizeRedirectTarget(target);
       if (!normalized) {
         throw new TRPCError({
@@ -360,24 +394,30 @@ export const oauthClientsImplementations = {
         });
       }
       if (!entries.has(normalized)) {
-        entries.set(normalized, { label, target: normalized });
+        entries.set(normalized, {
+          label,
+          target: normalized,
+          ...(enabled === false ? { enabled } : {}),
+        });
       }
     }
 
-    const before = allowedRedirects().entries.map((e) => e.target);
-    const after = [...entries.keys()];
-    await saveRedirectAllowlist([...entries.values()]);
-    emitAdminEvent(actor, {
-      action: "config.oauth_allowed_redirects.set",
-      target_type: "config_key",
-      target_id: "OAUTH_ALLOWED_REDIRECTS",
-      detail: {
-        added: after.filter((target) => !before.includes(target)),
-        removed: before.filter((target) => !entries.has(target)),
-        count: after.length,
-      },
-    });
-    return allowedRedirects();
+    return replaceAllowedRedirects([...entries.values()], actor);
+  },
+
+  /** Accept or refuse the callbacks of one known platform. */
+  setRedirectPlatform: async (
+    input: z.infer<typeof SetRedirectPlatformRequestSchema>,
+    actor?: AuditActor,
+  ): Promise<z.infer<typeof AllowedRedirectsResponseSchema>> => {
+    const platform = REDIRECT_PLATFORMS.find(({ id }) => id === input.id);
+    if (!platform) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Unknown platform" });
+    }
+    return replaceAllowedRedirects(
+      switchPlatform(platform, input.enabled, allowedRedirects().entries),
+      actor,
+    );
   },
 
   list: async (): Promise<z.infer<typeof ListOAuthClientsResponseSchema>> => {

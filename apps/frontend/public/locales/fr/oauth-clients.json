@@ -7,7 +7,6 @@
   "adminOnly": "Seuls les administrateurs peuvent gérer les clients OAuth.",
   "noClients": "Aucun client OAuth enregistré",
   "noClientsDescription": "Créez-en un pour connecter une application OAuth, comme un connecteur Claude.",
-
   "createClient": "Créer un client OAuth",
   "createClientDescription": "Enregistrez un nouveau client OAuth 2.1. Les identifiants sont émis immédiatement.",
   "clientName": "Nom du client",
@@ -29,7 +28,6 @@
   "cancel": "Annuler",
   "clientCreated": "Client OAuth créé",
   "createError": "Échec de la création du client OAuth",
-
   "credentialsTitle": "Identifiants du client",
   "clientId": "Identifiant client",
   "clientSecret": "Secret client",
@@ -37,7 +35,6 @@
   "publicClientNote": "Il s'agit d'un client public utilisant PKCE : aucun secret client n'a été émis. Saisissez uniquement l'identifiant client dans votre application.",
   "copiedToClipboard": "Copié dans le presse-papiers",
   "done": "Terminé",
-
   "columnName": "Nom",
   "columnClientId": "Identifiant client",
   "columnRedirectUris": "URI de redirection",
@@ -47,14 +44,12 @@
   "columnActions": "Actions",
   "hasSecret": "Oui",
   "noSecret": "PKCE",
-
   "delete": "Supprimer",
   "deleteConfirmTitle": "Supprimer le client OAuth ?",
   "deleteConfirmDescription": "Cette action supprime définitivement \"{{name}}\" et révoque tous les codes d'autorisation et jetons d'accès déjà émis pour ce client. Les applications qui l'utilisent cesseront de fonctionner immédiatement. Cette action est irréversible.",
   "deleteConfirmAction": "Supprimer le client",
   "clientDeleted": "Client OAuth supprimé",
   "deleteError": "Échec de la suppression du client OAuth",
-
   "columnStatus": "Statut",
   "columnRegisteredFrom": "Enregistré depuis",
   "statusApproved": "Approuvé",
@@ -78,20 +73,24 @@
   "decisionStale": "Ce client a changé depuis le chargement de la liste : la liste a été actualisée.",
   "listLoadError": "Impossible de charger les clients OAuth",
   "approvalExplanation": "Les applications installées sur l'ordinateur d'une personne, comme Claude Code, peuvent s'enregistrer elles-mêmes, mais restent « En attente d'approbation » tant qu'un administrateur ne les a pas approuvées ici. Seules les URL de retour locales (loopback) peuvent être approuvées de cette façon ; les applications hébergées, comme claude.ai, utilisent un client créé avec « Créer un client OAuth ». Approuver un client n'accorde à lui seul aucun accès : chaque personne approuve encore sa propre connexion. N'approuvez que les clients que vous reconnaissez, et vérifiez l'adresse depuis laquelle ils se sont enregistrés. Cette passerelle peut aussi approuver seule un enregistrement correspondant lorsqu'une politique de déploiement l'autorise ; ceux-ci apparaissent comme « Approuvé par la politique ». « Approuvé » seul ne dit pas qui a approuvé le client.",
-
   "redirectsTitle": "URI de redirection autorisées",
   "redirectsDescription": "Les adresses de retour que les applications en ligne peuvent utiliser pour se connecter à ce relais.",
   "redirectsAdminOnly": "Seuls les administrateurs peuvent gérer les URI autorisées.",
-  "redirectsHelp": "Une adresse par ligne : une adresse https complète, une adresse finissant par /* pour tout ce qui se trouve en dessous, ou un nom de domaine seul pour toutes les pages de ce site. Les changements s'appliquent aussitôt.",
-  "redirectsLocalNote": "Les applications installées sur un ordinateur (Claude Code, Codex CLI, Gemini CLI) reviennent vers une adresse locale, toujours autorisée.",
+  "redirectsLocalNote": "N'activez que ce que vous utilisez : une plateforme activée peut recevoir les connexions à ce relais. Les applications installées sur un ordinateur (Claude Code, Codex CLI, Gemini CLI, Cursor, VS Code) reviennent vers une adresse locale, toujours autorisée.",
   "redirectsFromServer": "Cette liste vient de la configuration du serveur. Votre premier changement l'enregistre ici, et cette page remplace alors cette configuration.",
   "redirectsLabel": "Application",
   "redirectsTarget": "Adresse",
   "redirectsAdd": "Ajouter",
   "redirectsRemove": "Retirer {{target}}",
-  "redirectsAddPresets": "Ajouter Claude, Codex, Mistral et Gemini",
   "redirectsSaved": "Enregistré",
   "redirectsSaveError": "La liste n'a pas été enregistrée",
   "redirectsLoadError": "Impossible de charger les URI autorisées",
-  "redirectsEmpty": "Aucune application en ligne n'est autorisée. Seules les adresses locales sont acceptées."
+  "redirectsEmpty": "Aucune adresse personnelle.",
+  "redirectsPlatforms": "Plateformes d'IA",
+  "redirectsPartial": "Autorisée en partie",
+  "redirectsUnofficial": "À confirmer",
+  "redirectsUnofficialHint": "« À confirmer » : l'éditeur ne publie pas cette adresse, elle vient des listes d'autres fournisseurs MCP. Si une connexion est refusée, comparez-la à l'adresse affichée par l'application.",
+  "redirectsAllow": "Autoriser {{name}}",
+  "redirectsCustom": "Vos propres adresses",
+  "redirectsCustomHelp": "Une adresse https complète, une adresse finissant par /* pour tout ce qui se trouve en dessous, ou un nom de domaine seul pour toutes les pages de ce site. Désactivez une adresse pour la refuser sans la perdre."
 }

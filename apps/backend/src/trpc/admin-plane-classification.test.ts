@@ -157,7 +157,9 @@ describe("classification", () => {
     // setListing (operator), 115 to 117.
     // 2026-12-29: +2 for oauthClients.getAllowedRedirects and
     // setAllowedRedirects (a human administrator only), 117 to 119.
-    expect(ALL).toHaveLength(119);
+    // 2026-12-31: +5 human-only: oauthClients.setRedirectPlatform,
+    // mcpCatalog.featured and icons, mcpServers.icons and setIconSite, to 124.
+    expect(ALL).toHaveLength(124);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {

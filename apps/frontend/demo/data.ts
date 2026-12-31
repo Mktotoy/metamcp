@@ -1,10 +1,18 @@
+/// <reference types="vite/client" />
 /**
  * Everything the demo shows. All of it is invented: the people, the companies,
- * the addresses (example.com, 192.0.2.0/24, both reserved for examples).
+ * the addresses (example.com, 192.0.2.0/24, both reserved for examples). The
+ * public services of the catalogue and the AI platforms are the real lists.
  * Never paste an export of a real gateway here: this file is published.
  */
 import type { AppRouter } from "@repo/trpc";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+
+import { FEATURED_SERVICES } from "../../backend/src/lib/mcp-catalog/featured";
+import {
+  platformState,
+  REDIRECT_PLATFORMS,
+} from "../../backend/src/routers/oauth/redirect-platforms";
 
 type Inputs = inferRouterInputs<AppRouter>["frontend"];
 type Outputs = inferRouterOutputs<AppRouter>["frontend"];
@@ -140,6 +148,16 @@ const servers: Server[] = [
     },
   }),
 ];
+
+/** Made-up icons, one per server that has one. */
+const serverIcons = Object.fromEntries(
+  ["🛠️", "📝", "🗄️", "⛅", "🎧", "📅"].map((glyph, n) => [
+    servers[n]!.uuid,
+    `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="19" font-size="19" text-anchor="middle">${glyph}</text></svg>`,
+    )}`,
+  ]),
+);
 
 /** [name, description, parameters, what it does to data] */
 type ToolSketch = [string, string, string[], "read" | "write" | "delete"];
@@ -435,17 +453,99 @@ const NOT_IN_DEMO = {
   message: "Not available in the demo.",
 };
 
+// Catalogue ------------------------------------------------------------------
+
+type CatalogEntry =
+  Outputs["mcpCatalog"]["featured"]["services"][number]["entry"];
+
+const logoFiles = import.meta.glob<string>("./logos/*.svg", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+const catalogEntry = (
+  entry: Pick<CatalogEntry, "id" | "name" | "title" | "websiteUrl"> &
+    Partial<CatalogEntry>,
+  url: string,
+): CatalogEntry => ({
+  description: "",
+  version: "1.0.0",
+  updatedAt: null,
+  remote: { type: "STREAMABLE_HTTP", url, headers: [] },
+  local: null,
+  ...entry,
+});
+
+const registryEntries = [
+  ["garden-planner", "Garden Planner", "What to sow this month, by region"],
+  ["train-times", "Train Times", "Departures and delays of a station"],
+  ["recipe-box", "Recipe Box", "Recipes from what is left in the fridge"],
+].map(([name, title, description], n) =>
+  catalogEntry(
+    {
+      id: `com.example/${name}`,
+      name: name!,
+      title: title!,
+      description: description!,
+      websiteUrl: `https://${name}.example.com`,
+      updatedAt: ago((n + 1) * 3 * DAY),
+    },
+    `https://${name}.example.com/mcp`,
+  ),
+);
+
+const allowedRedirects = [
+  ...REDIRECT_PLATFORMS.filter(({ id }) =>
+    ["claude", "chatgpt", "mistral"].includes(id),
+  ).flatMap(({ name, targets }) =>
+    targets.map((target) => ({ label: name, target })),
+  ),
+  { label: "Example Assistant", target: "https://assistant-1.example.com" },
+  { label: "Old portal", target: "portal.example.com", enabled: false },
+];
+
 export const answers: Answers = {
   mcpServers: {
     list: () => ok(servers),
     listAll: () => ok(servers),
     get: ({ uuid }) => ok(servers.find((item) => item.uuid === uuid)),
     getOpenApi: () => NOT_IN_DEMO,
+    icons: () => ({ icons: serverIcons, sites: {}, pending: false }),
   },
   tools: {
     getByMcpServerUuid: ({ mcpServerUuid }) => ok(toolsOf(mcpServerUuid)),
   },
-  mcpCatalog: { search: () => NOT_IN_DEMO },
+  mcpCatalog: {
+    featured: () => ({
+      services: FEATURED_SERVICES.map(
+        ({ id, title, category, websiteUrl, url }) => ({
+          id,
+          category,
+          entry: catalogEntry({ id, name: id, title, websiteUrl }, url),
+        }),
+      ),
+      refreshedAt: ago(12 * MINUTE),
+      stdioAllowed: false,
+    }),
+    search: ({ search = "" }) => ({
+      success: true,
+      entries: registryEntries.filter(({ title, description }) =>
+        `${title} ${description}`.toLowerCase().includes(search.toLowerCase()),
+      ),
+      nextCursor: null,
+      stdioAllowed: false,
+    }),
+    icons: ({ ids }) => ({
+      icons: Object.fromEntries(
+        ids.flatMap((name) => {
+          const file = logoFiles[`./logos/${name}.svg`];
+          return file ? [[name, file]] : [];
+        }),
+      ),
+      pending: false,
+    }),
+  },
   namespaces: {
     list: () => ok(namespaces),
     listAll: () => ok(namespaces),
@@ -577,13 +677,12 @@ export const answers: Answers = {
     list: () => ({ clients: oauthClients }),
     getAllowedRedirects: () => ({
       source: "saved",
-      entries: [
-        {
-          label: "Example Assistant",
-          target: "https://assistant-1.example.com",
-        },
-      ],
-      presets: [],
+      entries: allowedRedirects,
+      platforms: REDIRECT_PLATFORMS.map((platform) => ({
+        ...platform,
+        targets: [...platform.targets],
+        state: platformState(platform, allowedRedirects),
+      })),
     }),
   },
   oauthTokens: {

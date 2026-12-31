@@ -10,36 +10,6 @@ import type { AllowedRedirect } from "@repo/zod-types";
  * list reaches it through `setSavedRedirects` (lib/redirect-allowlist.ts).
  */
 
-/**
- * The callbacks each vendor documents, except Mistral's, which its connector
- * form displays. Command-line clients (Claude Code, Codex CLI, Gemini CLI) are
- * not here: they call back to a loopback address, which is always accepted.
- */
-export const REDIRECT_PRESETS: readonly AllowedRedirect[] = [
-  { label: "Claude", target: "https://claude.ai/api/mcp/auth_callback" },
-  { label: "Claude", target: "https://claude.com/api/mcp/auth_callback" },
-  {
-    label: "ChatGPT / Codex",
-    target: "https://chatgpt.com/connector_platform_oauth_redirect",
-  },
-  {
-    label: "ChatGPT / Codex",
-    target: "https://chatgpt.com/connector/oauth/*",
-  },
-  {
-    label: "Mistral",
-    target: "https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
-  },
-  {
-    label: "Gemini",
-    target: "https://oauth-redirect.googleusercontent.com/r/*",
-  },
-  {
-    label: "Gemini",
-    target: "https://oauth-redirect.googleusercontent.com/a/*",
-  },
-];
-
 let savedRedirects: readonly AllowedRedirect[] | null = null;
 
 export function setSavedRedirects(
@@ -48,9 +18,18 @@ export function setSavedRedirects(
   savedRedirects = entries;
 }
 
-/** The administrator's list, or null while none was ever saved. */
+/**
+ * The administrator's list, switched-off entries included, or null while none
+ * was ever saved. To decide whether a callback is accepted, read
+ * getActiveRedirects instead.
+ */
 export function getSavedRedirects(): readonly AllowedRedirect[] | null {
   return savedRedirects;
+}
+
+/** The saved entries that accept a callback, or null while none was saved. */
+export function getActiveRedirects(): readonly AllowedRedirect[] | null {
+  return savedRedirects?.filter((entry) => entry.enabled !== false) ?? null;
 }
 
 /** The stored form of a typed target, or null when it is not a valid one. */

@@ -219,6 +219,12 @@ export const configImplementations = {
           "The allowed callbacks are set through oauthClients.setAllowedRedirects, which validates each address.",
       });
     }
+    if (input.key === "MCP_SERVER_ICON_SITES") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Icon sites are set through mcpServers.setIconSite.",
+      });
+    }
     // The generic escape hatch: `key` is the full ConfigKey enum, so this one
     // procedure can set DISABLE_SIGNUP without going through the named setter
     // above. It therefore has to be audited even though the named setters are

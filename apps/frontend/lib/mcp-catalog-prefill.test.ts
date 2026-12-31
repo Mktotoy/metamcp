@@ -1,7 +1,14 @@
 import type { CatalogEntry, CatalogField } from "@repo/zod-types";
 import { describe, expect, it } from "vitest";
 
-import { catalogPrefill } from "./mcp-catalog-prefill";
+import { FEATURED_SERVICES } from "../../backend/src/lib/mcp-catalog/featured";
+import en from "../public/locales/en/mcp-servers.json";
+import {
+  catalogPrefill,
+  sameServer,
+  setPendingPick,
+  takePendingPick,
+} from "./mcp-catalog-prefill";
 
 const field = (name: string, over: Partial<CatalogField> = {}) => ({
   name,
@@ -18,6 +25,7 @@ const entry: CatalogEntry = {
   title: "One",
   description: "",
   version: "1",
+  updatedAt: null,
   websiteUrl: null,
   remote: {
     type: "STREAMABLE_HTTP",
@@ -63,5 +71,32 @@ describe("catalogPrefill", () => {
     expect(
       catalogPrefill({ kind: "local", entry: { ...entry, local: null } }),
     ).toBeNull();
+  });
+});
+
+describe("catalogue page", () => {
+  it("describes every well-known service", () => {
+    expect(Object.keys(en.catalog.services).sort()).toEqual(
+      FEATURED_SERVICES.map(({ id }) => id).sort(),
+    );
+  });
+
+  it("hands a choice over once", () => {
+    setPendingPick({ kind: "remote", entry });
+    expect(takePendingPick()?.entry).toBe(entry);
+    expect(takePendingPick()).toBeNull();
+  });
+
+  it("recognises a server already added", () => {
+    expect(sameServer("https://A.example/mcp/", "https://a.example/mcp")).toBe(
+      true,
+    );
+    expect(
+      sameServer("https://a.example/mcp?x=1", "https://a.example/mcp"),
+    ).toBe(true);
+    expect(sameServer("https://a.example/mcp", "https://b.example/mcp")).toBe(
+      false,
+    );
+    expect(sameServer("not a url", "https://a.example/mcp")).toBe(false);
   });
 });
