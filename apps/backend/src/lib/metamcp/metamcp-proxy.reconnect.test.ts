@@ -88,7 +88,8 @@ vi.mock("./fetch-metamcp", () => {
     getNamespaceServerStates: async () =>
       state.mounts.map((mount) => ({
         uuid: mount.serverUuid,
-        name: state.servers.find((s) => s.uuid === mount.serverUuid)!.name,
+        name:
+          state.servers.find((s) => s.uuid === mount.serverUuid)?.name ?? "",
         mountStatus: mount.status ?? "ACTIVE",
         errorStatus: "NONE",
       })),
@@ -163,10 +164,10 @@ async function consumer(userId: string | undefined, lean = false) {
   );
   const [near, far] = InMemoryTransport.createLinkedPair();
   await server.connect(far);
-  const deliver = far.onmessage!;
+  const deliver = far.onmessage;
   far.onmessage = (message, extra) =>
     runWithCallerContext(userId ? { userId } : undefined, () =>
-      deliver(message, extra),
+      deliver?.(message, extra),
     );
   const client = new Client({ name: "consumer", version: "1.0.0" });
   await client.connect(near);
@@ -227,7 +228,7 @@ describe("a full listing", () => {
       "desk__read",
       "reconnect_servers",
     ]);
-    expect(tools[1]!.description).toContain('"my-bank"');
+    expect(tools[1]?.description).toContain('"my-bank"');
     const { isError, text } = await call("reconnect_servers");
     expect(isError).toBe(false);
     expect(text).toContain(LINK);
@@ -262,11 +263,11 @@ describe("a full listing", () => {
     ["everything is signed in", () => needReauth.mockResolvedValue([])],
     [
       "the server belongs to someone else",
-      () => (rows[BANK.uuid]!.user_id = "other"),
+      () => Object.assign(rows[BANK.uuid] ?? {}, { user_id: "other" }),
     ],
     [
       "the server is switched off here",
-      () => (state.mounts[1]!.status = "INACTIVE"),
+      () => Object.assign(state.mounts[1] ?? {}, { status: "INACTIVE" }),
     ],
     [
       "the sign-in state cannot be read",
