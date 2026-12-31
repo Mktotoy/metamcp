@@ -5,7 +5,17 @@
     "ok": "正常",
     "reconnect": "需要重新连接",
     "error": "错误",
-    "reconnectHint": "此服务器拒绝网关的凭据。请打开其页面重新登录。"
+    "reconnectHint": "此服务器拒绝网关的凭据。请打开其页面重新登录。",
+    "aside": "已搁置"
+  },
+  "aside": {
+    "set": "搁置",
+    "putBack": "恢复使用",
+    "since": "自 {{date}} 起搁置",
+    "hint": "保留配置，但不再连接，也不在端点中提供工具。",
+    "done": "服务器已搁置",
+    "undone": "服务器已恢复使用",
+    "failed": "无法更改服务器"
   },
   "moreActions": "更多操作",
   "title": "MCP 服务器",
