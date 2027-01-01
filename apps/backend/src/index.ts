@@ -23,6 +23,7 @@ import {
 } from "./lib/global-body-parser";
 import { createUpstreamHealthHandler } from "./lib/health-upstream-handler";
 import { holdIdleConnections } from "./lib/idle-connections";
+import { loadLocalAutoApproval } from "./lib/local-auto-approval";
 import { convergeM365Envelopes } from "./lib/m365/envelope-converge";
 import { initializeRetiredTools } from "./lib/metamcp/retired-tools";
 import { convergeServerBearerTokens } from "./lib/metamcp/server-bearer-converge";
@@ -368,6 +369,7 @@ async function start(): Promise<void> {
   // The OAuth callback list saved by an administrator. Before listening, so no
   // authorize request is checked against the environment list in its place.
   await loadRedirectAllowlist();
+  await loadLocalAutoApproval();
 
   const port = listenPort(process.env);
   const onListening = async () => {

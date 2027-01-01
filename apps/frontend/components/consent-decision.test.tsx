@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getTranslation, type Translations } from "@/lib/i18n";
 
-import { ConsentDecision } from "./consent-decision";
+import { ConsentDecision, type ConsentInfo } from "./consent-decision";
 
-const LOCALES = ["en", "ko", "zh"] as const;
+const LOCALES = ["en", "fr", "ko", "zh"] as const;
 
 function translatorFor(locale: (typeof LOCALES)[number]) {
   const auth = JSON.parse(
@@ -31,7 +31,7 @@ const INFO = {
 };
 
 function render(
-  overrides: Partial<typeof INFO> = {},
+  overrides: Partial<ConsentInfo> = {},
   locale: (typeof LOCALES)[number] = "en",
 ) {
   return renderToStaticMarkup(
@@ -93,6 +93,18 @@ describe("consent screen warning", () => {
       expect(sentence).not.toContain("consentAdministration");
       const plain = (html: string) => html.replaceAll("&#x27;", "'");
       expect(plain(render({ scope: "relay-admin" }, locale))).toContain(
+        sentence,
+      );
+      expect(plain(render({}, locale))).not.toContain(sentence);
+    }
+  });
+
+  it("says in every language when it also approves the client, and only then", () => {
+    for (const locale of LOCALES) {
+      const sentence = translatorFor(locale)("auth:consentApprovesClient");
+      expect(sentence).not.toContain("consentApprovesClient");
+      const plain = (html: string) => html.replaceAll("&#x27;", "'");
+      expect(plain(render({ approves_client: true }, locale))).toContain(
         sentence,
       );
       expect(plain(render({}, locale))).not.toContain(sentence);

@@ -11,6 +11,8 @@
  *  - an administrator's approval issues nothing by itself, and reloading the
  *    same authorization request then reaches consent with its state and PKCE
  *    challenge unchanged, and the code and refresh grants work;
+ *  - an administrator's own consent approves a pending client in the same step
+ *    as the code; denying leaves it pending, and a member still waits;
  *  - a hosted-callback registration is refused and stores no row;
  *  - for a pending or rejected client, a valid signed consent request, a
  *    stored code and a stored refresh token all buy nothing, and nothing is
@@ -41,7 +43,15 @@ import type { AddressInfo } from "node:net";
 
 import express from "express";
 import { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { INTEGRATION_DB_LOCK_KEY } from "../../db/repositories/integration-db-lock";
 import { openSignupForFixtures } from "../../db/repositories/integration-open-signup";
@@ -132,7 +142,10 @@ describeIfDb(
       });
     }
 
-    async function decide(authorizeRes: Response) {
+    async function decide(
+      authorizeRes: Response,
+      decision: "approve" | "deny" = "approve",
+    ) {
       const areq = new URL(
         authorizeRes.headers.get("location") as string,
       ).searchParams.get("areq") as string;
@@ -144,7 +157,7 @@ describeIfDb(
           cookie: [sessionCookie, ...cookiesOf(authorizeRes)].join("; "),
           "cf-connecting-ip": nextIp(),
         },
-        body: new URLSearchParams({ areq, decision: "approve" }).toString(),
+        body: new URLSearchParams({ areq, decision }).toString(),
       });
     }
 
@@ -507,6 +520,174 @@ describeIfDb(
         refresh_token: exchanged.body.refresh_token as string,
       });
       expect(refreshed.status).toBe(200);
+    });
+
+    describe("an administrator's own consent", () => {
+      const setRole = (role: "admin" | "member") =>
+        db
+          .update(schema.usersTable)
+          .set({ role })
+          .where(drizzle.eq(schema.usersTable.id, USER_ID));
+      const consentInfo = async (authorizeRes: Response) => {
+        const areq = new URL(
+          authorizeRes.headers.get("location") as string,
+        ).searchParams.get("areq") as string;
+        const res = await fetch(
+          `${base}/oauth/consent/info?areq=${encodeURIComponent(areq)}`,
+          { headers: { cookie: sessionCookie } },
+        );
+        return { status: res.status, body: await res.json() };
+      };
+      const startAsAdmin = async () => {
+        const reg = await register({
+          client_name: "Desktop agent",
+          redirect_uris: [LOOPBACK],
+        });
+        const clientId = reg.body.client_id as string;
+        const { verifier, challenge } = pkce();
+        await setRole("admin");
+        const res = await authorize(
+          authorizeUrl(clientId, LOOPBACK, challenge, "s"),
+        );
+        expect(res.status).toBe(302);
+        return { clientId, verifier, res };
+      };
+      afterEach(() => setRole("member"));
+
+      it("approves the client with the code, once, and is audited", async () => {
+        const { clientId, verifier, res } = await startAsAdmin();
+        expect((await consentInfo(res)).body).toMatchObject({
+          approves_client: true,
+        });
+        // Looking at the screen approves nothing.
+        expect((await clientRow(clientId))?.approval_status).toBe("pending");
+
+        const decision = await decide(res);
+        expect(decision.status).toBe(200);
+        const code = (await decision.text()).match(
+          /mcp_code_[A-Za-z0-9_-]+/,
+        )?.[0] as string;
+        expect(await clientRow(clientId)).toMatchObject({
+          approval_status: "approved",
+          approved_by: USER_ID,
+          approved_at: expect.any(Date),
+        });
+        const [row] = await auditRows("oauthclient.approve", clientId);
+        expect(row).toMatchObject({ actor_type: "user", actor_id: USER_ID });
+        expect(row.detail).toMatchObject({
+          new_status: "approved",
+          by_consent: true,
+        });
+        const exchanged = await token({
+          grant_type: "authorization_code",
+          code,
+          client_id: clientId,
+          redirect_uri: LOOPBACK,
+          code_verifier: verifier,
+        });
+        expect(exchanged.status).toBe(200);
+
+        // Approved like any other now: a member gets a plain consent screen.
+        await setRole("member");
+        const later = await authorize(
+          authorizeUrl(clientId, LOOPBACK, pkce().challenge, "s"),
+        );
+        expect(later.status).toBe(302);
+        expect((await consentInfo(later)).body).not.toHaveProperty(
+          "approves_client",
+        );
+      });
+
+      it("leaves the client pending when they deny", async () => {
+        const { clientId, res } = await startAsAdmin();
+        const decision = await decide(res, "deny");
+        expect(decision.headers.get("location")).toContain(
+          "error=access_denied",
+        );
+        expect((await clientRow(clientId))?.approval_status).toBe("pending");
+      });
+
+      it("counts for nothing once they are no longer an administrator", async () => {
+        const { clientId, res } = await startAsAdmin();
+        await setRole("member");
+        expect((await consentInfo(res)).status).toBe(403);
+        expect((await decide(res)).status).toBe(403);
+        expect((await clientRow(clientId))?.approval_status).toBe("pending");
+        expect((await grantCounts(clientId)).codes).toBe(0);
+      });
+
+      it("does not override a rejection made meanwhile", async () => {
+        const { clientId, res } = await startAsAdmin();
+        await admin.frontend.oauthClients.reject({ client_id: clientId });
+        expect((await decide(res)).status).toBe(403);
+        expect((await clientRow(clientId))?.approval_status).toBe("rejected");
+        expect((await grantCounts(clientId)).codes).toBe(0);
+      });
+    });
+
+    it("with automatic approval on, still asks a member to consent, then keeps the client; an unused one is swept", async () => {
+      const switchModule = await import("./local-auto-approval");
+      const { oauthRepository } = await import(
+        "../../db/repositories/oauth.repo"
+      );
+      const waiting = await register({
+        client_name: "Before",
+        redirect_uris: [LOOPBACK],
+      });
+      switchModule.setLocalAutoApproval(true);
+      let used: string;
+      let unused: string;
+      try {
+        const body = { client_name: "Agent", redirect_uris: [LOOPBACK] };
+        used = (await register(body)).body.client_id as string;
+        unused = (await register(body)).body.client_id as string;
+      } finally {
+        switchModule.setLocalAutoApproval(false);
+      }
+      // A client that was already waiting keeps waiting.
+      expect(
+        (await clientRow(waiting.body.client_id as string))?.approval_status,
+      ).toBe("pending");
+      expect(await oauthRepository.countUnusedAutoApprovedClients(20)).toBe(2);
+
+      const { verifier, challenge } = pkce();
+      const consent = await authorize(
+        authorizeUrl(used, LOOPBACK, challenge, "s"),
+      );
+      expect(consent.headers.get("location")).toContain("/consent?areq=");
+      expect(await grantCounts(used)).toMatchObject({ codes: 0, tokens: 0 });
+      const code = (await (await decide(consent)).text()).match(
+        /mcp_code_[A-Za-z0-9_-]+/,
+      )?.[0] as string;
+      const grant = {
+        grant_type: "authorization_code",
+        code,
+        client_id: used,
+        redirect_uri: LOOPBACK,
+      };
+      expect((await token(grant)).status).toBe(400);
+      expect((await token({ ...grant, code_verifier: verifier })).status).toBe(
+        200,
+      );
+      expect((await clientRow(used))?.unused_expires_at).toBeNull();
+
+      await auditRows("oauth.dcr.register", used);
+      const listed = await admin.frontend.oauthClients.list();
+      expect(
+        listed.clients.find((c: { client_id: string }) => c.client_id === used),
+      ).toMatchObject({
+        approved_automatically: true,
+        approved_by_policy: false,
+        approved_by: null,
+      });
+
+      await oauthRepository.pruneUnusedAutoApprovedClients();
+      expect(await clientRow(unused)).not.toBeNull();
+      await oauthRepository.pruneUnusedAutoApprovedClients(
+        new Date(Date.now() + switchModule.LOCAL_AUTO_APPROVAL_UNUSED_MS + 1),
+      );
+      expect(await clientRow(unused)).toBeNull();
+      expect(await clientRow(used)).not.toBeNull();
     });
 
     it("lists a client once with its earliest successful registration address", async () => {

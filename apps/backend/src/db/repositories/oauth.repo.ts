@@ -7,7 +7,18 @@ import {
   OAuthClientCreateInput,
   OAuthClientRegistrationDraft,
 } from "@repo/zod-types";
-import { and, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { apiKeyLast4, hashApiKey } from "@/lib/api-key-hash";
 import { isApprovedByPolicy } from "@/routers/oauth/dcr-auto-approval";
@@ -115,6 +126,7 @@ export class OAuthRepository {
       OAuthClient & {
         registered_from_ip: string | null;
         approved_by_policy: boolean;
+        approved_automatically: boolean;
       }
     >
   > {
@@ -134,6 +146,11 @@ export class OAuthRepository {
           and (${auditLogTable.detail} -> 'auto_approval' ->> 'entry_id') ~ '^[a-z0-9][a-z0-9_-]{0,63}$'
           and (${auditLogTable.detail} -> 'auto_approval' ->> 'policy_version') ~ '^[0-9a-f]{64}$'
         ), false)`.as("policy_marker"),
+        local_marker: sql<boolean>`coalesce((
+          ${auditLogTable.target_type} = 'oauth_client'
+          and ${auditLogTable.detail} ->> 'approval_status' = 'approved'
+          and ${auditLogTable.detail} ->> 'local_auto_approval' = 'approved'
+        ), false)`.as("local_marker"),
       })
       .from(auditLogTable)
       .where(
@@ -150,6 +167,7 @@ export class OAuthRepository {
         client: oauthClientsTable,
         registered_from_ip: registrations.actor_ip,
         policy_marker: registrations.policy_marker,
+        local_marker: registrations.local_marker,
       })
       .from(oauthClientsTable)
       .leftJoin(
@@ -164,6 +182,11 @@ export class OAuthRepository {
       approved_by_policy: isApprovedByPolicy(
         row.client,
         row.policy_marker === true,
+      ),
+      // The same rule for the switch's own marker.
+      approved_automatically: isApprovedByPolicy(
+        row.client,
+        row.local_marker === true,
       ),
     }));
   }
@@ -187,8 +210,9 @@ export class OAuthRepository {
     validatedRedirectUris: string[],
     approvedBy: string,
     now: Date = new Date(),
+    executor: OAuthDbExecutor = db,
   ): Promise<OAuthClient | null> {
-    const updated = await db
+    const updated = await executor
       .update(oauthClientsTable)
       .set({
         approval_status: "approved",
@@ -235,6 +259,40 @@ export class OAuthRepository {
       .select({ pending: sql<number>`count(*)::int` })
       .from(standing);
     return rows[0]?.pending ?? 0;
+  }
+
+  // How many automatically approved clients still wait for a first consent,
+  // read only up to `limit` like countPendingDcrClients.
+  async countUnusedAutoApprovedClients(limit: number): Promise<number> {
+    const standing = await db
+      .select({ client_id: oauthClientsTable.client_id })
+      .from(oauthClientsTable)
+      .where(isNotNull(oauthClientsTable.unused_expires_at))
+      .limit(limit);
+    return standing.length;
+  }
+
+  // First consent to an automatically approved client: keep it from now on.
+  // Runs in the code's transaction, so the row is locked against the prune
+  // below, which re-checks its WHERE and then no longer matches.
+  async keepAutoApprovedClient(
+    clientId: string,
+    executor: OAuthDbExecutor,
+  ): Promise<void> {
+    await executor
+      .update(oauthClientsTable)
+      .set({ unused_expires_at: null })
+      .where(eq(oauthClientsTable.client_id, clientId));
+  }
+
+  async pruneUnusedAutoApprovedClients(
+    now: Date = new Date(),
+  ): Promise<number> {
+    const deleted = await db
+      .delete(oauthClientsTable)
+      .where(lt(oauthClientsTable.unused_expires_at, now))
+      .returning({ client_id: oauthClientsTable.client_id });
+    return deleted.length;
   }
 
   // Reject one PENDING SELF-REGISTERED client, the same single conditional

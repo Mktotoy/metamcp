@@ -348,6 +348,7 @@ describe("oauthClientsImplementations.delete", () => {
 });
 
 describe("oauth-clients router RBAC", () => {
+  const autoApproval = { enabled: true, registration_off: false };
   const redirects = { source: "default" as const, entries: [], platforms: [] };
   // Stub implementations — this block tests the gate, not the behaviour.
   const router = createOAuthClientsRouter({
@@ -382,6 +383,8 @@ describe("oauth-clients router RBAC", () => {
     getAllowedRedirects: vi.fn(async () => redirects),
     setAllowedRedirects: vi.fn(async () => redirects),
     setRedirectPlatform: vi.fn(async () => redirects),
+    getLocalAutoApproval: vi.fn(async () => autoApproval),
+    setLocalAutoApproval: vi.fn(async () => autoApproval),
   });
 
   const admin = router.createCaller({
@@ -415,6 +418,10 @@ describe("oauth-clients router RBAC", () => {
     await expect(
       admin.setRedirectPlatform({ id: "claude", enabled: true }),
     ).resolves.toEqual(redirects);
+    await expect(admin.getLocalAutoApproval()).resolves.toEqual(autoApproval);
+    await expect(
+      admin.setLocalAutoApproval({ enabled: true }),
+    ).resolves.toEqual(autoApproval);
   });
 
   it("rejects a member with FORBIDDEN on every procedure", async () => {
@@ -439,6 +446,12 @@ describe("oauth-clients router RBAC", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       member.setRedirectPlatform({ id: "claude", enabled: true }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(member.getLocalAutoApproval()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      member.setLocalAutoApproval({ enabled: true }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -466,6 +479,12 @@ describe("oauth-clients router RBAC", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(
       anonymous.setRedirectPlatform({ id: "claude", enabled: true }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anonymous.getLocalAutoApproval()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(
+      anonymous.setLocalAutoApproval({ enabled: true }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

@@ -145,7 +145,9 @@ across the management and OAuth surfaces:
   kept but not started. See `example.env`.
 - **Dynamic Client Registration held for approval**: self-registration accepts only local
   (loopback) callbacks, and a new self-registered client cannot be authorized until an
-  administrator approves it on the OAuth Clients page (`OAUTH_DCR_MODE`, see
+  administrator approves it, on the OAuth Clients page or by connecting it themselves, unless
+  an administrator turned on automatic approval of local applications there
+  (`OAUTH_DCR_MODE`, see
   [README-oauth.md](README-oauth.md)). A deployment can optionally approve registrations that
   match an exact allowlist entry at creation (`OAUTH_DCR_AUTO_APPROVE_POLICY`). Also
   field/size caps, a scoped body limit, a sweep of unapproved registrations, and a dedicated
@@ -809,7 +811,7 @@ For reverse-proxy (nginx) setups with SSE long connections, see [`nginx.conf.exa
 
 `/admin-mcp` is an MCP server (Streamable HTTP) for administering the gateway from an MCP client. It is off until `ADMIN_MCP_HOSTS` names the hosts it answers on; name only hosts the internet cannot reach. It answers only an enabled administrator, checked on every request, who either:
 
-- **signs in with OAuth**: `claude mcp add --transport http relay-admin https://<named host>/admin-mcp`, then `/mcp`. The consent screen says that it grants administration. A client that registers itself is approved once on the OAuth clients page (see `OAUTH_DCR_MODE`). At least one endpoint must have OAuth enabled, or the gateway does not publish its authorization server;
+- **signs in with OAuth**: `claude mcp add --transport http relay-admin https://<named host>/admin-mcp`, then `/mcp`. The consent screen says that it grants administration. A client that registers itself is approved by that same consent, since only an administrator can give it (see `OAUTH_DCR_MODE`). At least one endpoint must have OAuth enabled, or the gateway does not publish its authorization server;
 - or owns the **operator-scope admin-plane key** sent in `Authorization: Bearer`.
 
 The OAuth grant has its own scope, `relay-admin`: it opens no endpoint, and a connector's token does not open `/admin-mcp`. A browser session, a `sync` key and a data-plane key are refused. `ADMIN_PLANE_TOKEN_AUTH_DISABLED=true` closes both ways in.

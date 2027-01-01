@@ -13,6 +13,11 @@ export interface ConsentInfo {
    * that document was fetched from. Absent for every other client.
    */
   client_id_host?: string;
+  /**
+   * Only when an administrator is looking at a self-registered client still
+   * waiting for approval: approving here approves the client as well.
+   */
+  approves_client?: boolean;
 }
 
 export interface ConsentDecisionProps {
@@ -95,6 +100,7 @@ export function ConsentDecision({
         {info.scope === ADMIN_MCP_OAUTH_SCOPE ? (
           <p className="font-medium">{t("auth:consentAdministration")}</p>
         ) : null}
+        {info.approves_client ? <p>{t("auth:consentApprovesClient")}</p> : null}
         <p>{t("auth:consentSuppliedBy")}</p>
         <p>{t("auth:consentActsAsYou")}</p>
         <p className="font-medium">{t("auth:consentNoSharing", { orgName })}</p>

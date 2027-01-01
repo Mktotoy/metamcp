@@ -5,8 +5,10 @@
  *  - only the exact status "approved" passes: an unknown or missing status is
  *    refused at authorize and at both token grants, before any code is
  *    consumed or token claimed;
- *  - a caller who is not signed in sees the waiting page rather than the
- *    sign-in redirect, and the audit row is anonymous;
+ *  - a caller who is not signed in is asked to sign in for a pending client
+ *    and sees the rejected page for a rejected one, audited as anonymous;
+ *  - an administrator reaches consent for a pending self-registration with
+ *    local callbacks, and for nothing else that is not approved;
  *  - OAUTH_DCR_MODE=off changes nothing for an approved client: authorize and
  *    refresh work as before.
  *
@@ -57,9 +59,13 @@ const oauthRepositoryMock = {
   withUserLock: vi.fn(),
 };
 
+const findRoleById = vi.fn();
 vi.mock("../../db/repositories", () => ({
   oauthRepository: oauthRepositoryMock,
-  usersRepository: { isDisabled: vi.fn().mockResolvedValue(false) },
+  usersRepository: {
+    isDisabled: vi.fn().mockResolvedValue(false),
+    findRoleById,
+  },
 }));
 
 const authHandler = vi.fn();
@@ -144,6 +150,7 @@ beforeEach(() => {
     rows.push(event as unknown as AuditRow);
   });
   authHandler.mockImplementation(signedOut);
+  findRoleById.mockResolvedValue("member");
   oauthRepositoryMock.setAccessToken.mockResolvedValue(undefined);
   oauthRepositoryMock.recordRotatedRefreshToken.mockResolvedValue(undefined);
   oauthRepositoryMock.getRotatedRefreshToken.mockResolvedValue(null);
@@ -280,12 +287,22 @@ describe("only the exact status 'approved' passes", () => {
 });
 
 describe("a caller who is not signed in", () => {
-  it("sees the waiting page, not the sign-in redirect, and is audited as anonymous", async () => {
+  it("is asked to sign in for a pending client, with nothing set or audited", async () => {
     oauthRepositoryMock.getClient.mockResolvedValue(client("pending"));
+    const res = await authorize();
+    expect(res.status).toBe(302);
+    expect(new URL(res.location as string).pathname).toBe("/login");
+    expect(res.location).toContain(encodeURIComponent("state=st"));
+    expect(res.setCookie).toEqual([]);
+    expect(rows).toEqual([]);
+  });
+
+  it("sees the rejected page for a rejected client, and is audited as anonymous", async () => {
+    oauthRepositoryMock.getClient.mockResolvedValue(client("rejected"));
     const res = await authorize();
     expect(res.status).toBe(403);
     expect(res.location).toBeNull();
-    expect(res.text).toContain("Waiting for administrator approval");
+    expect(res.text).toContain("Application rejected");
     const blocked = rows.filter(
       (r) => r.action === "oauth.authorize.client_not_approved",
     );
@@ -296,7 +313,7 @@ describe("a caller who is not signed in", () => {
       target_id: CLIENT_ID,
       outcome: "denied",
       http_status: 403,
-      detail: { approval_status: "pending", redirect_uri: LOOPBACK },
+      detail: { approval_status: "rejected", redirect_uri: LOOPBACK },
     });
   });
 
@@ -305,6 +322,42 @@ describe("a caller who is not signed in", () => {
     const res = await authorize();
     expect(res.status).toBe(302);
     expect(res.location).toContain("/login");
+  });
+});
+
+describe("an administrator", () => {
+  beforeEach(() => {
+    authHandler.mockImplementation(signedIn);
+    findRoleById.mockResolvedValue("admin");
+  });
+
+  it("reaches consent for a pending self-registration, which stays pending", async () => {
+    oauthRepositoryMock.getClient.mockResolvedValue(client("pending"));
+    const res = await authorize();
+    expect(res.status).toBe(302);
+    expect(res.location).toContain("/consent?areq=");
+    expect(rows).toEqual([]);
+  });
+
+  it.each([
+    ["rejected", client("rejected")],
+    ["of an unknown status", client("weird")],
+    [
+      "pending with a hosted callback",
+      {
+        ...client("pending"),
+        redirect_uris: [LOOPBACK, "https://claude.ai/cb"],
+      },
+    ],
+    [
+      "pending without being self-registered",
+      { ...client("pending"), registration_source: null },
+    ],
+  ])("is refused a client %s", async (_name, row) => {
+    oauthRepositoryMock.getClient.mockResolvedValue(row);
+    const res = await authorize();
+    expect(res.status).toBe(403);
+    expect(res.setCookie).toEqual([]);
   });
 });
 
@@ -346,12 +399,12 @@ describe("OAUTH_DCR_MODE=off leaves approved clients working", () => {
   });
 });
 
-describe("anonymous pending-client refusals are bounded", () => {
+describe("anonymous refusals are bounded", () => {
   const blockedRows = () =>
     rows.filter((r) => r.action === "oauth.authorize.client_not_approved");
 
   it("a burst from one address writes one row and answers every request with the same page", async () => {
-    oauthRepositoryMock.getClient.mockResolvedValue(client("pending"));
+    oauthRepositoryMock.getClient.mockResolvedValue(client("rejected"));
     const ip = "203.0.113.70";
 
     const pages: Array<{ status: number; text: string }> = [];
@@ -359,7 +412,7 @@ describe("anonymous pending-client refusals are bounded", () => {
 
     for (const page of pages) {
       expect(page.status).toBe(403);
-      expect(page.text).toContain("Waiting for administrator approval");
+      expect(page.text).toContain("Application rejected");
     }
     expect(blockedRows()).toHaveLength(1);
     expect(blockedRows()[0].detail).toMatchObject({
@@ -382,7 +435,7 @@ describe("anonymous pending-client refusals are bounded", () => {
   });
 
   it("many distinct addresses are capped at the hourly ceiling", async () => {
-    oauthRepositoryMock.getClient.mockResolvedValue(client("pending"));
+    oauthRepositoryMock.getClient.mockResolvedValue(client("rejected"));
     const ceiling = ANONYMOUS_DENIAL_CEILING_PER_WINDOW.oauth_authorize;
     for (let i = 0; i < ceiling + 4; i++) {
       const page = await authorize(

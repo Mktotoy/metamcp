@@ -1,4 +1,8 @@
-import { ADMIN_MCP_OAUTH_SCOPE, isOAuthClientApproved } from "@repo/zod-types";
+import {
+  ADMIN_MCP_OAUTH_SCOPE,
+  isOAuthClientApproved,
+  type OAuthClient,
+} from "@repo/zod-types";
 import { randomBytes } from "crypto";
 import express from "express";
 
@@ -45,6 +49,7 @@ import {
   GRANTED_OAUTH_SCOPE,
   isAllowedRedirectUri,
   isConsentDecisionRateLimited,
+  isDcrLoopbackRedirectUri,
   isLoopbackRedirectUri,
   type OAuthParams,
   oauthRouterOptions,
@@ -322,6 +327,55 @@ async function mayGrantScope(scope: string, userId: string): Promise<boolean> {
 }
 
 /**
+ * Whether this user's own consent may also approve this client: a pending
+ * self-registration with local callbacks only, and a user who is an
+ * administrator now. The same rules as the Approve button of the OAuth Clients
+ * page (trpc/oauth-clients.impl), which such a user could press anyway. A
+ * rejected client never qualifies.
+ */
+async function mayApproveByConsent(
+  client: OAuthClient,
+  userId: string,
+): Promise<boolean> {
+  return (
+    client.registration_source === "dcr" &&
+    client.approval_status === "pending" &&
+    client.redirect_uris.every((uri) => isDcrLoopbackRedirectUri(uri)) &&
+    (await usersRepository.findRoleById(userId)) === "admin"
+  );
+}
+
+/**
+ * Record that an administrator's consent approved a pending client: the same
+ * action as the Approve button, told apart by `by_consent`.
+ */
+function emitApprovedByConsent(
+  req: express.Request,
+  userId: string,
+  client: OAuthClient,
+): void {
+  const audit = auditRequestContext(req);
+  emit({
+    actor_type: "user",
+    actor_id: userId,
+    actor_label: null,
+    actor_ip: audit.actor_ip,
+    actor_user_agent: audit.actor_user_agent,
+    action: "oauthclient.approve",
+    target_type: "oauth_client",
+    target_id: client.client_id,
+    outcome: "success",
+    request_id: audit.request_id,
+    detail: {
+      client_name: clampAuditText(client.client_name, 100),
+      previous_status: "pending",
+      new_status: "approved",
+      by_consent: true,
+    },
+  });
+}
+
+/**
  * OAuth 2.0 Authorization Endpoint
  * Handles authorization requests from MCP clients
  */
@@ -503,17 +557,23 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
     // administrator approves it; reloading this same request afterwards
     // reaches consent with the state, callback and PKCE challenge unchanged.
     //
-    // Checked before the sign-in redirect, so the person sees why the
-    // connection cannot proceed without first signing in for nothing. The
-    // session is still resolved (when there is a cookie) only to attribute
-    // the audit row.
-    if (!isOAuthClientApproved(clientData)) {
-      const attemptingUserId = await resolveSessionUserId(req);
+    // An administrator does not wait: their own consent approves the client
+    // (see the decision handler), so they go on to the consent screen. Someone
+    // who is not signed in may be one, so a pending client asks them to sign
+    // in first, like an approved one; anyone else then sees the waiting page.
+    // A rejected client shows its page at once.
+    const userId = await resolveSessionUserId(req);
+    if (
+      !isOAuthClientApproved(clientData) &&
+      (userId
+        ? !(await mayApproveByConsent(clientData, userId))
+        : clientData.approval_status !== "pending")
+    ) {
       logger.warn(
         `[oauth] authorize refused reason=client_not_approved status=${String(clientData.approval_status).slice(0, 32)} client=${finalClientId}`,
       );
       emitClientNotApproved(req, {
-        userId: attemptingUserId,
+        userId,
         clientId: finalClientId,
         status: clientData.approval_status,
         redirectUri: redirect_uri as string,
@@ -558,7 +618,6 @@ authorizationRouter.get("/oauth/authorize", rateLimitAuth, async (req, res) => {
     );
 
     const baseUrl = getBaseUrl(req);
-    const userId = await resolveSessionUserId(req);
 
     if (!userId) {
       // Not signed in: log in, then RE-ENTER this same authorize request.
@@ -739,8 +798,12 @@ authorizationRouter.get("/oauth/consent/info", async (req, res) => {
     // Client approval (migration 0042), from the LIVE client row. The
     // authorize GET never signs a request for a client that is not approved,
     // but a request signed before a status change is still within its TTL;
-    // it must not display a usable consent screen.
-    if (!isOAuthClientApproved(clientData)) {
+    // it must not display a usable consent screen. An administrator's consent
+    // approves a pending client, and the screen says so.
+    const approvesClient =
+      !isOAuthClientApproved(clientData) &&
+      (await mayApproveByConsent(clientData, userId));
+    if (!isOAuthClientApproved(clientData) && !approvesClient) {
       logger.warn(
         `[oauth] consent info withheld reason=client_not_approved client=${consentRequest.client_id} user=${userId}`,
       );
@@ -779,6 +842,7 @@ authorizationRouter.get("/oauth/consent/info", async (req, res) => {
       ...(clientData.registration_source === "cimd"
         ? { client_id_host: cimdClientIdHost(clientData.client_id) }
         : {}),
+      ...(approvesClient ? { approves_client: true } : {}),
     });
   } catch (error) {
     logger.error(
@@ -908,7 +972,12 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
     // Approval only ever moves pending to approved or rejected, so a row
     // read as approved here cannot become unapproved before the code insert
     // below; a client deleted meanwhile takes its codes with it (cascade).
-    if (!isOAuthClientApproved(clientData)) {
+    // A pending client passes only for an administrator, whose approval is
+    // written with the code below.
+    const approvesClient =
+      !isOAuthClientApproved(clientData) &&
+      (await mayApproveByConsent(clientData, userId));
+    if (!isOAuthClientApproved(clientData) && !approvesClient) {
       logger.warn(
         `[oauth] consent rejected reason=client_not_approved client=${consentRequest.client_id} user=${userId}`,
       );
@@ -1038,6 +1107,7 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
     // wins cleanly. Fresh sign-in after a revoke creates a new session and
     // approves normally.
     const sessionId = session?.sessionId ?? null;
+    let approvedByConsent: OAuthClient | null = null;
     const refusal = await oauthRepository.withUserLock(userId, async (tx) => {
       // The signed request can expire while queued just as the session can.
       // Approval must still be within its lifetime when a code is minted.
@@ -1064,6 +1134,30 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
         ))
       ) {
         return "request_already_used";
+      }
+      // In the code's own transaction, so neither exists without the other.
+      // The UPDATE matches only a row still pending with the callbacks checked
+      // above. When it matches nothing, somebody else decided meanwhile: their
+      // approval is as good, anything else refuses.
+      if (approvesClient) {
+        approvedByConsent = await oauthRepository.approvePendingDcrClient(
+          clientData.client_id,
+          clientData.redirect_uris,
+          userId,
+          new Date(),
+          tx,
+        );
+        if (
+          !approvedByConsent &&
+          !isOAuthClientApproved(
+            await oauthRepository.getClient(clientData.client_id, tx),
+          )
+        ) {
+          return "client_not_approved";
+        }
+      }
+      if (clientData.unused_expires_at) {
+        await oauthRepository.keepAutoApprovedClient(clientData.client_id, tx);
       }
       await oauthRepository.setAuthCode(
         code,
@@ -1109,6 +1203,13 @@ authorizationRouter.post("/oauth/authorize/decision", async (req, res) => {
     }
 
     redirectUrl.searchParams.set("code", code);
+
+    if (approvedByConsent) {
+      logger.info(
+        `[oauth] client approved by consent client=${consentRequest.client_id} approved_by=${userId}`,
+      );
+      emitApprovedByConsent(req, userId, approvedByConsent);
+    }
 
     logger.info(
       `[oauth] consent granted client=${consentRequest.client_id} user=${userId}`,

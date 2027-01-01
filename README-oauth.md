@@ -19,7 +19,7 @@ sequenceDiagram
     Client->>User: Open /oauth/authorize<br/>?client_id=...&code_challenge=...
     User->>Auth: GET /oauth/authorize (with PKCE)
 
-    alt Client not approved yet
+    alt Client not approved yet, and the user is not an administrator
         Auth-->>User: Waiting page (client ID to quote, no code)
         User->>Admin: Ask for approval, quoting the client ID
         Admin->>Auth: Approve on the OAuth Clients page
@@ -73,14 +73,20 @@ refused but kept.
   rule of the registration endpoint only; it does not change the shared validator above.
 - Are stored with `approval_status: "pending"`. The registration body cannot choose its
   status or approver.
-- Cannot be authorized until approved. `GET /oauth/authorize` for a pending client shows a
-  waiting page (no consent request, cookie or redirect) that tells the person to send the
+- Do not wait when the person signing in is an administrator. They go straight to the consent
+  screen, which says that approving also approves the client for the whole gateway, and the
+  approval is stored with their authorization code, in one transaction (audited as
+  `oauthclient.approve` with `by_consent: true`). Denying leaves the client pending. Someone
+  not signed in is asked to sign in first. A rejected client, or one with a callback that is
+  not local, gets no such shortcut.
+- Cannot be authorized by anyone else until approved. `GET /oauth/authorize` for a pending
+  client shows them a waiting page (no consent request, cookie or redirect) that tells the person to send the
   client ID to an administrator and reload the same page after approval; the client's
   `state`, callback and PKCE challenge are unchanged by the reload. A rejected client gets a
   page saying it was rejected.
 - Consent info, the consent decision and both token grants (authorization code and refresh)
   also check the stored client and answer `unauthorized_client` unless its status is exactly
-  `approved`.
+  `approved` (or, for the two consent steps, it is pending and the user is an administrator).
 - Have the redirect URIs checked for control and whitespace characters (any in the string
   refuses the registration with `invalid_redirect_uri`), and have control, bidi and
   zero-width characters removed from `client_name`, which is then trimmed, before it is
@@ -91,7 +97,7 @@ Administrators approve or reject pending self-registered clients on the OAuth Cl
 which shows each client's status, how it was created, and the network address its
 registration came from (an observed address, not an identity). Approving lets people sign in
 through the client; it grants nothing by itself, and each person still approves their own
-access on the consent screen. These decisions are available only to an administrator's own
+access on the consent screen. These decisions, like an approval by consent, are available only to an administrator's own
 browser session, never to an admin-plane (CI) key. Each decision is audited
 (`oauthclient.approve`, `oauthclient.reject`); refused registrations are audited as
 `oauth.dcr.register` with outcome `denied`, and blocked authorize attempts as
@@ -120,6 +126,27 @@ and stores nothing, and the refusal is audited as `oauth.dcr.register` with outc
 any registration in `open` mode, is never refused. Approving or rejecting a pending client, or
 the retention sweep deleting it, frees its slot. `0` or a negative value turns the cap off.
 `registration_limit_reached` is this gateway's own error code, not an RFC 7591 one.
+
+#### Automatic approval of local applications (optional)
+
+The OAuth Clients page has a switch, "Approve local applications automatically". It is off by
+default, only an administrator's own session can change it, and it applies to the next
+registration. While it is on, a registration that passes every check above, so with local
+callbacks only, is stored `approved` with no approving person. Sign-in, consent and PKCE S256
+are unchanged, so the consent screen becomes the only check: accept only an application you
+have just started yourself. `OAUTH_DCR_MODE=off` still refuses every registration.
+
+The endpoint is public and anonymous, so what it can leave behind is bounded:
+
+- At most 20 automatically approved clients may be waiting for a first consent. Past that, a
+  registration is stored pending, under `DCR_MAX_PENDING_CLIENTS`.
+- One that nobody consents to within 24 hours is deleted by the 5-minute cleanup. The first
+  consent keeps it for good.
+
+The `oauth.dcr.register` audit row carries `local_auto_approval`: `approved`, or `limit` when the
+registration was left pending. The list shows "Approved automatically". Changing the switch is
+audited as `config.oauth_auto_approve_local.set`. It changes no existing client in either
+direction: pending and rejected ones stay so, and turning it off revokes nothing.
 
 #### Policy approval of matching registrations (optional)
 
@@ -330,6 +357,7 @@ A backend named in `VERIFIED_CALLER_SERVER_NAMES` receives, for a URL client, th
 `X-Umbrella-Caller`. The family half is per connection (constant across refreshes), so two
 installs of one product are two credentials, as two registered clients would be; a backend
 cannot recover the URL from it.
+
 ### Authorization-code replay (Umbrella fork)
 
 RFC 6749 section 4.1.2 says an authorization code used more than once must be denied and

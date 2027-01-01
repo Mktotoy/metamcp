@@ -24,6 +24,7 @@ export function OAuthClientStatusBadge({
   status,
   source,
   approvedByPolicy,
+  approvedAutomatically,
   t,
 }: {
   status: string | null | undefined;
@@ -31,6 +32,8 @@ export function OAuthClientStatusBadge({
   source?: string | null;
   /** The list's audit-backed policy-approval flag; refines "approved" only. */
   approvedByPolicy?: boolean;
+  /** The same, for the automatic approval of local applications. */
+  approvedAutomatically?: boolean;
   t: Translate;
 }) {
   return (
@@ -39,7 +42,13 @@ export function OAuthClientStatusBadge({
         variant={approvalStatusVariant(status)}
         data-status={status ?? "missing"}
       >
-        {t(approvalStatusKey(status, approvedByPolicy === true))}
+        {t(
+          approvalStatusKey(
+            status,
+            approvedByPolicy === true,
+            approvedAutomatically === true,
+          ),
+        )}
       </Badge>
       {source !== undefined ? (
         <span className="text-xs text-muted-foreground">

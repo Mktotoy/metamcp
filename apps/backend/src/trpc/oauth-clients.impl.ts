@@ -9,8 +9,10 @@ import {
   DeleteOAuthClientRequestSchema,
   DeleteOAuthClientResponseSchema,
   ListOAuthClientsResponseSchema,
+  LocalAutoApprovalResponseSchema,
   type OAuthClient,
   SetAllowedRedirectsRequestSchema,
+  SetLocalAutoApprovalRequestSchema,
   SetRedirectPlatformRequestSchema,
 } from "@repo/zod-types";
 import { TRPCError } from "@trpc/server";
@@ -24,8 +26,11 @@ import { oauthRepository } from "../db/repositories";
 import { OAuthClientsSerializer } from "../db/serializers";
 import { emitAdminEvent } from "../lib/audit/admin-event";
 import { clampAuditText, clampAuditTextList } from "../lib/audit/audit-emitter";
+import { saveLocalAutoApproval } from "../lib/local-auto-approval";
 import { saveRedirectAllowlist } from "../lib/redirect-allowlist";
 import { buildClientRegistration } from "../routers/oauth/client-registration";
+import { getOAuthDcrMode } from "../routers/oauth/dcr-mode";
+import { isLocalAutoApprovalEnabled } from "../routers/oauth/local-auto-approval";
 import {
   platformState,
   REDIRECT_PLATFORMS,
@@ -148,6 +153,13 @@ async function replaceAllowedRedirects(
     },
   });
   return allowedRedirects();
+}
+
+function localAutoApproval(): z.infer<typeof LocalAutoApprovalResponseSchema> {
+  return {
+    enabled: isLocalAutoApprovalEnabled(),
+    registration_off: getOAuthDcrMode() === "off",
+  };
 }
 
 function decisionResponse(
@@ -418,6 +430,27 @@ export const oauthClientsImplementations = {
       switchPlatform(platform, input.enabled, allowedRedirects().entries),
       actor,
     );
+  },
+
+  getLocalAutoApproval: async () => localAutoApproval(),
+
+  /**
+   * Applies to the next registration. Clients already registered keep their
+   * status, whichever way the switch goes.
+   */
+  setLocalAutoApproval: async (
+    { enabled }: z.infer<typeof SetLocalAutoApprovalRequestSchema>,
+    actor?: AuditActor,
+  ): Promise<z.infer<typeof LocalAutoApprovalResponseSchema>> => {
+    const old_value = isLocalAutoApprovalEnabled();
+    await saveLocalAutoApproval(enabled);
+    emitAdminEvent(actor, {
+      action: "config.oauth_auto_approve_local.set",
+      target_type: "config_key",
+      target_id: "OAUTH_AUTO_APPROVE_LOCAL_CLIENTS",
+      detail: { old_value, new_value: enabled },
+    });
+    return localAutoApproval();
   },
 
   list: async (): Promise<z.infer<typeof ListOAuthClientsResponseSchema>> => {

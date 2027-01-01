@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { LocalAutoApprovalSwitch } from "@/components/local-auto-approval-switch";
 import {
   OAuthClientDecisionActions,
   OAuthClientsListState,
@@ -548,6 +549,7 @@ export default function OAuthClientsPage() {
           <p className="text-sm text-muted-foreground">
             {t("oauth-clients:approvalExplanation")}
           </p>
+          {isAdmin && <LocalAutoApprovalSwitch />}
 
           <div className="rounded-md border">
             <Table>
@@ -590,6 +592,7 @@ export default function OAuthClientsPage() {
                           status={client.approval_status}
                           source={client.registration_source}
                           approvedByPolicy={client.approved_by_policy}
+                          approvedAutomatically={client.approved_automatically}
                           t={t}
                         />
                       </TableCell>

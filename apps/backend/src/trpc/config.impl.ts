@@ -219,6 +219,13 @@ export const configImplementations = {
           "The allowed callbacks are set through oauthClients.setAllowedRedirects, which validates each address.",
       });
     }
+    if (input.key === "OAUTH_AUTO_APPROVE_LOCAL_CLIENTS") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "Automatic approval is set through oauthClients.setLocalAutoApproval.",
+      });
+    }
     if (input.key === "MCP_SERVER_ICON_SITES") {
       throw new TRPCError({
         code: "BAD_REQUEST",

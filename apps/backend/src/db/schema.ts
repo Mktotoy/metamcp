@@ -771,6 +771,10 @@ export const oauthClientsTable = pgTable(
     // When an administrator rejected the client. The retention sweep deletes
     // a rejected self-registration one day after THIS, not after creation.
     rejected_at: timestamp("rejected_at", { withTimezone: true }),
+    // Migration 0055. When the cleanup deletes an automatically approved
+    // client nobody has consented to; the first consent clears it. NULL keeps
+    // the row. See routers/oauth/local-auto-approval.ts.
+    unused_expires_at: timestamp("unused_expires_at", { withTimezone: true }),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

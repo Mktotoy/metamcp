@@ -11,7 +11,8 @@ export type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
 /**
  * Translation key for a stored approval status; anything unexpected is
- * "unknown". `approvedByPolicy` (the list's audit-backed flag) only refines
+ * "unknown". `approvedByPolicy` and `approvedAutomatically` (the list's
+ * audit-backed flags) only refine
  * "approved"; without it an approved client reads as plain "Approved", never
  * as approved by a person, because a missing flag means the provenance is
  * unconfirmed.
@@ -19,12 +20,15 @@ export type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 export function approvalStatusKey(
   status: string | null | undefined,
   approvedByPolicy = false,
+  approvedAutomatically = false,
 ): string {
   switch (status) {
     case "approved":
       return approvedByPolicy === true
         ? "oauth-clients:statusApprovedByPolicy"
-        : "oauth-clients:statusApproved";
+        : approvedAutomatically === true
+          ? "oauth-clients:statusApprovedAutomatically"
+          : "oauth-clients:statusApproved";
     case "pending":
       return "oauth-clients:statusPending";
     case "rejected":

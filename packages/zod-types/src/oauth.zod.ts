@@ -123,6 +123,9 @@ export const OAuthClientSchema = z.object({
   // When an administrator rejected the client. The retention sweep counts the
   // rejected row's age from here, not from registration.
   rejected_at: z.date().nullable().optional(),
+  // Migration 0055. Set while an automatically approved client waits for its
+  // first consent: when the cleanup deletes it.
+  unused_expires_at: z.date().nullable().optional(),
   created_at: z.date(),
   updated_at: z.date().optional(),
 });
@@ -213,6 +216,7 @@ export const OAuthClientCreateInputSchema = z.object({
   approved_at: z.date().nullable().optional(),
   created_at: z.date(),
   updated_at: z.date().optional(),
+  unused_expires_at: z.date().nullable().optional(),
 });
 
 export const OAuthAuthorizationCodeCreateInputSchema = z.object({
@@ -421,6 +425,18 @@ export const AllowedRedirectsResponseSchema = z.object({
   ),
 });
 
+// Whether self-registered clients with local callbacks are approved as they
+// register. `registration_off`: OAUTH_DCR_MODE=off refuses every registration,
+// whatever the switch says.
+export const LocalAutoApprovalResponseSchema = z.object({
+  enabled: z.boolean(),
+  registration_off: z.boolean(),
+});
+
+export const SetLocalAutoApprovalRequestSchema = z.object({
+  enabled: z.boolean(),
+});
+
 export const CreateOAuthClientRequestSchema = z.object({
   client_name: z.string().min(1, "Name is required").max(255),
   redirect_uris: z
@@ -488,6 +504,8 @@ export const OAuthClientListItemSchema = z.object({
   // "approved by a person". Read-only display data: never stored, never
   // accepted as input, and never used to authorize.
   approved_by_policy: z.boolean(),
+  // The same, for the "Approve local applications automatically" switch.
+  approved_automatically: z.boolean(),
   created_at: z.date(),
   updated_at: z.date().nullable(),
 });
