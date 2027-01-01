@@ -57,7 +57,7 @@ describe("demo backend", () => {
     expect(reply.error.message).toBe(REFUSED);
   });
 
-  it("names only example hosts", () => {
+  it("names only example hosts, or the local machine", () => {
     const text = JSON.stringify([
       answers.mcpServers!.list!(undefined as never),
       answers.users!.list!(undefined as never),
@@ -69,7 +69,9 @@ describe("demo backend", () => {
     );
     expect(hosts.length).toBeGreaterThan(0);
     expect(
-      hosts.filter((h) => !/(^|\.)example\.com$|^db$|^reader$/.test(h!)),
+      hosts.filter(
+        (h) => !/(^|\.)example\.com$|^db$|^reader$|^127\.0\.0\.1$/.test(h!),
+      ),
     ).toEqual([]);
   });
 });

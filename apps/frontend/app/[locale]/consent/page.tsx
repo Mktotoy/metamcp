@@ -116,7 +116,7 @@ function ConsentPrompt() {
 
 export default function ConsentPage() {
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4">
+    <div className="relative min-h-screen flex items-center justify-center px-4 py-20">
       <div className="absolute top-4 right-4 flex items-center gap-2">
         <ThemeToggle />
         <LanguageSwitcher />

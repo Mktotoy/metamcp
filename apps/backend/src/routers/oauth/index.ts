@@ -14,6 +14,7 @@ import {
 import authorizationRouter from "./authorization";
 import {
   sweepUnapprovedDcrClients,
+  sweepUnusedAutoApprovedClients,
   sweepUnusedCimdClients,
 } from "./client-retention";
 import metadataRouter from "./metadata";
@@ -77,6 +78,7 @@ setInterval(
     // thing to reason about at shutdown. Errors are logged and swallowed here
     // deliberately — see sweepUnapprovedDcrClients, which never throws.
     await sweepUnapprovedDcrClients();
+    await sweepUnusedAutoApprovedClients();
     // Client metadata document rows (migration 0046) have their own sweep and
     // rule; the DCR one above never matches them. Never throws.
     await sweepUnusedCimdClients();

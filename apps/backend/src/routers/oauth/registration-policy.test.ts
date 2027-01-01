@@ -43,6 +43,7 @@ const oauthRepositoryMock = {
   upsertClient: vi.fn(),
   getClient: vi.fn(),
   countPendingDcrClients: vi.fn(),
+  countUnusedAutoApprovedClients: vi.fn(),
 };
 
 vi.mock("../../db/repositories", () => ({
@@ -159,6 +160,7 @@ const {
 const { setAuditSinkForTesting } = await import("@/lib/audit/audit-emitter");
 const utils = await import("./utils");
 const dcrMode = await import("./dcr-mode");
+const localAutoApproval = await import("./local-auto-approval");
 const pendingCap = await import("./dcr-pending-cap");
 const { default: registrationRouter } = await import("./registration");
 const { default: metadataRouter } = await import("./metadata");
@@ -213,6 +215,8 @@ beforeEach(() => {
   oauthRepositoryMock.upsertClient.mockResolvedValue(undefined);
   oauthRepositoryMock.getClient.mockResolvedValue(null);
   oauthRepositoryMock.countPendingDcrClients.mockResolvedValue(0);
+  oauthRepositoryMock.countUnusedAutoApprovedClients.mockResolvedValue(0);
+  localAutoApproval.setLocalAutoApproval(false);
   utils.resetRegistrationRateLimitForTests();
   __resetAnonymousDenialBudgetForTesting();
   rows = [];
@@ -986,6 +990,7 @@ describe("policy approval of matching registrations (OAUTH_DCR_AUTO_APPROVE_POLI
         "upsertClient",
         "getClient",
         "countPendingDcrClients",
+        "countUnusedAutoApprovedClients",
       ]);
     } finally {
       policyModule.initDcrAutoApproval();
@@ -1320,5 +1325,107 @@ describe("the cap on standing pending registrations (DCR_MAX_PENDING_CLIENTS)", 
     expect(oauthRepositoryMock.upsertClient).not.toHaveBeenCalled();
     const next = await postRegister(pendingBody());
     expect(next.status).toBe(201);
+  });
+});
+
+describe("automatic approval of local clients", () => {
+  const LIMIT = localAutoApproval.LOCAL_AUTO_APPROVAL_MAX_UNUSED;
+  const body = (redirect_uris = ["http://127.0.0.1:33418/callback"]) => ({
+    client_name: "Desktop agent",
+    redirect_uris,
+  });
+  const successRow = () =>
+    rows.find(
+      (r) => r.action === "oauth.dcr.register" && r.outcome === "success",
+    )?.detail;
+
+  it("changes nothing while it is off", async () => {
+    const res = await postRegister(body());
+    expect(res.body.approval_status).toBe("pending");
+    expect(
+      oauthRepositoryMock.countUnusedAutoApprovedClients,
+    ).not.toHaveBeenCalled();
+    expect(successRow()).not.toHaveProperty("local_auto_approval");
+  });
+
+  describe("while it is on", () => {
+    beforeEach(() => localAutoApproval.setLocalAutoApproval(true));
+
+    it("stores a client with only local callbacks approved, with a deadline and no approver", async () => {
+      const res = await postRegister(
+        body([
+          "http://localhost:1/cb",
+          "http://127.0.0.1:2/cb",
+          "http://[::1]:3/cb",
+        ]),
+      );
+      expect(res.status).toBe(201);
+      expect(res.body.approval_status).toBe("approved");
+      const stored = storedClient();
+      expect(stored).toMatchObject({
+        approval_status: "approved",
+        registration_source: "dcr",
+      });
+      expect(stored).not.toHaveProperty("approved_by");
+      expect(
+        (stored.unused_expires_at as Date).getTime() -
+          (stored.approved_at as Date).getTime(),
+      ).toBe(localAutoApproval.LOCAL_AUTO_APPROVAL_UNUSED_MS);
+      expect(successRow()).toMatchObject({
+        approval_status: "approved",
+        local_auto_approval: "approved",
+      });
+    });
+
+    it.each([
+      ["a hosted callback", ["https://claude.ai/cb"]],
+      [
+        "a list with one hosted callback",
+        ["http://localhost:1/cb", "https://claude.ai/cb"],
+      ],
+      ["https on localhost", ["https://localhost:1/cb"]],
+    ])("still refuses %s", async (_name, uris) => {
+      expect((await postRegister(body(uris))).status).toBe(400);
+      expect(oauthRepositoryMock.upsertClient).not.toHaveBeenCalled();
+    });
+
+    it("leaves a registration past the limit pending, and says so in the audit", async () => {
+      oauthRepositoryMock.countUnusedAutoApprovedClients.mockResolvedValue(
+        LIMIT,
+      );
+      const res = await postRegister(body());
+      expect(res.body.approval_status).toBe("pending");
+      expect(storedClient()).toMatchObject({
+        approval_status: "pending",
+        approved_at: null,
+      });
+      expect(storedClient()).not.toHaveProperty("unused_expires_at");
+      expect(successRow()).toMatchObject({ local_auto_approval: "limit" });
+    });
+
+    it("approves one of two concurrent registrations for the last slot", async () => {
+      let unused = LIMIT - 1;
+      oauthRepositoryMock.countUnusedAutoApprovedClients.mockImplementation(
+        async () => unused,
+      );
+      oauthRepositoryMock.upsertClient.mockImplementation(async (c) => {
+        if (c.unused_expires_at) unused++;
+      });
+      const answers = await Promise.all([
+        postRegister(body()),
+        postRegister(body()),
+      ]);
+      expect(answers.map((a) => a.body.approval_status).sort()).toEqual([
+        "approved",
+        "pending",
+      ]);
+    });
+
+    it("yields to OAUTH_DCR_MODE=off", async () => {
+      setMode("off");
+      const res = await postRegister(body());
+      expect(res.body.error).toBe("registration_disabled");
+      expect(oauthRepositoryMock.upsertClient).not.toHaveBeenCalled();
+    });
   });
 });

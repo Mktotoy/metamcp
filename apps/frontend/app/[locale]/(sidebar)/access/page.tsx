@@ -678,6 +678,9 @@ export default function AccessPage() {
                             status={client.approval_status}
                             source={client.registration_source}
                             approvedByPolicy={client.approved_by_policy}
+                            approvedAutomatically={
+                              client.approved_automatically
+                            }
                             t={t}
                           />
                         </TableCell>

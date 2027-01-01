@@ -104,6 +104,15 @@ describe("client status", () => {
 });
 
 describe("policy approval label", () => {
+  it("says when a client was approved automatically, and only for an approved one", () => {
+    expect(t(approvalStatusKey("approved", false, true))).toBe(
+      "Approved automatically",
+    );
+    expect(approvalStatusKey("pending", false, true)).toBe(
+      approvalStatusKey("pending"),
+    );
+  });
+
   it("labels an approved client with the list's policy flag as approved by policy", () => {
     const html = render(
       React.createElement(OAuthClientStatusBadge, {

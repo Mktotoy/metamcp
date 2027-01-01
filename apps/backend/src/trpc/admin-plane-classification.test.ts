@@ -160,7 +160,9 @@ describe("classification", () => {
     // 2026-12-31: +5 human-only: oauthClients.setRedirectPlatform,
     // mcpCatalog.featured and icons, mcpServers.icons and setIconSite, to 124.
     // 2026-12-31: +1 human-only: mcpServers.setAside, to 125.
-    expect(ALL).toHaveLength(125);
+    // 2027-01-01: +2 human-only: oauthClients.getLocalAutoApproval and
+    // setLocalAutoApproval, to 127.
+    expect(ALL).toHaveLength(127);
   });
 
   it("lists as operator mutations exactly the operator procedures that are mutations", () => {

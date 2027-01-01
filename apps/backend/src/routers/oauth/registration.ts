@@ -1,3 +1,4 @@
+import type { OAuthClientCreateInput } from "@repo/zod-types";
 import express from "express";
 
 import { decideAnonymousDenialRow } from "@/lib/audit/anonymous-denial-budget";
@@ -27,6 +28,11 @@ import {
   resolveDcrMaxPendingClients,
   withPendingCapLock,
 } from "./dcr-pending-cap";
+import {
+  isLocalAutoApprovalEnabled,
+  LOCAL_AUTO_APPROVAL_MAX_UNUSED,
+  LOCAL_AUTO_APPROVAL_UNUSED_MS,
+} from "./local-auto-approval";
 import {
   getBaseUrl,
   GRANTED_OAUTH_SCOPE,
@@ -235,12 +241,12 @@ registrationRouter.post(
       // the row eligible for the retention sweep (./client-retention.ts);
       // "pending" is what keeps it from being authorized until an
       // administrator approves it. "approved" is written, with the time but no
-      // approving person, only by the local-development `open` mode or by a
-      // policy match above, and always in this initial insert, never by a
+      // approving person, only by the local-development `open` mode, by a
+      // policy match above or by the automatic approval below, and always in this initial insert, never by a
       // later update.
       const approvedNow =
         mode === "open" || policyDecision.outcome === "approved";
-      const clientRegistration = {
+      let clientRegistration: OAuthClientCreateInput = {
         ...registration.client,
         registration_source: "dcr" as const,
         approval_status: approvedNow
@@ -249,6 +255,32 @@ registrationRouter.post(
         approved_at: approvedNow ? new Date() : null,
       };
       const clientSecret = clientRegistration.client_secret;
+
+      // Automatic approval of local clients (./local-auto-approval), when an
+      // administrator turned it on. Every callback is loopback by now. Past
+      // the limit on unused ones, the registration waits as pending below.
+      // Counted and stored under the same lock as the pending cap, so a burst
+      // cannot all read the last free slot.
+      let localApproval: "approved" | "limit" | null = null;
+      if (mode === "pending" && !approvedNow && isLocalAutoApprovalEnabled()) {
+        localApproval = await withPendingCapLock(async () => {
+          const unused = await oauthRepository.countUnusedAutoApprovedClients(
+            LOCAL_AUTO_APPROVAL_MAX_UNUSED,
+          );
+          if (unused >= LOCAL_AUTO_APPROVAL_MAX_UNUSED) return "limit";
+          const now = new Date();
+          clientRegistration = {
+            ...clientRegistration,
+            approval_status: "approved",
+            approved_at: now,
+            unused_expires_at: new Date(
+              now.getTime() + LOCAL_AUTO_APPROVAL_UNUSED_MS,
+            ),
+          };
+          await oauthRepository.upsertClient(clientRegistration);
+          return "approved";
+        });
+      }
 
       // Store the client registration. One that would be stored PENDING is
       // checked against the cap on standing pending registrations first
@@ -259,7 +291,9 @@ registrationRouter.post(
       // writes no success row; its own audit row goes through the
       // anonymous-denial budget like the door's other refusals.
       const pendingCap = approvedNow ? 0 : resolveDcrMaxPendingClients();
-      if (pendingCap > 0) {
+      if (localApproval === "approved") {
+        // Stored above.
+      } else if (pendingCap > 0) {
         const stored = await withPendingCapLock(async () => {
           const standing =
             await oauthRepository.countPendingDcrClients(pendingCap);
@@ -360,6 +394,7 @@ registrationRouter.post(
           ...(policyDecision.outcome === "cap"
             ? { auto_approval_skipped: "cap" }
             : {}),
+          ...(localApproval ? { local_auto_approval: localApproval } : {}),
         },
       });
 
@@ -471,7 +506,7 @@ registrationRouter.get("/oauth/register", async (req, res) => {
       approval:
         mode === "open"
           ? "New registrations are approved automatically (local development only)."
-          : 'The approval_status in the registration response says whether an administrator is needed. "pending": the client cannot be used until an administrator approves it; quote the returned client_id to your administrator. "approved": the client can be used now. A deployment may approve some registrations by policy.',
+          : 'The approval_status in the registration response says whether an administrator is needed. "pending": the client cannot be used until an administrator approves it; quote the returned client_id to your administrator. "approved": the client can be used now. A deployment may approve some registrations by policy, or all of them while an administrator has automatic approval on.',
 
       required_parameters: {
         redirect_uris:

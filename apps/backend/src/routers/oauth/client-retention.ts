@@ -22,7 +22,8 @@ import { CIMD_UNUSED_RETENTION_DAYS } from "./cimd-config";
  *     rejection, not from registration, so an old registration rejected today
  *     is still visible tomorrow.
  *
- * WHAT IS NEVER SWEPT. Any APPROVED row, used or not; admin-created rows
+ * WHAT THIS NEVER SWEEPS. Any APPROVED row, used or not (one approved
+ * automatically has its own sweep below); admin-created rows
  * (`registration_source = 'admin'`), which are often unused on purpose
  * because they were pre-provisioned for someone who has not connected yet; and
  * legacy rows whose provenance is NULL because they predate migration 0029.
@@ -100,6 +101,30 @@ export async function sweepUnapprovedDcrClients(): Promise<number> {
   } catch (error) {
     logger.error(
       "Error sweeping unapproved OAuth clients:",
+      describeDbError(error),
+    );
+    return 0;
+  }
+}
+
+/**
+ * Delete the clients approved automatically that nobody consented to in time
+ * (./local-auto-approval). Not switched off with DCR_CLIENT_RETENTION_DAYS:
+ * these rows also fill that feature's limit. Never throws, for the reason
+ * sweepUnapprovedDcrClients gives.
+ */
+export async function sweepUnusedAutoApprovedClients(): Promise<number> {
+  try {
+    const removed = await oauthRepository.pruneUnusedAutoApprovedClients();
+    if (removed > 0) {
+      logger.info(
+        `[oauth] swept ${removed} automatically approved OAuth client(s) never used`,
+      );
+    }
+    return removed;
+  } catch (error) {
+    logger.error(
+      "Error sweeping unused automatically approved OAuth clients:",
       describeDbError(error),
     );
     return 0;

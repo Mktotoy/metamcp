@@ -412,12 +412,20 @@ const oauthClient = (
   rejected_at: null,
   registered_from_ip: `192.0.2.${40 + n}`,
   approved_by_policy: false,
+  approved_automatically: n === 3,
   created_at: ago((21 - n * 10) * DAY),
   updated_at: null,
 });
 const oauthClients = [
   oauthClient(1, "Example Assistant", true),
   oauthClient(2, "Unknown Desktop App", false),
+  {
+    ...oauthClient(3, "Example Desktop Agent", true),
+    redirect_uris: ["http://127.0.0.1:33418/callback"],
+    approved_by: null,
+    approved_at: ago(2 * DAY),
+    created_at: ago(2 * DAY),
+  },
 ];
 
 // Activity -------------------------------------------------------------------
@@ -686,6 +694,7 @@ export const answers: Answers = {
   },
   oauthClients: {
     list: () => ({ clients: oauthClients }),
+    getLocalAutoApproval: () => ({ enabled: true, registration_off: false }),
     getAllowedRedirects: () => ({
       source: "saved",
       entries: allowedRedirects,

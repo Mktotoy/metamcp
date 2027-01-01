@@ -7,7 +7,9 @@ import {
   DeleteOAuthClientRequestSchema,
   DeleteOAuthClientResponseSchema,
   ListOAuthClientsResponseSchema,
+  LocalAutoApprovalResponseSchema,
   SetAllowedRedirectsRequestSchema,
+  SetLocalAutoApprovalRequestSchema,
   SetRedirectPlatformRequestSchema,
 } from "@repo/zod-types";
 import { z } from "zod";
@@ -48,6 +50,13 @@ export const createOAuthClientsRouter = (implementations: {
     input: z.infer<typeof SetRedirectPlatformRequestSchema>,
     actor: AuditActor,
   ) => Promise<z.infer<typeof AllowedRedirectsResponseSchema>>;
+  getLocalAutoApproval: () => Promise<
+    z.infer<typeof LocalAutoApprovalResponseSchema>
+  >;
+  setLocalAutoApproval: (
+    input: z.infer<typeof SetLocalAutoApprovalRequestSchema>,
+    actor: AuditActor,
+  ) => Promise<z.infer<typeof LocalAutoApprovalResponseSchema>>;
 }) => {
   return router({
     // Every procedure here is adminProcedure — unlike api-keys, which is
@@ -124,6 +133,21 @@ export const createOAuthClientsRouter = (implementations: {
       .output(AllowedRedirectsResponseSchema)
       .mutation(async ({ input, ctx }) => {
         return implementations.setRedirectPlatform(input, auditActor(ctx));
+      }),
+
+    // Admin only, and human-only for the same reason: this switch approves
+    // clients.
+    getLocalAutoApproval: adminProcedure
+      .output(LocalAutoApprovalResponseSchema)
+      .query(async () => {
+        return implementations.getLocalAutoApproval();
+      }),
+
+    setLocalAutoApproval: adminProcedure
+      .input(SetLocalAutoApprovalRequestSchema)
+      .output(LocalAutoApprovalResponseSchema)
+      .mutation(async ({ input, ctx }) => {
+        return implementations.setLocalAutoApproval(input, auditActor(ctx));
       }),
   });
 };

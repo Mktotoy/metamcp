@@ -99,6 +99,11 @@ export const AUDIT_LIST_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // hash, or that the entry's hourly budget held the match.
   "auto_approval",
   "auto_approval_skipped",
+  // Whether an administrator approved the client by consenting to it.
+  "by_consent",
+  // Automatic approval of a local client: "approved", or "limit" when too many
+  // unused ones were standing and it was left pending.
+  "local_auto_approval",
 ]);
 
 /** Safe fields of before/after objects, independent of the write-side spec. */

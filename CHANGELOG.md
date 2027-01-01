@@ -6,6 +6,14 @@ Le détail technique de chaque changement est dans [FORK.md](FORK.md), et ce qu'
 
 Dans un numéro de version, le premier chiffre change quand tout le monde a quelque chose à faire pour mettre à jour, le deuxième quand il y a du nouveau, le troisième pour de simples corrections.
 
+## 3.7.0 (2027-01-01)
+
+- Nouvel interrupteur sur la page « Clients OAuth » : « Approuver automatiquement les applications locales ». Une fois activé, une application installée sur un ordinateur n'attend plus d'administrateur, quel que soit le compte. Il faut toujours se connecter et accepter. Il est désactivé par défaut et seul un administrateur peut le changer ([#38](https://github.com/Mktotoy/metamcp/pull/38)).
+- Garde-fous de cet interrupteur : au plus 20 applications jamais utilisées approuvées à la fois (les suivantes attendent un administrateur), et suppression de celles que personne n'utilise dans les 24 heures. La liste les marque « Approuvé automatiquement ».
+- Même sans l'interrupteur, un administrateur qui connecte une application installée sur son ordinateur (Claude Code, Hermes…) n'a plus à l'approuver à part sur la page « Clients OAuth ». Il se connecte, accepte sur l'écran d'autorisation, et c'est fini.
+- L'écran d'autorisation le prévient que son accord vaut pour toute la passerelle : les autres personnes pourront ensuite utiliser cette application, chacune avec son propre accord.
+- Interrupteur désactivé, rien ne change pour les autres comptes : une application inconnue attend toujours un administrateur. Une application en attente ou refusée le reste quand on active l'interrupteur.
+
 ## 3.5.0 (2026-12-31)
 
 - Un serveur MCP peut être mis de côté : sa configuration, ses identifiants et sa place dans les espaces sont gardés, mais le relais ne s'y connecte plus et ses outils disparaissent de tous les points d'accès. Utile pour un abonnement non renouvelé, par exemple ([#36](https://github.com/Mktotoy/metamcp/pull/36)).
